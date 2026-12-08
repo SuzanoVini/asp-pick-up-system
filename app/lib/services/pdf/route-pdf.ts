@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import type { RouteStop } from '@/app/lib/routes/types';
+import type { RouteStop } from '@/lib/routes/types';
 
 interface RoutePdfInput {
   vehicleName: string;

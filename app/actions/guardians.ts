@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createGuardianSchema, updateGuardianSchema } from '@/app/lib/schemas/guardian';
-import * as guardiansDb from '@/app/lib/supabase/guardians';
-import { createClient } from '@/app/lib/supabase/server';
+import { createGuardianSchema, updateGuardianSchema } from '@/lib/schemas/guardian';
+import * as guardiansDb from '@/lib/supabase/guardians';
+import { createClient } from '@/lib/supabase/server';
 
 export async function createGuardianAction(formData: Record<string, unknown>) {
   const parsed = createGuardianSchema.safeParse(formData);

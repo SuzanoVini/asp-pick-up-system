@@ -17,24 +17,24 @@ import {
 } from '../route-management';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
-jest.mock('../../lib/routes/materialize-attendance', () => ({
+jest.mock('@/lib/routes/materialize-attendance', () => ({
   materializeAttendanceForDate: jest.fn(),
 }));
-jest.mock('../../lib/routes/refresh-distances', () => ({
+jest.mock('@/lib/routes/refresh-distances', () => ({
   refreshRouteDistances: jest.fn(),
 }));
-jest.mock('../../lib/security/authorization', () => ({
+jest.mock('@/lib/security/authorization', () => ({
   getAuthorizedUser: jest.fn(),
   requireOwner: jest.fn(),
 }));
-jest.mock('../../lib/supabase/route-plans', () => ({
+jest.mock('@/lib/supabase/route-plans', () => ({
   finalizePlan: jest.fn(),
   getPlanById: jest.fn(),
   getPlanForDate: jest.fn(),
   replacePlanSnapshot: jest.fn(),
 }));
-jest.mock('../../lib/supabase/route-plan-students', () => ({ getPlanStudents: jest.fn() }));
-jest.mock('../../lib/supabase/route-stops', () => ({
+jest.mock('@/lib/supabase/route-plan-students', () => ({ getPlanStudents: jest.fn() }));
+jest.mock('@/lib/supabase/route-stops', () => ({
   assignRouteSchoolGroup: jest.fn(),
   assignRouteStudent: jest.fn(),
   getStopById: jest.fn(),
@@ -46,23 +46,23 @@ jest.mock('../../lib/supabase/route-stops', () => ({
   repositionRouteStopSeat: jest.fn(),
   setRouteStopResponsibleStaff: jest.fn(),
 }));
-jest.mock('../../lib/supabase/routes', () => ({
+jest.mock('@/lib/supabase/routes', () => ({
   createRouteLane: jest.fn(),
   deleteRouteLane: jest.fn(),
   getRoutesForPlan: jest.fn(),
   getRouteWithPlan: jest.fn(),
   setRouteVehicle: jest.fn(),
 }));
-jest.mock('../../lib/supabase/staff', () => ({ getStaffById: jest.fn() }));
-jest.mock('../../lib/supabase/staff-schedule', () => ({
+jest.mock('@/lib/supabase/staff', () => ({ getStaffById: jest.fn() }));
+jest.mock('@/lib/supabase/staff-schedule', () => ({
   getAssignmentsForDate: jest.fn(),
   getAvailabilityForDate: jest.fn(),
   removeAssignmentForVehicleDateRole: jest.fn(),
   upsertAssignmentForVehicleDate: jest.fn(),
 }));
-jest.mock('../../lib/supabase/server', () => ({ createClient: jest.fn() }));
-jest.mock('../../lib/supabase/settings', () => ({ getSystemSettings: jest.fn() }));
-jest.mock('../../lib/supabase/vehicles', () => ({
+jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
+jest.mock('@/lib/supabase/settings', () => ({ getSystemSettings: jest.fn() }));
+jest.mock('@/lib/supabase/vehicles', () => ({
   getActiveVehicles: jest.fn(),
   getVehicleById: jest.fn(),
 }));
@@ -404,7 +404,7 @@ describe('attendance synchronization RPCs', () => {
   it('persists all computed candidate rows in one synchronization RPC', async () => {
     const { materializeAttendanceForDate: actualMaterialize } = jest.requireActual<
       typeof import('../../lib/routes/materialize-attendance')
-    >('../../lib/routes/materialize-attendance');
+    >('@/lib/routes/materialize-attendance');
     const { client, calls } = fakeSupabase(
       {
         asp_students: {
@@ -478,7 +478,7 @@ describe('attendance synchronization RPCs', () => {
   it('propagates source query and persistence RPC errors', async () => {
     const { materializeAttendanceForDate: actualMaterialize } = jest.requireActual<
       typeof import('../../lib/routes/materialize-attendance')
-    >('../../lib/routes/materialize-attendance');
+    >('@/lib/routes/materialize-attendance');
     const sourceError = new Error('students failed');
     const source = fakeSupabase({
       asp_students: { data: null, error: sourceError },

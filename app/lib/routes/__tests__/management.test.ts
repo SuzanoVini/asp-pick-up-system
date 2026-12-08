@@ -6,7 +6,7 @@ import {
   reorderRouteStopsSchema,
   setRouteStaffSchema,
   setRouteVehicleSchema,
-} from '../../schemas/route-management-schemas';
+} from '@/lib/schemas/route-management-schemas';
 import {
   buildReadinessInput,
   buildRouteManagementView,

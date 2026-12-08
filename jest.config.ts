@@ -8,7 +8,7 @@ const config: Config = {
   testEnvironment: 'node',
   roots: ['<rootDir>/app'],
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/$1',
+    '^@/(.*)$': '<rootDir>/app/$1',
   },
   testMatch: ['**/__tests__/**/*.test.ts'],
 };

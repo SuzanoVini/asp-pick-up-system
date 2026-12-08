@@ -1,6 +1,6 @@
-import { getAuthorizedUser, requireOwner } from '@/app/lib/security/authorization';
-import { createClient } from '@/app/lib/supabase/server';
-import { AuditLogTable } from './audit-log-table';
+import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
+import { createClient } from '@/lib/supabase/server';
+import { AuditLogTable } from './page/AuditLogTable';
 
 interface PageProps {
   searchParams: Promise<{

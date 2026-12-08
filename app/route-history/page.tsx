@@ -8,7 +8,7 @@ import { getHistoryPlans, getPlanForDate } from '../lib/supabase/route-plans';
 import { getStopsForPlan } from '../lib/supabase/route-stops';
 import { getRoutesForPlan } from '../lib/supabase/routes';
 import { createClient } from '../lib/supabase/server';
-import { RouteExportButton } from '../route-management/route-export-button';
+import { RouteExportButton } from '../route-management/page/RouteExportButton';
 
 interface PageProps {
   searchParams: Promise<{ date?: string }>;

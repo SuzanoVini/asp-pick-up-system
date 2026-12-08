@@ -1,4 +1,4 @@
-import { computeAttendance } from '@/app/lib/engine/compute-attendance';
+import { computeAttendance } from '@/lib/engine/compute-attendance';
 import type {
   AttendanceResult,
   CalendarRule,
@@ -8,11 +8,11 @@ import type {
   ManualOverride,
   Student,
   SystemSettings,
-} from '@/app/lib/engine/types';
-import { createClient } from '@/app/lib/supabase/server';
-import { getSystemSettings } from '@/app/lib/supabase/settings';
-import { todayInTimeZone } from '@/app/lib/utils/dates';
-import { KidsAndSchoolsView } from './kids-and-schools-view';
+} from '@/lib/engine/types';
+import { createClient } from '@/lib/supabase/server';
+import { getSystemSettings } from '@/lib/supabase/settings';
+import { todayInTimeZone } from '@/lib/utils/dates';
+import { KidsAndSchoolsView } from './page/KidsAndSchoolsView';
 
 interface PageProps {
   searchParams: Promise<{ date?: string; sort?: string }>;

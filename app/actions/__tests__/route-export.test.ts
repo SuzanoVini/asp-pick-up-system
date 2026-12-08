@@ -2,18 +2,18 @@ import { revalidatePath } from 'next/cache';
 import { exportRoutePdf } from '../route-export';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
-jest.mock('../../lib/supabase/server', () => ({ createClient: jest.fn() }));
-jest.mock('../../lib/supabase/routes', () => ({
+jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
+jest.mock('@/lib/supabase/routes', () => ({
   getRouteById: jest.fn(),
   markRouteExported: jest.fn(),
 }));
-jest.mock('../../lib/supabase/route-stops', () => ({ getStopsForRoute: jest.fn() }));
-jest.mock('../../lib/services/pdf/route-pdf', () => ({
+jest.mock('@/lib/supabase/route-stops', () => ({ getStopsForRoute: jest.fn() }));
+jest.mock('@/lib/services/pdf/route-pdf', () => ({
   buildRoutePdf: jest.fn().mockResolvedValue(Buffer.from('pdf')),
   buildRoutePdfFilename: jest.fn().mockReturnValue('route.pdf'),
 }));
-jest.mock('../../lib/routes/audit', () => ({ writeRouteAuditEvent: jest.fn() }));
-jest.mock('../../lib/security/authorization', () => ({
+jest.mock('@/lib/routes/audit', () => ({ writeRouteAuditEvent: jest.fn() }));
+jest.mock('@/lib/security/authorization', () => ({
   getAuthorizedUser: jest.fn(),
   requireOwner: jest.fn(),
 }));

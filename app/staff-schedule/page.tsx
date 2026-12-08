@@ -1,6 +1,6 @@
 import { addDays, format, startOfWeek } from 'date-fns';
-import { createClient } from '@/app/lib/supabase/server';
-import { StaffScheduleGrid } from './staff-schedule-grid';
+import { createClient } from '@/lib/supabase/server';
+import { StaffScheduleGrid } from './page/StaffScheduleGrid';
 
 export default async function StaffSchedulePage() {
   const supabase = await createClient();

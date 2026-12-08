@@ -1,5 +1,5 @@
-import { createClient } from '@/app/lib/supabase/server';
-import { RuleList } from './rule-list';
+import { createClient } from '@/lib/supabase/server';
+import { RuleList } from './page/RuleList';
 
 export default async function CalendarRulesPage() {
   const supabase = await createClient();

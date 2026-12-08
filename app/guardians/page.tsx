@@ -1,5 +1,5 @@
-import { createClient } from '@/app/lib/supabase/server';
-import { GuardianList } from './guardian-list';
+import { createClient } from '@/lib/supabase/server';
+import { GuardianList } from './page/GuardianList';
 
 export default async function GuardiansPage() {
   const supabase = await createClient();

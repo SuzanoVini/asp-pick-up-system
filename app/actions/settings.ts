@@ -1,10 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getAuthorizedUser, requireOwner } from '@/app/lib/security/authorization';
-import { createDistanceService } from '@/app/lib/services/distance';
-import { createClient } from '@/app/lib/supabase/server';
-import { getSystemSettings, updateSetting } from '@/app/lib/supabase/settings';
+import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
+import { createDistanceService } from '@/lib/services/distance';
+import { createClient } from '@/lib/supabase/server';
+import { getSystemSettings, updateSetting } from '@/lib/supabase/settings';
 
 export async function updateSettingsAction(formData: {
   appName: string;

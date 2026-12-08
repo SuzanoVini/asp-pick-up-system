@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Logo } from '@/app/components/layout/logo';
-import { createClient } from '@/app/lib/supabase/client';
+import { Logo } from '@/components/layout/Logo';
+import { createClient } from '@/lib/supabase/client';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');

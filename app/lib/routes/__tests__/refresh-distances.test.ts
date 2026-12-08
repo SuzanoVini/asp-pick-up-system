@@ -1,20 +1,20 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { computeRouteLegDistances, refreshRouteDistances } from '../refresh-distances';
 
-jest.mock('../../services/distance', () => ({
+jest.mock('@/lib/services/distance', () => ({
   createDistanceService: jest.fn(() => ({
     distance: jest.fn().mockResolvedValue({ km: 7.5, minutes: 15 }),
   })),
 }));
-jest.mock('../../supabase/distance-cache', () => ({
+jest.mock('@/lib/supabase/distance-cache', () => ({
   getCachedDistance: jest.fn().mockResolvedValue(null),
   setCachedDistance: jest.fn().mockResolvedValue(undefined),
 }));
-jest.mock('../../supabase/route-stops', () => ({
+jest.mock('@/lib/supabase/route-stops', () => ({
   getStopsForRoute: jest.fn(),
   updateStop: jest.fn().mockResolvedValue({}),
 }));
-jest.mock('../../supabase/routes', () => ({
+jest.mock('@/lib/supabase/routes', () => ({
   updateRouteTotalDistance: jest.fn().mockResolvedValue({}),
 }));
 

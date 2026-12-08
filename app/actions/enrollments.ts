@@ -1,10 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createEnrollmentSchema, updateEnrollmentSchema } from '@/app/lib/schemas/enrollment';
-import * as enrollmentsDb from '@/app/lib/supabase/enrollments';
-import { createClient } from '@/app/lib/supabase/server';
-import * as studentsDb from '@/app/lib/supabase/students';
+import { createEnrollmentSchema, updateEnrollmentSchema } from '@/lib/schemas/enrollment';
+import * as enrollmentsDb from '@/lib/supabase/enrollments';
+import { createClient } from '@/lib/supabase/server';
+import * as studentsDb from '@/lib/supabase/students';
 
 export async function createEnrollmentAction(formData: Record<string, unknown>) {
   const parsed = createEnrollmentSchema.safeParse(formData);

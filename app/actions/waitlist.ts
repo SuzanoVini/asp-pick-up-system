@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createWaitlistSchema, updateWaitlistSchema } from '@/app/lib/schemas/waitlist';
-import { createClient } from '@/app/lib/supabase/server';
-import * as waitlistDb from '@/app/lib/supabase/waitlist';
+import { createWaitlistSchema, updateWaitlistSchema } from '@/lib/schemas/waitlist';
+import { createClient } from '@/lib/supabase/server';
+import * as waitlistDb from '@/lib/supabase/waitlist';
 
 export async function createWaitlistAction(formData: Record<string, unknown>) {
   const parsed = createWaitlistSchema.safeParse(formData);

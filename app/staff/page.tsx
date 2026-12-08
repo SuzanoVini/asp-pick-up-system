@@ -1,5 +1,5 @@
-import { createClient } from '@/app/lib/supabase/server';
-import { StaffList } from './staff-list';
+import { createClient } from '@/lib/supabase/server';
+import { StaffList } from './page/StaffList';
 
 export default async function StaffPage() {
   const supabase = await createClient();

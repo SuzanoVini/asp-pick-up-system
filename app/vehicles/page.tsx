@@ -1,5 +1,5 @@
-import { createClient } from '@/app/lib/supabase/server';
-import { VehicleList } from './vehicle-list';
+import { createClient } from '@/lib/supabase/server';
+import { VehicleList } from './page/VehicleList';
 
 export default async function VehiclesPage() {
   const supabase = await createClient();

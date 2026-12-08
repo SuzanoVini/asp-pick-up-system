@@ -1,10 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createSchoolSchema, updateSchoolSchema } from '@/app/lib/schemas/school';
-import { createDistanceService } from '@/app/lib/services/distance';
-import * as schoolsDb from '@/app/lib/supabase/schools';
-import { createClient } from '@/app/lib/supabase/server';
+import { createSchoolSchema, updateSchoolSchema } from '@/lib/schemas/school';
+import { createDistanceService } from '@/lib/services/distance';
+import * as schoolsDb from '@/lib/supabase/schools';
+import { createClient } from '@/lib/supabase/server';
 
 async function withGeocodedAddress(input: Record<string, unknown>) {
   if (!Object.hasOwn(input, 'address')) return input;

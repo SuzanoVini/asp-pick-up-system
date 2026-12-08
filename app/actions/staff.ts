@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createStaffSchema, updateStaffSchema } from '@/app/lib/schemas/staff';
-import { createClient } from '@/app/lib/supabase/server';
-import * as staffDb from '@/app/lib/supabase/staff';
+import { createStaffSchema, updateStaffSchema } from '@/lib/schemas/staff';
+import { createClient } from '@/lib/supabase/server';
+import * as staffDb from '@/lib/supabase/staff';
 
 export async function createStaffAction(formData: Record<string, unknown>) {
   const parsed = createStaffSchema.safeParse(formData);

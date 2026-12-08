@@ -1,5 +1,5 @@
-import { createClient } from '@/app/lib/supabase/server';
-import { WaitlistList } from './waitlist-list';
+import { createClient } from '@/lib/supabase/server';
+import { WaitlistList } from './page/WaitlistList';
 
 export default async function WaitlistPage() {
   const supabase = await createClient();

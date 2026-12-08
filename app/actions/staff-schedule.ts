@@ -1,8 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient } from '@/app/lib/supabase/server';
-import * as staffScheduleDb from '@/app/lib/supabase/staff-schedule';
+import { createClient } from '@/lib/supabase/server';
+import * as staffScheduleDb from '@/lib/supabase/staff-schedule';
 
 export async function toggleAvailability(staffId: string, date: string, isAvailable: boolean) {
   const supabase = await createClient();

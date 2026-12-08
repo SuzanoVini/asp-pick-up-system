@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@/app/lib/supabase/server';
-import { getSystemSettings } from '@/app/lib/supabase/settings';
-import { SettingsForm } from './settings-form';
+import { createClient } from '@/lib/supabase/server';
+import { getSystemSettings } from '@/lib/supabase/settings';
+import { SettingsForm } from './page/SettingsForm';
 
 export default async function SettingsPage() {
   const supabase = await createClient();

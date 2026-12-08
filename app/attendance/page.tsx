@@ -1,4 +1,4 @@
-import { computeAttendance } from '@/app/lib/engine/compute-attendance';
+import { computeAttendance } from '@/lib/engine/compute-attendance';
 import type {
   CalendarRule,
   DayOfWeek,
@@ -7,11 +7,11 @@ import type {
   School,
   Student,
   SystemSettings,
-} from '@/app/lib/engine/types';
-import { createClient } from '@/app/lib/supabase/server';
-import { getSystemSettings } from '@/app/lib/supabase/settings';
-import { todayInTimeZone } from '@/app/lib/utils/dates';
-import { AttendanceView } from './attendance-view';
+} from '@/lib/engine/types';
+import { createClient } from '@/lib/supabase/server';
+import { getSystemSettings } from '@/lib/supabase/settings';
+import { todayInTimeZone } from '@/lib/utils/dates';
+import { AttendanceView } from './page/AttendanceView';
 
 interface PageProps {
   searchParams: Promise<{ date?: string }>;

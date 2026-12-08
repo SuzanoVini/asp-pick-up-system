@@ -150,7 +150,7 @@ describe('createDistanceService factory', () => {
   it('returns NullDistanceService when no API key', () => {
     delete process.env.GOOGLE_MAPS_API_KEY;
     jest.resetModules();
-    const { createDistanceService } = require('../index');
+    const { createDistanceService } = require('..');
     const service = createDistanceService();
     expect(service.constructor.name).toBe('NullDistanceService');
   });
@@ -158,7 +158,7 @@ describe('createDistanceService factory', () => {
   it('returns GoogleDistanceService when API key is set', () => {
     process.env.GOOGLE_MAPS_API_KEY = 'test-key-123';
     jest.resetModules();
-    const { createDistanceService } = require('../index');
+    const { createDistanceService } = require('..');
     const service = createDistanceService();
     expect(service.constructor.name).toBe('GoogleDistanceService');
   });

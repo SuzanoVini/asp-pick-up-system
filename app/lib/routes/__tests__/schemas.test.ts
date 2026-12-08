@@ -2,15 +2,15 @@ import {
   assignSchoolGroupSchema,
   assignStudentSchema,
   uuidSchema,
-} from '../../schemas/route-management-schemas';
+} from '@/lib/schemas/route-management-schemas';
 import {
   createRouteStopSchema,
   generateRouteSchema,
   moveStopSchema,
   readinessOverrideSchema,
   routeStatusTransitionSchema,
-} from '../../schemas/route-schemas';
-import { staffAssignmentSchema, staffAvailabilityToggleSchema } from '../../schemas/staff-schedule';
+} from '@/lib/schemas/route-schemas';
+import { staffAssignmentSchema, staffAvailabilityToggleSchema } from '@/lib/schemas/staff-schedule';
 
 describe('uuidSchema', () => {
   // Seeded rows use ids like 10000000-0000-0000-0000-000000000001: valid Postgres

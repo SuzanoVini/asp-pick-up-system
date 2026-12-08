@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createVehicleSchema, updateVehicleSchema } from '@/app/lib/schemas/vehicle';
-import { createClient } from '@/app/lib/supabase/server';
-import * as vehiclesDb from '@/app/lib/supabase/vehicles';
+import { createVehicleSchema, updateVehicleSchema } from '@/lib/schemas/vehicle';
+import { createClient } from '@/lib/supabase/server';
+import * as vehiclesDb from '@/lib/supabase/vehicles';
 
 export async function createVehicleAction(formData: Record<string, unknown>) {
   const parsed = createVehicleSchema.safeParse(formData);

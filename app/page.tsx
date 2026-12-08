@@ -1,8 +1,8 @@
 import { format } from 'date-fns';
 import { ClipboardList, Route } from 'lucide-react';
 import Link from 'next/link';
-import { TodaySummary } from '@/app/components/dashboard/today-summary';
-import { computeAttendance } from '@/app/lib/engine/compute-attendance';
+import { TodaySummary } from '@/components/dashboard/TodaySummary';
+import { computeAttendance } from '@/lib/engine/compute-attendance';
 import type {
   CalendarRule,
   DayOfWeek,
@@ -11,10 +11,10 @@ import type {
   School,
   Student,
   SystemSettings,
-} from '@/app/lib/engine/types';
-import { createClient } from '@/app/lib/supabase/server';
-import { getSystemSettings } from '@/app/lib/supabase/settings';
-import { todayInTimeZone } from '@/app/lib/utils/dates';
+} from '@/lib/engine/types';
+import { createClient } from '@/lib/supabase/server';
+import { getSystemSettings } from '@/lib/supabase/settings';
+import { todayInTimeZone } from '@/lib/utils/dates';
 
 interface PageProps {
   searchParams: Promise<{ date?: string }>;

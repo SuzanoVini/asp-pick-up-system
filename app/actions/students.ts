@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createStudentSchema, updateStudentSchema } from '@/app/lib/schemas/student';
-import { createClient } from '@/app/lib/supabase/server';
-import * as studentsDb from '@/app/lib/supabase/students';
+import { createStudentSchema, updateStudentSchema } from '@/lib/schemas/student';
+import { createClient } from '@/lib/supabase/server';
+import * as studentsDb from '@/lib/supabase/students';
 
 export async function createStudentAction(formData: Record<string, unknown>) {
   const parsed = createStudentSchema.safeParse(formData);

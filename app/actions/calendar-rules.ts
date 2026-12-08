@@ -1,12 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import {
-  createCalendarRuleSchema,
-  updateCalendarRuleSchema,
-} from '@/app/lib/schemas/calendar-rule';
-import * as rulesDb from '@/app/lib/supabase/calendar-rules';
-import { createClient } from '@/app/lib/supabase/server';
+import { createCalendarRuleSchema, updateCalendarRuleSchema } from '@/lib/schemas/calendar-rule';
+import * as rulesDb from '@/lib/supabase/calendar-rules';
+import { createClient } from '@/lib/supabase/server';
 
 export async function createCalendarRuleAction(formData: Record<string, unknown>) {
   const parsed = createCalendarRuleSchema.safeParse(formData);
