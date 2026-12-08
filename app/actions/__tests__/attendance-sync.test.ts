@@ -2,17 +2,17 @@
 // biome-ignore-start assist/source/organizeImports: see above.
 import {
   attendanceRows,
+  changeAttendance,
   createClient,
   fakeSupabase,
   getSystemSettings,
-  materializeAttendanceForDate,
   requireOwner,
 } from './helpers/routeActionMocks';
 
 // biome-ignore-end assist/source/organizeImports: see above.
 import { clearManualOverrideAction, saveManualOverrideAction } from '../attendance';
 
-const { materializeAttendanceForDate: materialize } = jest.requireActual<
+const { materializeAttendanceForDate: materialize, changeAttendance: change } = jest.requireActual<
   typeof import('@/lib/routes/materialize-attendance')
 >('@/lib/routes/materialize-attendance');
 
@@ -130,64 +130,93 @@ describe('saving a calculated day', () => {
   });
 });
 
-describe('changing a status by hand', () => {
-  function useClient(error: Error | null = null) {
-    const fake = fakeSupabase({}, { data: null, error });
-    jest.mocked(createClient).mockResolvedValue(fake.client as never);
-    return fake;
+describe('changing one child', () => {
+  const manual = { status: 'ED', dismissalTime: null } as const;
+
+  async function changedWith(args: Parameters<typeof change>[1]) {
+    const { client, calls } = fakeSupabase({
+      ...tables,
+      asp_daily_attendance: {
+        data: [{ student_id: studentId, status: 'A', effective_dismissal_time: null }],
+        error: null,
+      },
+    });
+    await change(client, args);
+    return calls.filter((call) => call.method === 'rpc').map((call) => call.args);
   }
-  const form = { student_id: studentId, date: monday, status: 'ED' };
 
-  it('saves it, then recalculates the day', async () => {
-    const { client, calls } = useClient();
-    const result = await saveManualOverrideAction({ ...form, effective_dismissal_time: '13:30' });
-
-    expect(result).toEqual({});
-    expect(calls).toContainEqual({
-      method: 'rpc',
-      args: [
-        'save_attendance_override_and_sync_plan',
+  it('saves the change and the recalculated day in one call', async () => {
+    const calls = await changedWith({ date: monday, studentId: studentId ?? '', manual });
+    expect(calls).toEqual([
+      [
+        'asp_change_attendance',
         {
           p_student_id: studentId,
           p_date: monday,
           p_status: 'ED',
-          p_effective_dismissal_time: '13:30',
+          p_dismissal_time: null,
+          p_rows: [expect.objectContaining({ status: 'ED', dismissal_time: '14:00' })],
         },
       ],
-    });
-    expect(materializeAttendanceForDate).toHaveBeenCalledWith(client, monday);
+    ]);
   });
 
-  it('goes back to automatic, then recalculates the day', async () => {
-    const { client, calls } = useClient();
-    expect(await clearManualOverrideAction({ student_id: studentId, date: monday })).toEqual({});
-    expect(calls).toContainEqual({
-      method: 'rpc',
-      args: ['asp_clear_attendance_override', { p_student_id: studentId, p_date: monday }],
+  it('goes back to the calculated status and time', async () => {
+    const calls = await changedWith({ date: monday, studentId: studentId ?? '', manual: null });
+    expect(calls).toMatchObject([
+      [
+        'asp_change_attendance',
+        { p_status: null, p_rows: [{ status: 'P', dismissal_time: '15:00' }] },
+      ],
+    ]);
+  });
+});
+
+describe('attendance actions', () => {
+  const form = { student_id: studentId, date: monday, status: 'ED' };
+
+  beforeEach(() => {
+    jest.mocked(createClient).mockResolvedValue(fakeSupabase().client as never);
+  });
+
+  it('saves a status and time', async () => {
+    const result = await saveManualOverrideAction({ ...form, effective_dismissal_time: '13:30' });
+    expect(result).toEqual({});
+    expect(changeAttendance).toHaveBeenCalledWith(expect.anything(), {
+      date: monday,
+      studentId,
+      manual: { status: 'ED', dismissalTime: '13:30' },
     });
-    expect(materializeAttendanceForDate).toHaveBeenCalledWith(client, monday);
+  });
+
+  it('goes back to automatic', async () => {
+    expect(await clearManualOverrideAction({ student_id: studentId, date: monday })).toEqual({});
+    expect(changeAttendance).toHaveBeenCalledWith(expect.anything(), {
+      date: monday,
+      studentId,
+      manual: null,
+    });
   });
 
   it.each(['X', '', null])('rejects the status %p', async (status) => {
-    const { calls } = useClient();
     const result = await saveManualOverrideAction({ ...form, status });
     expect(result.error).toBeTruthy();
-    expect(calls).toEqual([]);
+    expect(changeAttendance).not.toHaveBeenCalled();
   });
 
   it('is for owners only', async () => {
-    const { calls } = useClient();
-    jest.mocked(requireOwner).mockImplementationOnce(() => {
+    jest.mocked(requireOwner).mockImplementation(() => {
       throw new Error('Owner access required');
     });
     await expect(saveManualOverrideAction(form)).rejects.toThrow('Owner access required');
-    expect(calls).toEqual([]);
+    await expect(clearManualOverrideAction(form)).rejects.toThrow('Owner access required');
+    expect(changeAttendance).not.toHaveBeenCalled();
+    jest.mocked(requireOwner).mockReset();
   });
 
   it('reports a failed save', async () => {
     const error = new Error('failed');
-    useClient(error);
+    jest.mocked(changeAttendance).mockRejectedValueOnce(error);
     await expect(saveManualOverrideAction(form)).rejects.toBe(error);
-    expect(materializeAttendanceForDate).not.toHaveBeenCalled();
   });
 });

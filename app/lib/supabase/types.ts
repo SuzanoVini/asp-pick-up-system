@@ -951,7 +951,7 @@ export type Database = {
     Views: {
     };
     Functions: {
-      asp_clear_attendance_override: { Args: { p_student_id: string | null; p_date: string | null }; Returns: undefined };
+      asp_change_attendance: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_dismissal_time: string | null; p_rows: Json | null }; Returns: undefined };
       asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
       asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
       asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };

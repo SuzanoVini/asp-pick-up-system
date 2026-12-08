@@ -3,6 +3,7 @@ import type { Db } from '@/lib/supabase/db';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('@/lib/routes/materialize-attendance', () => ({
+  changeAttendance: jest.fn(),
   materializeAttendanceForDate: jest.fn(),
 }));
 jest.mock('@/lib/routes/refresh-distances', () => ({
@@ -53,9 +54,9 @@ jest.mock('@/lib/supabase/vehicles', () => ({
   getVehicleById: jest.fn(),
 }));
 
-export const { materializeAttendanceForDate } = jest.requireMock(
+export const { changeAttendance, materializeAttendanceForDate } = jest.requireMock(
   '@/lib/routes/materialize-attendance'
-) as { materializeAttendanceForDate: jest.Mock };
+) as { changeAttendance: jest.Mock; materializeAttendanceForDate: jest.Mock };
 export const { refreshRouteDistances } = jest.requireMock('@/lib/routes/refresh-distances') as {
   refreshRouteDistances: jest.Mock;
 };

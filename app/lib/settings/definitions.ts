@@ -1,12 +1,16 @@
 import { z } from 'zod';
+import type { RuleType } from '@/lib/engine/types';
+import { RULE_TYPES } from '@/lib/schemas/calendar-rule';
 
 /** The tab a setting belongs to. */
-export type SettingScope = 'app' | 'attendance' | 'schools';
+export type SettingScope = 'app' | 'attendance' | 'rules' | 'schools';
 
 export type SettingInput =
   | { type: 'text' | 'time' }
   | { type: 'number'; min: number; max: number }
-  | { type: 'select'; options: readonly { value: string; label: string }[] };
+  | { type: 'select'; options: readonly { value: string; label: string }[] }
+  | { type: 'checkboxes'; items: readonly string[] }
+  | { type: 'names'; items: readonly string[] };
 
 interface SettingDefinition<T> {
   /** Where it is stored in asp_settings. */
@@ -24,6 +28,13 @@ function define<T>(definition: SettingDefinition<T>) {
 }
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter a time');
+
+/** A blank name means the original one. */
+function withoutBlanks(names: unknown): unknown {
+  return names && typeof names === 'object'
+    ? Object.fromEntries(Object.entries(names).filter(([, name]) => String(name).trim()))
+    : names;
+}
 
 const TIME_ZONES = [
   { value: 'America/Vancouver', label: 'Pacific (Vancouver)' },
@@ -90,6 +101,27 @@ export const SETTINGS = {
     schema: z.coerce.number().int().min(1).max(18),
     fallback: 9,
   }),
+  ruleTypesOffered: define<RuleType[]>({
+    key: 'rule_types_offered',
+    scope: 'rules',
+    label: 'Rule types to choose from',
+    help: 'Rules already saved keep working.',
+    input: { type: 'checkboxes', items: RULE_TYPES },
+    schema: z.array(z.enum(RULE_TYPES)).min(1, 'Keep at least one'),
+    fallback: [...RULE_TYPES],
+  }),
+  ruleTypeNames: define<Partial<Record<RuleType, string>>>({
+    key: 'rule_type_names',
+    scope: 'rules',
+    label: 'Rule type names',
+    help: 'Changes only what is shown.',
+    input: { type: 'names', items: RULE_TYPES },
+    schema: z.preprocess(
+      withoutBlanks,
+      z.partialRecord(z.enum(RULE_TYPES), z.string().trim().max(100))
+    ),
+    fallback: {},
+  }),
   specialTimeWins: define<'school' | 'student'>({
     key: 'special_time_wins',
     scope: 'schools',
@@ -123,6 +155,14 @@ export function parseSettings(rows: readonly { key: string; value: unknown }[]):
     return [name, parsed.success ? parsed.data : definition.fallback];
   });
   return Object.fromEntries(values) as Settings;
+}
+
+/** Settings whose saved value cannot be used. */
+export function findInvalidSettings(rows: readonly { key: string; value: unknown }[]) {
+  const saved = new Map(rows.map((row) => [row.key, row.value]));
+  return ENTRIES.filter(
+    ([, { key, schema }]) => saved.has(key) && !schema.safeParse(saved.get(key)).success
+  ).map(([name]) => name);
 }
 
 /** Checks a tab's form. Returns the values to store by key, or the errors by setting. */

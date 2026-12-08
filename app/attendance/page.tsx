@@ -15,7 +15,8 @@ export default async function AttendancePage({ searchParams }: PageProps) {
   const studentMap = new Map(day.students.map((s) => [s.id, s]));
   const ruleNames: Record<string, string> = {};
   for (const r of day.rules) {
-    ruleNames[r.id] = `${r.rule_type}${r.target_name ? ` (${r.target_name})` : ''}`;
+    ruleNames[r.id] =
+      `${day.settings.ruleTypeNames[r.rule_type] ?? r.rule_type}${r.target_name ? ` (${r.target_name})` : ''}`;
   }
 
   const rows = results.map((r) => {

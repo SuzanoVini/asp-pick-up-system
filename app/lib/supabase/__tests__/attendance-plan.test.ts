@@ -19,13 +19,26 @@ function present(studentId: string, time: string, status = 'P') {
   };
 }
 
-async function override(db: PGlite, status: string, time: string | null = null) {
-  await db.query('SELECT public.save_attendance_override_and_sync_plan($1, $2, $3, $4)', [
+/** Sets a status by hand (null for automatic), with the day as the app recalculates it. */
+async function change(db: PGlite, status: string | null, rows: Record<string, unknown>[]) {
+  await db.query('SELECT public.asp_change_attendance($1, $2, $3, NULL, $4)', [
     ids.student,
     date,
     status,
-    time,
+    JSON.stringify(rows),
   ]);
+}
+
+/** What is saved for the first child: attendance, plan and seat. */
+async function savedFor(db: PGlite) {
+  const sql = `
+    SELECT attendance.is_manual_override AS manual, attendance.resolved_status AS status,
+      plan_student.attendance_status AS planned, stop.dismissal_time_snapshot::text AS seat_time
+    FROM asp_daily_attendance attendance
+    LEFT JOIN asp_route_plan_students plan_student USING (student_id)
+    LEFT JOIN asp_route_stops stop USING (student_id)
+    WHERE student_id = '${ids.student}'`;
+  return queryOne(db, sql);
 }
 
 /** Two children on a plan for the date, with one trip and nobody seated. */
@@ -97,37 +110,51 @@ describe('attendance and the route plan', () => {
     expect(await seatedTimes(db)).toEqual([]);
   });
 
-  it('keeps a status set by hand when the day is recalculated', async () => {
-    await override(db, 'A');
-    await save(db, [present(studentTwo, '15:00')]);
-    const row = await queryOne(
-      db,
-      `SELECT status, is_manual_override FROM asp_daily_attendance WHERE student_id = '${ids.student}'`
-    );
-    expect(row).toEqual({ status: 'A', is_manual_override: true });
+  const absent = { ...present(ids.student, '', 'A'), dismissal_time: null };
+
+  it('keeps a manual absence when the day is recalculated', async () => {
+    await seat(db, ids.student);
+    await change(db, 'A', [absent]);
+    await save(db, [absent, present(studentTwo, '15:00')]);
+    const saved = { manual: true, status: 'A', planned: 'A', seat_time: null };
+    expect(await savedFor(db)).toEqual(saved);
   });
 
-  it('returns to the calculated status once the override is cleared', async () => {
-    await override(db, 'A');
-    await db.query('SELECT public.asp_clear_attendance_override($1, $2)', [ids.student, date]);
-    await save(db, [present(ids.student, '14:00', 'ED')]);
-    const row = await queryOne(
-      db,
-      `SELECT status, is_manual_override FROM asp_daily_attendance WHERE student_id = '${ids.student}'`
-    );
-    expect(row).toEqual({ status: 'ED', is_manual_override: false });
+  it('moves attendance, plan and seat together, there and back', async () => {
+    await seat(db, ids.student);
+    await change(db, 'ED', [present(ids.student, '13:15', 'ED')]);
+    const early = { manual: true, status: 'ED', planned: 'ED', seat_time: '13:15:00' };
+    expect(await savedFor(db)).toEqual(early);
+
+    await change(db, null, [present(ids.student, '15:00')]);
+    const normal = { manual: false, status: 'P', planned: 'P', seat_time: '15:00:00' };
+    expect(await savedFor(db)).toEqual(normal);
+  });
+
+  it('changes nothing when the recalculated day cannot be saved', async () => {
+    await seat(db, ids.student);
+    const before = await savedFor(db);
+    await expect(change(db, 'A', [present(ids.student, '15:00', 'X')])).rejects.toThrow('check');
+    expect(await savedFor(db)).toEqual(before);
   });
 
   // Before the first pickup day the calculation says N, whatever was set by hand.
-  it('does not let an override seat a child outside the program', async () => {
-    await override(db, 'P');
-    await save(db, [{ ...present(ids.student, '15:00', 'N'), dismissal_time: null }]);
+  it('does not let a manual status seat a child outside the program', async () => {
+    await change(db, 'P', [{ ...absent, status: 'N' }]);
+    expect(await savedFor(db)).toMatchObject({ manual: true, status: 'N', planned: 'N' });
     await expect(seat(db, ids.student)).rejects.toThrow('not routable');
   });
 
   it.each(['X', '', 'p'])('rejects the invalid status "%s"', async (status) => {
-    await expect(override(db, status)).rejects.toThrow('Invalid attendance status');
+    await expect(change(db, status, [])).rejects.toThrow('Invalid attendance status');
     await expect(save(db, [present(ids.student, '15:00', status)])).rejects.toThrow('check');
+  });
+
+  it('ignores a time zone that does not exist', async () => {
+    await db.query('SELECT public.asp_save_settings(\'{"timezone": "Mars/Olympus"}\')');
+    await seat(db, ids.student);
+    await save(db, [present(ids.student, '13:30', 'ED')]);
+    expect(await seatedTimes(db)).toEqual(['Student One 13:30:00']);
   });
 
   it("leaves a past day's plan alone", async () => {

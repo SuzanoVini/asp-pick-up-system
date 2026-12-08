@@ -1,9 +1,11 @@
+import { RULE_TYPES } from '@/lib/schemas/calendar-rule';
+
 interface NamedRecord {
   id: string;
   name: string;
 }
 
-export const RULE_DEFAULTS = {
+const RULE_DEFAULTS = {
   rule_type: 'District-Wide Break',
   target_type: 'all',
   target_school_id: '',
@@ -16,6 +18,12 @@ export const RULE_DEFAULTS = {
   start_week: '',
   early_dismissal_time: '',
 };
+
+export type RuleTypeNames = Partial<Record<string, string>>;
+
+export function ruleTypeName(type: string, names: RuleTypeNames): string {
+  return names[type] ?? type;
+}
 
 const TARGET_BY_TYPE: Record<string, string> = {
   'District-Wide Break': 'all',
@@ -74,4 +82,15 @@ export function toRulePayload(
     early_dismissal_time: when(uses.earlyTime, values.early_dismissal_time),
     description: values.description || null,
   };
+}
+
+/** A saved rule keeps its type even when that type is no longer offered. */
+export function selectableTypes(offered: readonly string[], current: string | undefined) {
+  return RULE_TYPES.filter((type) => offered.includes(type) || type === current);
+}
+
+/** A blank form, starting on the first type offered. */
+export function newRuleValues(types: readonly string[]): typeof RULE_DEFAULTS {
+  const type = types[0] ?? RULE_DEFAULTS.rule_type;
+  return { ...RULE_DEFAULTS, rule_type: type, target_type: targetTypeFor(type) };
 }

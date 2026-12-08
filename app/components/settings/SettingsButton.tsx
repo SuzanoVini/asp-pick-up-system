@@ -3,13 +3,13 @@
 import { Settings as SettingsIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
-import type { SettingScope, Settings } from '@/lib/settings/definitions';
+import type { SettingName, SettingScope, Settings } from '@/lib/settings/definitions';
 import { SettingsFields } from './SettingsFields';
 
 interface SettingsButtonProps {
   title: string;
   scope: SettingScope;
-  settings: Settings;
+  settings: Settings & { invalidSettings: SettingName[] };
   /** Anything else this tab lets the owner change. */
   children?: ReactNode;
 }

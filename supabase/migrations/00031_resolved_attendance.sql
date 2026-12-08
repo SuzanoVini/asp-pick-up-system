@@ -13,9 +13,12 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT (now() AT TIME ZONE COALESCE(
-    (SELECT value #>> '{}' FROM asp_settings WHERE key = 'timezone'), 'America/Vancouver'
-  ))::date;
+  -- An unknown time zone falls back, as it does in the app, rather than stopping every save.
+  SELECT (now() AT TIME ZONE COALESCE((
+    SELECT zone.name FROM asp_settings setting
+    JOIN pg_timezone_names zone ON zone.name = setting.value #>> '{}'
+    WHERE setting.key = 'timezone'
+  ), 'America/Vancouver'))::date;
 $$;
 REVOKE ALL ON FUNCTION public.asp_today() FROM PUBLIC, anon, authenticated;
 
@@ -168,7 +171,7 @@ BEGIN
 END;
 $$;
 
--- As before, plus the resolved values the plan now reads.
+-- For the version of the app deployed before this one. As before, plus the resolved values.
 CREATE OR REPLACE FUNCTION public.save_attendance_override_and_sync_plan(
   p_student_id uuid,
   p_date date,
@@ -216,8 +219,16 @@ BEGIN
 END;
 $$;
 
--- Returns a child to the calculated status. The app recalculates the day right after.
-CREATE FUNCTION public.asp_clear_attendance_override(p_student_id uuid, p_date date)
+-- Sets a child's status by hand, or returns it to automatic when p_status is null.
+-- p_rows is the day recalculated with that change, saved in the same transaction so
+-- attendance and seats never disagree.
+CREATE FUNCTION public.asp_change_attendance(
+  p_student_id uuid,
+  p_date date,
+  p_status text,
+  p_dismissal_time time,
+  p_rows jsonb
+)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -227,21 +238,44 @@ DECLARE
   v_id uuid;
 BEGIN
   PERFORM public.require_rpc_role();
-  UPDATE asp_daily_attendance SET
-    is_manual_override = false, effective_dismissal_time = NULL, modified_by = 'system',
-    updated_by = auth.uid()
-  WHERE student_id = p_student_id AND date = p_date AND is_manual_override
-  RETURNING id INTO v_id;
+  IF p_status IS NULL THEN
+    UPDATE asp_daily_attendance SET
+      is_manual_override = false, effective_dismissal_time = NULL, modified_by = 'system',
+      updated_by = auth.uid()
+    WHERE student_id = p_student_id AND date = p_date
+    RETURNING id INTO v_id;
+  ELSE
+    IF p_status NOT IN ('P', 'A', 'N', 'E', 'ED', 'D') THEN
+      RAISE EXCEPTION 'Invalid attendance status';
+    END IF;
+    INSERT INTO asp_daily_attendance(
+      student_id, date, status, original_status, effective_dismissal_time, is_manual_override,
+      applied_rule_ids, modified_by, created_by, updated_by
+    ) VALUES (
+      p_student_id, p_date, p_status, p_status, p_dismissal_time, true,
+      ARRAY[]::uuid[], 'manual', auth.uid(), auth.uid()
+    )
+    ON CONFLICT (student_id, date) DO UPDATE SET
+      status = EXCLUDED.status,
+      effective_dismissal_time = EXCLUDED.effective_dismissal_time,
+      is_manual_override = true,
+      modified_by = 'manual',
+      updated_by = auth.uid()
+    RETURNING id INTO v_id;
+  END IF;
+
+  PERFORM public.asp_save_attendance(p_date, p_rows);
   IF v_id IS NOT NULL THEN
     PERFORM public.write_rpc_audit('attendance', v_id, 'update',
-      jsonb_build_object('student_id', p_student_id, 'date', p_date, 'back_to_automatic', true));
+      jsonb_build_object('student_id', p_student_id, 'date', p_date,
+        'status', COALESCE(p_status, 'automatic'), 'dismissal_time', p_dismissal_time));
   END IF;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.asp_sync_plan(date) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.asp_save_attendance(date, jsonb) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.asp_clear_attendance_override(uuid, date) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.asp_change_attendance(uuid, date, text, time, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.asp_sync_plan(date) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.asp_save_attendance(date, jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.asp_clear_attendance_override(uuid, date) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.asp_change_attendance(uuid, date, text, time, jsonb) TO authenticated;

@@ -5,17 +5,21 @@ import { useState } from 'react';
 import { deleteCalendarRuleAction, toggleRuleActiveAction } from '@/actions/calendar-rules';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { FilterTabs } from '@/components/ui/FilterTabs';
+import type { RuleType } from '@/lib/engine/types';
 import type { CalendarRuleRecord } from '@/types/calendar-rule';
 import { RuleForm } from './RuleForm';
+import { type RuleTypeNames, ruleTypeName } from './RuleForm/rule-values';
 import { RuleCard } from './RuleList/RuleCard';
 
 interface RuleListProps {
+  offeredTypes: RuleType[];
+  typeNames: RuleTypeNames;
   rules: CalendarRuleRecord[];
   schools: { id: string; name: string }[];
   students: { id: string; name: string }[];
 }
 
-export function RuleList({ rules, schools, students }: RuleListProps) {
+export function RuleList({ rules, schools, students, offeredTypes, typeNames }: RuleListProps) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<CalendarRuleRecord | null>(null);
   const [deleting, setDeleting] = useState<CalendarRuleRecord | null>(null);
@@ -44,6 +48,8 @@ export function RuleList({ rules, schools, students }: RuleListProps) {
     return (
       <RuleForm
         rule={editing ?? undefined}
+        offeredTypes={offeredTypes}
+        typeNames={typeNames}
         schools={schools}
         students={students}
         onClose={() => {
@@ -81,6 +87,7 @@ export function RuleList({ rules, schools, students }: RuleListProps) {
           <RuleCard
             key={rule.id}
             rule={rule}
+            typeName={ruleTypeName(rule.rule_type, typeNames)}
             onToggle={() => void handleToggle(rule)}
             onEdit={() => {
               setEditing(rule);

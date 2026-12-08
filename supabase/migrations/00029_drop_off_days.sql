@@ -23,6 +23,9 @@ CREATE TRIGGER asp_trim_drop_off_days
   BEFORE INSERT OR UPDATE ON asp_enrollments
   FOR EACH ROW EXECUTE FUNCTION public.asp_trim_drop_off_days();
 
+ALTER TABLE asp_enrollments ADD CONSTRAINT asp_enrollments_drop_off_days_in_contract
+  CHECK (drop_off_days <@ contract_days);
+
 -- Separate from the above: a child collected from school who is also driven home.
 ALTER TABLE asp_students ADD COLUMN uses_home_drop_off boolean NOT NULL DEFAULT false;
 

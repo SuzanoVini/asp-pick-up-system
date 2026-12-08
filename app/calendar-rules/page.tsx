@@ -1,13 +1,19 @@
+import { PageTitle } from '@/components/settings/PageTitle';
+import { loadSettings } from '@/lib/settings/load';
 import { loadCalendarRules } from './page/page-data';
 import { RuleList } from './page/RuleList';
 
 export default async function CalendarRulesPage() {
-  const data = await loadCalendarRules();
+  const [data, settings] = await Promise.all([loadCalendarRules(), loadSettings()]);
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Calendar Rules</h1>
-      <RuleList {...data} />
+      <PageTitle title="Calendar Rules" scope="rules" />
+      <RuleList
+        {...data}
+        offeredTypes={settings.ruleTypesOffered}
+        typeNames={settings.ruleTypeNames}
+      />
     </div>
   );
 }

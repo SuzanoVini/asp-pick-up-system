@@ -7,10 +7,10 @@ import { SettingsFields } from '@/components/settings/SettingsFields';
 import { RecordForm } from '@/components/ui/RecordForm';
 import { TextField } from '@/components/ui/RecordForm/fields';
 import { useRecordForm } from '@/hooks/useRecordForm';
-import type { Settings } from '@/lib/settings/definitions';
+import type { SettingName, Settings } from '@/lib/settings/definitions';
 
 interface SettingsFormProps {
-  settings: Settings & { routeOriginAddress: string | null };
+  settings: Settings & { invalidSettings: SettingName[]; routeOriginAddress: string | null };
 }
 
 export function SettingsForm({ settings }: SettingsFormProps) {

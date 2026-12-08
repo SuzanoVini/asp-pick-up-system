@@ -10,11 +10,20 @@ import {
   TextField,
 } from '@/components/ui/RecordForm/fields';
 import { initialValues, useRecordForm } from '@/hooks/useRecordForm';
-import { RULE_TYPES, STUDENT_ONLY_TYPES } from '@/lib/schemas/calendar-rule';
+import type { RuleType } from '@/lib/engine/types';
+import { STUDENT_ONLY_TYPES } from '@/lib/schemas/calendar-rule';
 import { WEEKDAYS } from '@/lib/utils/weekdays';
 import type { CalendarRuleRecord } from '@/types/calendar-rule';
 import { RulePreview } from './RuleForm/RulePreview';
-import { RULE_DEFAULTS, ruleFields, targetTypeFor, toRulePayload } from './RuleForm/rule-values';
+import {
+  newRuleValues,
+  type RuleTypeNames,
+  ruleFields,
+  ruleTypeName,
+  selectableTypes,
+  targetTypeFor,
+  toRulePayload,
+} from './RuleForm/rule-values';
 
 interface NamedRecord {
   id: string;
@@ -25,6 +34,8 @@ interface RuleFormProps {
   rule?: CalendarRuleRecord | undefined;
   schools: NamedRecord[];
   students: NamedRecord[];
+  offeredTypes: RuleType[];
+  typeNames: RuleTypeNames;
   onClose: () => void;
 }
 
@@ -84,9 +95,17 @@ function SwitchDays({ value, onChange, error }: SwitchDaysProps) {
   );
 }
 
-export function RuleForm({ rule, schools, students, onClose }: RuleFormProps) {
+export function RuleForm({
+  rule,
+  schools,
+  students,
+  offeredTypes,
+  typeNames,
+  onClose,
+}: RuleFormProps) {
+  const types = selectableTypes(offeredTypes, rule?.rule_type);
   const form = useRecordForm({
-    initial: initialValues(RULE_DEFAULTS, rule),
+    initial: initialValues(newRuleValues(types), rule),
     onClose,
     save: (values) => {
       const payload = toRulePayload(values, { schools, students });
@@ -112,7 +131,7 @@ export function RuleForm({ rule, schools, students, onClose }: RuleFormProps) {
     >
       <SelectField
         label="Rule Type"
-        options={RULE_TYPES.map((type) => ({ value: type, label: type }))}
+        options={types.map((type) => ({ value: type, label: ruleTypeName(type, typeNames) }))}
         {...form.field('rule_type')}
         onChange={changeRuleType}
       />

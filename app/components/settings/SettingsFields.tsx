@@ -3,8 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { resetSettingAction, saveSettingsAction } from '@/actions/settings';
 import { RecordForm } from '@/components/ui/RecordForm';
-import { SelectField, TextField } from '@/components/ui/RecordForm/fields';
-import { type FieldBinding, useRecordForm } from '@/hooks/useRecordForm';
+import { useRecordForm } from '@/hooks/useRecordForm';
 import {
   type SettingInput,
   type SettingName,
@@ -12,32 +11,30 @@ import {
   type Settings,
   settingsIn,
 } from '@/lib/settings/definitions';
+import { SettingField } from './SettingsFields/SettingField';
 
 interface SettingsFieldsProps {
   scope: SettingScope;
-  settings: Settings;
+  settings: Settings & { invalidSettings: SettingName[] };
   onClose: () => void;
 }
 
-interface SettingFieldProps {
-  label: string;
-  input: SettingInput;
-  binding: FieldBinding;
-}
-
-function SettingField({ label, input, binding }: SettingFieldProps) {
-  if (input.type === 'select') {
-    return <SelectField label={label} options={input.options} {...binding} />;
-  }
-  return <TextField label={label} {...input} {...binding} />;
-}
-
-/** What a default looks like to a person: a select shows its label. */
+/** What a default looks like to a person. */
 function describeDefault(input: SettingInput, fallback: unknown): string {
-  const value = String(fallback);
-  return input.type === 'select'
-    ? (input.options.find((option) => option.value === value)?.label ?? value)
-    : value;
+  switch (input.type) {
+    case 'select':
+      return input.options.find((option) => option.value === fallback)?.label ?? '';
+    case 'checkboxes':
+      return 'all';
+    case 'names':
+      return 'the original names';
+    default:
+      return String(fallback);
+  }
+}
+
+function isSame(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b) || String(a) === String(b);
 }
 
 /** A form for one tab's settings. */
@@ -70,10 +67,21 @@ export function SettingsFields({ scope, settings, onClose }: SettingsFieldsProps
     >
       {entries.map(([name, { label, help, input, fallback }]) => (
         <div key={name} className="mb-4">
-          <SettingField label={label} input={input} binding={form.field(name)} />
+          <SettingField
+            label={label}
+            input={input}
+            value={form.values[name]}
+            onChange={(value) => form.set(name, value)}
+            error={form.errors[name]}
+          />
+          {settings.invalidSettings.includes(name) && (
+            <p role="alert" className="-mt-3 mb-3 text-xs text-amber-700">
+              The saved value isn't valid, so the default is being used. Save to fix it.
+            </p>
+          )}
           <p className="-mt-3 text-xs text-gray-500">
             {help} Default: {describeDefault(input, fallback)}.{' '}
-            {String(form.values[name]) !== String(fallback) && (
+            {!isSame(form.values[name], fallback) && (
               <button
                 type="button"
                 onClick={() => void reset(name, fallback)}

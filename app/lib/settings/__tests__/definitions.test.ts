@@ -1,4 +1,4 @@
-import { parseSettings, SETTINGS, validateSettings } from '../definitions';
+import { findInvalidSettings, parseSettings, SETTINGS, validateSettings } from '../definitions';
 
 describe('parseSettings', () => {
   it('uses saved values', () => {
@@ -44,5 +44,28 @@ describe('validateSettings', () => {
 
   it("ignores another tab's settings", () => {
     expect(validateSettings('schools', { boosterAge: '10' })).toEqual({ values: {} });
+  });
+});
+
+describe('findInvalidSettings', () => {
+  it('names saved values that cannot be used, but not missing ones', () => {
+    const rows = [
+      { key: 'default_dismissal_time', value: 'soon' },
+      { key: 'booster_age', value: 10 },
+    ];
+    expect(findInvalidSettings(rows)).toEqual(['defaultDismissalTime']);
+  });
+});
+
+describe('rule type settings', () => {
+  it('keeps new names and drops blank ones', () => {
+    const form = { ruleTypeNames: { 'School Pro-D Day': 'Teacher day', 'Extra Pickup Day': ' ' } };
+    expect(validateSettings('rules', form)).toEqual({
+      values: { rule_type_names: { 'School Pro-D Day': 'Teacher day' } },
+    });
+  });
+
+  it('must offer at least one type', () => {
+    expect(validateSettings('rules', { ruleTypesOffered: [] })).toHaveProperty('errors');
   });
 });

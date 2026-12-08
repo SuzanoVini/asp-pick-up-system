@@ -1,5 +1,5 @@
 import { computeAttendance } from '@/lib/engine/compute-attendance';
-import type { AttendanceResult } from '@/lib/engine/types';
+import type { AttendanceResult, ManualOverride } from '@/lib/engine/types';
 import type { Settings } from '@/lib/settings/definitions';
 import { getManualOverrides } from '@/lib/supabase/attendance';
 import { getCalendarRules } from '@/lib/supabase/calendar-rules';
@@ -48,12 +48,19 @@ export async function loadAttendanceInput(supabase: Db) {
   };
 }
 
-/** Loads everything that decides attendance on a date and calculates it. */
-export async function loadAttendanceDay(supabase: Db, date: string): Promise<AttendanceDay> {
-  const [{ rows, input }, overrides] = await Promise.all([
+/** Calculates attendance on a date, optionally as if one child's manual status had changed. */
+export async function loadAttendanceDay(
+  supabase: Db,
+  date: string,
+  change?: { studentId: string; manual: Omit<ManualOverride, 'studentId'> | null }
+): Promise<AttendanceDay> {
+  const [{ rows, input }, saved] = await Promise.all([
     loadAttendanceInput(supabase),
     getManualOverrides(supabase, date),
   ]);
-  const results = computeAttendance({ ...input, date, overrides: overrides.map(toOverride) });
-  return { results, ...rows };
+  const overrides = saved.map(toOverride).filter((item) => item.studentId !== change?.studentId);
+  if (change?.manual) {
+    overrides.push({ studentId: change.studentId, ...change.manual });
+  }
+  return { results: computeAttendance({ ...input, date, overrides }), ...rows };
 }

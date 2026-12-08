@@ -4,6 +4,7 @@ import { RuleStatusIndicator } from '../RuleStatusIndicator';
 
 interface RuleCardProps {
   rule: CalendarRuleRecord;
+  typeName: string;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -21,12 +22,12 @@ function describeSchedule(rule: CalendarRuleRecord): string {
     .join(' -- ');
 }
 
-function RuleDetails({ rule }: { rule: CalendarRuleRecord }) {
+function RuleDetails({ rule, typeName }: Pick<RuleCardProps, 'rule' | 'typeName'>) {
   const forEveryone = rule.target_type === 'all';
   return (
     <div className="flex-1">
       <div className="flex items-center gap-2">
-        <span className="font-medium text-gray-900">{rule.rule_type}</span>
+        <span className="font-medium text-gray-900">{typeName}</span>
         <RuleStatusIndicator
           startDate={rule.start_date}
           endDate={rule.end_date}
@@ -44,7 +45,7 @@ function RuleDetails({ rule }: { rule: CalendarRuleRecord }) {
   );
 }
 
-export function RuleCard({ rule, onToggle, onEdit, onDelete }: RuleCardProps) {
+export function RuleCard({ rule, typeName, onToggle, onEdit, onDelete }: RuleCardProps) {
   const toggleLabel = rule.is_active ? 'Deactivate' : 'Activate';
   return (
     <div
@@ -53,7 +54,7 @@ export function RuleCard({ rule, onToggle, onEdit, onDelete }: RuleCardProps) {
       }`}
     >
       <div className="flex items-start justify-between">
-        <RuleDetails rule={rule} />
+        <RuleDetails rule={rule} typeName={typeName} />
         <div className="flex items-center gap-2">
           <button
             type="button"

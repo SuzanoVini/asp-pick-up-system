@@ -1,4 +1,4 @@
-import { parseSettings } from '@/lib/settings/definitions';
+import { findInvalidSettings, parseSettings } from '@/lib/settings/definitions';
 import type { Db } from '@/lib/supabase/db';
 import type { Json } from './types';
 
@@ -10,6 +10,7 @@ export async function getSystemSettings(supabase: Db) {
   const saved = new Map(data.map((row) => [row.key, row.value]));
   return {
     ...parseSettings(data),
+    invalidSettings: findInvalidSettings(data),
     routeOriginAddress: (saved.get('route_origin_address') as string | null) ?? null,
     routeOriginLat: (saved.get('route_origin_lat') as number | null) ?? null,
     routeOriginLng: (saved.get('route_origin_lng') as number | null) ?? null,
