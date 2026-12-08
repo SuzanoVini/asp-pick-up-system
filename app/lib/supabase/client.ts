@@ -1,8 +1,8 @@
-import { createBrowserClient } from "@supabase/ssr";
-import { getSupabaseConfig } from "./env";
+import { createBrowserClient } from '@supabase/ssr';
+import { getSupabaseConfig } from './env';
 
 export function createClient() {
-	const { url, anonKey } = getSupabaseConfig();
+  const { url, anonKey } = getSupabaseConfig();
 
-	return createBrowserClient(url, anonKey);
+  return createBrowserClient(url, anonKey);
 }

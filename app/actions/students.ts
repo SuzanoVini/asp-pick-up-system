@@ -1,33 +1,33 @@
-"use server";
+'use server';
 
-import { revalidatePath } from "next/cache";
-import { createStudentSchema, updateStudentSchema } from "@/app/lib/schemas/student";
-import { createClient } from "@/app/lib/supabase/server";
-import * as studentsDb from "@/app/lib/supabase/students";
+import { revalidatePath } from 'next/cache';
+import { createStudentSchema, updateStudentSchema } from '@/app/lib/schemas/student';
+import { createClient } from '@/app/lib/supabase/server';
+import * as studentsDb from '@/app/lib/supabase/students';
 
 export async function createStudentAction(formData: Record<string, unknown>) {
-	const parsed = createStudentSchema.safeParse(formData);
-	if (!parsed.success) {
-		return { error: parsed.error.flatten().fieldErrors };
-	}
+  const parsed = createStudentSchema.safeParse(formData);
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors };
+  }
 
-	const supabase = await createClient();
-	const data = await studentsDb.createStudent(supabase, parsed.data);
+  const supabase = await createClient();
+  const data = await studentsDb.createStudent(supabase, parsed.data);
 
-	revalidatePath("/students");
-	return { data };
+  revalidatePath('/students');
+  return { data };
 }
 
 export async function updateStudentAction(id: string, formData: Record<string, unknown>) {
-	const parsed = updateStudentSchema.safeParse(formData);
-	if (!parsed.success) {
-		return { error: parsed.error.flatten().fieldErrors };
-	}
+  const parsed = updateStudentSchema.safeParse(formData);
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors };
+  }
 
-	const supabase = await createClient();
-	const data = await studentsDb.updateStudent(supabase, id, parsed.data);
+  const supabase = await createClient();
+  const data = await studentsDb.updateStudent(supabase, id, parsed.data);
 
-	revalidatePath("/students");
-	revalidatePath(`/students/${id}`);
-	return { data };
+  revalidatePath('/students');
+  revalidatePath(`/students/${id}`);
+  return { data };
 }

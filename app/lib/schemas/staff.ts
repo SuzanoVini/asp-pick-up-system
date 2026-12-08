@@ -1,11 +1,11 @@
-import { z } from "zod";
+import { z } from 'zod';
 
-const capability = z.enum(["driver", "helper"]);
+const capability = z.enum(['driver', 'helper']);
 
 export const createStaffSchema = z.object({
-	name: z.string().trim().min(1).max(500),
-	capabilities: z.array(capability).min(1).max(2),
-	is_active: z.boolean().default(true),
+  name: z.string().trim().min(1).max(500),
+  capabilities: z.array(capability).min(1).max(2),
+  is_active: z.boolean().default(true),
 });
 
 export const updateStaffSchema = createStaffSchema.partial();
