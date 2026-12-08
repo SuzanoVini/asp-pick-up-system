@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { manualOverrideSchema } from '../lib/schemas/attendance';
-import { getAuthorizedUser } from '../lib/security/authorization';
+import { getAuthorizedUser, requireOwner } from '../lib/security/authorization';
 import { createClient } from '../lib/supabase/server';
 
 export async function saveManualOverrideAction(formData: Record<string, unknown>) {
@@ -12,7 +12,7 @@ export async function saveManualOverrideAction(formData: Record<string, unknown>
   }
 
   const supabase = await createClient();
-  await getAuthorizedUser(supabase);
+  requireOwner(await getAuthorizedUser(supabase));
   const dateStr = parsed.data.date;
 
   const { data, error } = await supabase.rpc('save_attendance_override_and_sync_plan', {

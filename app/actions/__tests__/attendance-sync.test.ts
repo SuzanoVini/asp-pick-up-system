@@ -117,7 +117,7 @@ describe('attendance synchronization RPCs', () => {
     await expect(actualMaterialize(rpc.client, '2026-07-06')).rejects.toBe(rpcError);
   });
 
-  it('saves a staff override through the audited synchronization RPC', async () => {
+  it('saves an override through the audited synchronization RPC', async () => {
     const { client, calls } = fakeSupabase({}, { data: { id: 'attendance-1' }, error: null });
     jest.mocked(createClient).mockResolvedValue(client as never);
     jest.mocked(getAuthorizedUser).mockResolvedValue({ id: 'staff-1', role: 'staff' });

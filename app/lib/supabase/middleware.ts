@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
+import type { Db } from './db';
 import { getSupabaseConfig } from './env';
+import { getUserRole } from './profiles';
 import type { Database } from './types';
 
 export async function updateSession(request: NextRequest) {
@@ -39,19 +41,31 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLoginPage = request.nextUrl.pathname === '/login';
-
-  if (!user && !isLoginPage) {
+  const { pathname } = request.nextUrl;
+  const allowedPath = await pathFor(supabase, user?.id, pathname);
+  if (allowedPath !== pathname) {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    return NextResponse.redirect(url);
-  }
-
-  if (user && isLoginPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/';
-    return NextResponse.redirect(url);
+    url.pathname = allowedPath;
+    const redirect = NextResponse.redirect(url);
+    // Keep a session refreshed by this request, or the next one is signed out.
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      redirect.cookies.set(cookie);
+    }
+    return redirect;
   }
 
   return supabaseResponse;
+}
+
+/** Where this person belongs: owners anywhere, others only on the no-access page. */
+async function pathFor(supabase: Db, userId: string | undefined, pathname: string) {
+  if (!userId) {
+    return '/login';
+  }
+  // A failed lookup counts as no access.
+  const role = await getUserRole(supabase, userId).catch(() => null);
+  if (role !== 'owner') {
+    return '/no-access';
+  }
+  return pathname === '/login' || pathname === '/no-access' ? '/' : pathname;
 }

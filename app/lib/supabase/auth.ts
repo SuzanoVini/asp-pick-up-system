@@ -5,3 +5,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   const { error } = await createClient().auth.signInWithPassword({ email, password });
   return error?.message ?? null;
 }
+
+export async function signOut(): Promise<void> {
+  await createClient().auth.signOut();
+}

@@ -1,13 +1,26 @@
 import { NextRequest } from 'next/server';
+
+const getUser = jest.fn();
+const maybeSingle = jest.fn();
+jest.mock('@supabase/ssr', () => ({
+  createServerClient: () => ({
+    auth: { getUser },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
+  }),
+}));
+
 import { updateSession } from '../middleware';
 
 describe('supabase auth middleware', () => {
-  const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const originalAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.test';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-key';
+  });
 
   afterEach(() => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = originalAnonKey;
+    process.env = { ...originalEnv };
   });
 
   test('returns a configuration error response when Supabase env vars are missing', async () => {
@@ -20,5 +33,32 @@ describe('supabase auth middleware', () => {
     await expect(response.json()).resolves.toEqual({
       error: 'Server configuration error',
     });
+  });
+
+  const owner = { data: { role: 'owner' }, error: null };
+  const staff = { data: { role: 'staff' }, error: null };
+  const noProfile = { data: null, error: null };
+  const failed = { data: null, error: new Error('Database unavailable') };
+
+  test.each([
+    ['an owner', owner, '/students', null],
+    ['an owner', owner, '/login', '/'],
+    ['staff', staff, '/', '/no-access'],
+    ['staff', staff, '/students', '/no-access'],
+    ['staff', staff, '/login', '/no-access'],
+    ['staff', staff, '/no-access', null],
+    ['a user without a profile', noProfile, '/students', '/no-access'],
+    ['a user whose role cannot be read', failed, '/students', '/no-access'],
+    ['a signed-out visitor', null, '/students', '/login'],
+    ['a signed-out visitor', null, '/no-access', '/login'],
+    ['a signed-out visitor', null, '/login', null],
+  ])('%s opening a page (%#)', async (_label, profile, path, redirect) => {
+    getUser.mockResolvedValue({ data: { user: profile ? { id: 'user-1' } : null } });
+    maybeSingle.mockResolvedValue(profile);
+
+    const response = await updateSession(new NextRequest(`https://example.test${path}`));
+
+    const location = response.headers.get('location');
+    expect(location && new URL(location).pathname).toBe(redirect);
   });
 });

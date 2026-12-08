@@ -10,7 +10,7 @@ import {
 jest.setTimeout(30_000);
 
 describe('route management migrations in PostgreSQL', () => {
-  it('supports the guarded owner and staff workflow from a clean database', async () => {
+  it('supports the guarded owner workflow from a clean database', async () => {
     const db = await createTestDatabase();
 
     await db.exec(`
@@ -30,8 +30,6 @@ describe('route management migrations in PostgreSQL', () => {
 				('${ids.driver}', 'Driver One', ARRAY['driver']);
 			INSERT INTO asp_staff_availability(staff_id, date, is_available) VALUES
 				('${ids.driver}', '${date}', true);
-			GRANT USAGE ON SCHEMA public TO authenticated;
-			GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 			SELECT set_config('request.jwt.claim.sub', '${ids.owner}', false);
 			SET ROLE authenticated;
 		`);
@@ -88,25 +86,6 @@ describe('route management migrations in PostgreSQL', () => {
       'SELECT public.remove_route_stop((SELECT id FROM asp_route_stops LIMIT 1));',
       'not editable'
     );
-
-    await db.exec(`
-			RESET ROLE;
-			SELECT set_config('request.jwt.claim.sub', '${ids.staffUser}', false);
-			SET ROLE authenticated;
-			SELECT public.save_attendance_override_and_sync_plan(
-				'${ids.student}', '2026-07-07', 'A', NULL
-			);
-		`);
-    await expectSqlFailure(
-      db,
-      `SELECT public.create_route_lane((SELECT id FROM asp_route_plans WHERE plan_date = '${date}'));`,
-      'Not authorized'
-    );
-    const attendance = await db.query<{ status: string; is_manual_override: boolean }>(`
-			SELECT status, is_manual_override FROM asp_daily_attendance
-			WHERE student_id = '${ids.student}' AND date = '2026-07-07'
-		`);
-    expect(attendance.rows).toEqual([{ status: 'A', is_manual_override: true }]);
 
     await db.exec('RESET ROLE');
     const audit = await queryOne<{ count: number }>(

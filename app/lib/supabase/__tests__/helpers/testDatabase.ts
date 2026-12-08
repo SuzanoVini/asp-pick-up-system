@@ -44,6 +44,10 @@ export async function createTestDatabase(): Promise<PGlite> {
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
       SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
     $$;
+    -- Supabase grants these by default, so a migration has to revoke what it wants private.
+    GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
   `);
   const migrations = join(process.cwd(), 'supabase', 'migrations');
   const names = readdirSync(migrations).filter((name) => name.endsWith('.sql'));
@@ -51,6 +55,15 @@ export async function createTestDatabase(): Promise<PGlite> {
     await db.exec(readFileSync(join(migrations, name), 'utf8'));
   }
   return db;
+}
+
+/** Runs what follows as this user, or signed out when null. */
+export async function actAs(db: PGlite, userId: string | null) {
+  await db.exec(`
+    RESET ROLE;
+    SELECT set_config('request.jwt.claim.sub', '${userId ?? ''}', false);
+    SET ROLE ${userId ? 'authenticated' : 'anon'};
+  `);
 }
 
 // Bootstraps a fresh PGlite database, runs all migrations, seeds an owner/school/vehicle,
@@ -72,8 +85,6 @@ export async function seedThreeStudentRoute(
 			${extraStudents.map((student) => `, ('${student.id}', '${student.name}', '${ids.school}', '2020-01-01')`).join('')};
 		INSERT INTO asp_vehicles(id, name, total_seats, kids_seats, booster_seats, license_plate)
 		VALUES ('${ids.vehicle}', 'Van One', 8, 6, 2, 'TEST-124');
-		GRANT USAGE ON SCHEMA public TO authenticated;
-		GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 		SELECT set_config('request.jwt.claim.sub', '${ids.owner}', false);
 		SET ROLE authenticated;
 	`);
