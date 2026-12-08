@@ -1,6 +1,6 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { computeAttendance } from '@/lib/engine/compute-attendance';
 import type { AttendanceResult } from '@/lib/engine/types';
+import type { Db } from '@/lib/supabase/db';
 import { getSystemSettings } from '@/lib/supabase/settings';
 import {
   type EnrollmentRow,
@@ -22,7 +22,7 @@ export interface AttendanceDay {
   rules: RuleRow[];
 }
 
-async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+async function rows<T>(query: PromiseLike<{ data: unknown; error: Error | null }>): Promise<T[]> {
   const { data, error } = await query;
   if (error) {
     throw error;
@@ -31,10 +31,7 @@ async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): P
 }
 
 /** Loads everything that decides attendance on a date and calculates it. */
-export async function loadAttendanceDay(
-  supabase: SupabaseClient,
-  date: string
-): Promise<AttendanceDay> {
+export async function loadAttendanceDay(supabase: Db, date: string): Promise<AttendanceDay> {
   const [students, enrollments, rules, schools, overrides, settings] = await Promise.all([
     rows<StudentRow>(supabase.from('asp_students').select('*').eq('status', 'active')),
     rows<EnrollmentRow>(supabase.from('asp_enrollments').select('*').eq('status', 'active')),

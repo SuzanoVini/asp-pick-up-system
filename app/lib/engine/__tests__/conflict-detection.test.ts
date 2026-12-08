@@ -26,7 +26,7 @@ describe('detectConflicts', () => {
     );
 
     expect(conflicts).toHaveLength(0);
-    expect(resolved[0].status).toBe('A');
+    expect(resolved[0]?.status).toBe('A');
   });
 
   it('two rules producing same status is not a conflict', () => {
@@ -97,8 +97,8 @@ describe('detectConflicts', () => {
     );
 
     expect(conflicts).toHaveLength(0);
-    expect(resolved[0].status).toBe('A');
-    expect(resolved[0].effectiveDismissalTime).toBeNull();
+    expect(resolved[0]?.status).toBe('A');
+    expect(resolved[0]?.effectiveDismissalTime).toBeNull();
   });
 
   it('day switch original day + ED resolves to A', () => {
@@ -125,7 +125,7 @@ describe('detectConflicts', () => {
     );
 
     expect(conflicts).toHaveLength(0);
-    expect(resolved[0].status).toBe('A');
+    expect(resolved[0]?.status).toBe('A');
   });
 
   it('day switch new day + school closure returns conflict', () => {
@@ -152,7 +152,7 @@ describe('detectConflicts', () => {
     );
 
     expect(conflicts).toHaveLength(1);
-    expect(conflicts[0].studentId).toBe(s1.id);
+    expect(conflicts[0]?.studentId).toBe(s1.id);
   });
 
   it('extra pickup + school closure returns conflict', () => {
@@ -216,6 +216,6 @@ describe('detectConflicts', () => {
     );
 
     expect(conflicts).toHaveLength(0);
-    expect(resolved[0].status).toBe('A');
+    expect(resolved[0]?.status).toBe('A');
   });
 });

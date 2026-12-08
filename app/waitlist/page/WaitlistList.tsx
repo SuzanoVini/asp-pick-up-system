@@ -108,7 +108,7 @@ export function WaitlistList({ entries }: { entries: WaitlistEntry[] }) {
         <div className="flex gap-1">
           <StatusButtons
             status={r.status}
-            onChange={(status) => handleStatusChange(r.id, status)}
+            onChange={(status) => void handleStatusChange(r.id, status)}
           />
           <button
             type="button"

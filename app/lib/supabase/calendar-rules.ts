@@ -1,8 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Insert, Row, Update } from './types';
 
 export async function getCalendarRules(
-  supabase: SupabaseClient,
-  filters?: { isActive?: boolean; targetType?: string }
+  supabase: Db,
+  filters?: { isActive?: boolean; targetType?: Row<'asp_calendar_rules'>['target_type'] }
 ) {
   let query = supabase
     .from('asp_calendar_rules')
@@ -23,24 +24,7 @@ export async function getCalendarRules(
   return data;
 }
 
-export async function getActiveRules(supabase: SupabaseClient) {
-  return getCalendarRules(supabase, { isActive: true });
-}
-
-export async function getCalendarRuleById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase
-    .from('asp_calendar_rules')
-    .select('*')
-    .eq('id', id)
-    .single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function createCalendarRule(supabase: SupabaseClient, input: Record<string, unknown>) {
+export async function createCalendarRule(supabase: Db, input: Insert<'asp_calendar_rules'>) {
   const { data, error } = await supabase.from('asp_calendar_rules').insert(input).select().single();
 
   if (error) {
@@ -50,9 +34,9 @@ export async function createCalendarRule(supabase: SupabaseClient, input: Record
 }
 
 export async function updateCalendarRule(
-  supabase: SupabaseClient,
+  supabase: Db,
   id: string,
-  input: Record<string, unknown>
+  input: Update<'asp_calendar_rules'>
 ) {
   const { data, error } = await supabase
     .from('asp_calendar_rules')
@@ -67,7 +51,7 @@ export async function updateCalendarRule(
   return data;
 }
 
-export async function deleteCalendarRule(supabase: SupabaseClient, id: string) {
+export async function deleteCalendarRule(supabase: Db, id: string) {
   const { error } = await supabase.from('asp_calendar_rules').delete().eq('id', id);
   if (error) {
     throw error;

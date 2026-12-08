@@ -1,9 +1,6 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 
-export async function getAvailableStaffAndAssignmentsForDate(
-  supabase: SupabaseClient,
-  date: string
-) {
+export async function getAvailableStaffAndAssignmentsForDate(supabase: Db, date: string) {
   const [staffResult, assignmentsResult] = await Promise.all([
     supabase
       .from('asp_staff')
@@ -27,7 +24,7 @@ export async function getAvailableStaffAndAssignmentsForDate(
 }
 
 export async function upsertAssignmentForVehicleDate(
-  supabase: SupabaseClient,
+  supabase: Db,
   assignment: { staffId: string; date: string; vehicleId: string; role: 'driver' | 'helper' }
 ) {
   const { data, error } = await supabase.rpc('upsert_staff_assignment_for_vehicle_date', {
@@ -43,7 +40,7 @@ export async function upsertAssignmentForVehicleDate(
 }
 
 export async function removeAssignmentForVehicleDateRole(
-  supabase: SupabaseClient,
+  supabase: Db,
   date: string,
   vehicleId: string,
   role: 'driver' | 'helper'
@@ -59,20 +56,7 @@ export async function removeAssignmentForVehicleDateRole(
   return data;
 }
 
-export async function getAvailabilityForWeek(supabase: SupabaseClient, weekDates: string[]) {
-  const { data, error } = await supabase
-    .from('asp_staff_availability')
-    .select('*, asp_staff(name, capabilities, is_active)')
-    .in('date', weekDates)
-    .order('date');
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function getAvailabilityForDate(supabase: SupabaseClient, date: string) {
+export async function getAvailabilityForDate(supabase: Db, date: string) {
   const { data, error } = await supabase
     .from('asp_staff_availability')
     .select('*, asp_staff(name, capabilities, is_active)')
@@ -86,7 +70,7 @@ export async function getAvailabilityForDate(supabase: SupabaseClient, date: str
 }
 
 export async function setAvailability(
-  supabase: SupabaseClient,
+  supabase: Db,
   staffId: string,
   date: string,
   isAvailable: boolean
@@ -104,7 +88,7 @@ export async function setAvailability(
 }
 
 export async function bulkSetWeekAvailability(
-  supabase: SupabaseClient,
+  supabase: Db,
   staffIds: string[],
   weekDates: string[],
   isAvailable: boolean
@@ -128,85 +112,8 @@ export async function bulkSetWeekAvailability(
   return data;
 }
 
-export async function getAssignmentsForDate(supabase: SupabaseClient, date: string) {
-  const { data, error } = await supabase
-    .from('asp_staff_assignments')
-    .select('*, asp_staff(name, capabilities), asp_vehicles(name)')
-    .eq('date', date);
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function getAssignmentsForWeek(supabase: SupabaseClient, weekDates: string[]) {
-  const { data, error } = await supabase
-    .from('asp_staff_assignments')
-    .select('*, asp_staff(name, capabilities), asp_vehicles(name)')
-    .in('date', weekDates);
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function createAssignment(
-  supabase: SupabaseClient,
-  input: {
-    staff_id: string;
-    date: string;
-    vehicle_id: string;
-    role: 'driver' | 'helper';
-  }
-) {
-  const { data, error } = await supabase
-    .from('asp_staff_assignments')
-    .insert(input)
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function updateAssignment(
-  supabase: SupabaseClient,
-  id: string,
-  input: Record<string, unknown>
-) {
-  const { data, error } = await supabase
-    .from('asp_staff_assignments')
-    .update(input)
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function removeAssignment(supabase: SupabaseClient, id: string) {
-  const { error } = await supabase.from('asp_staff_assignments').delete().eq('id', id);
-  if (error) {
-    throw error;
-  }
-}
-
-export async function removeAssignmentsForDate(supabase: SupabaseClient, date: string) {
-  const { error } = await supabase.from('asp_staff_assignments').delete().eq('date', date);
-  if (error) {
-    throw error;
-  }
-}
-
 /** Availability and vehicle assignments for the staff schedule grid. */
-export async function getScheduleForWeek(supabase: SupabaseClient, weekDates: string[]) {
+export async function getScheduleForWeek(supabase: Db, weekDates: string[]) {
   const [availability, assignments] = await Promise.all([
     supabase
       .from('asp_staff_availability')

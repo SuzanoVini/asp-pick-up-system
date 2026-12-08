@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 
 export type UserRole = 'owner' | 'staff';
 
@@ -7,7 +7,7 @@ export interface AuthorizedUser {
   role: UserRole;
 }
 
-export async function getAuthorizedUser(supabase: SupabaseClient): Promise<AuthorizedUser> {
+export async function getAuthorizedUser(supabase: Db): Promise<AuthorizedUser> {
   const {
     data: { user },
   } = await supabase.auth.getUser();

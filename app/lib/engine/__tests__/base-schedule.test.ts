@@ -11,8 +11,8 @@ describe('computeBaseSchedule', () => {
     const result = computeBaseSchedule(MONDAY, [student], [enrollment]);
 
     expect(result).toHaveLength(1);
-    expect(result[0].status).toBe('P');
-    expect(result[0].studentId).toBe(student.id);
+    expect(result[0]?.status).toBe('P');
+    expect(result[0]?.studentId).toBe(student.id);
   });
 
   it('returns N for a student not scheduled on the given day', () => {
@@ -22,7 +22,7 @@ describe('computeBaseSchedule', () => {
     const result = computeBaseSchedule(TUESDAY, [student], [enrollment]);
 
     expect(result).toHaveLength(1);
-    expect(result[0].status).toBe('N');
+    expect(result[0]?.status).toBe('N');
   });
 
   it('excludes students with no enrollment', () => {
@@ -71,10 +71,10 @@ describe('computeBaseSchedule', () => {
     });
 
     const result = computeBaseSchedule(MONDAY, [student], [enrollment]);
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
 
     const result2 = computeBaseSchedule(TUESDAY, [student], [enrollment]);
-    expect(result2[0].status).toBe('P');
+    expect(result2[0]?.status).toBe('P');
   });
 
   it('returns empty array for weekends', () => {

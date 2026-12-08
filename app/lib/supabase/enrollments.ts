@@ -1,8 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Insert, Row, Update } from './types';
 
 export async function getEnrollments(
-  supabase: SupabaseClient,
-  filters?: { studentId?: string; status?: string }
+  supabase: Db,
+  filters?: { studentId?: string; status?: Row<'asp_enrollments'>['status'] }
 ) {
   let query = supabase
     .from('asp_enrollments')
@@ -23,31 +24,7 @@ export async function getEnrollments(
   return data;
 }
 
-export async function getEnrollmentsByStudent(supabase: SupabaseClient, studentId: string) {
-  return getEnrollments(supabase, { studentId });
-}
-
-export async function getActiveEnrollmentForDate(
-  supabase: SupabaseClient,
-  studentId: string,
-  date: string
-) {
-  const { data, error } = await supabase
-    .from('asp_enrollments')
-    .select('*')
-    .eq('student_id', studentId)
-    .eq('status', 'active')
-    .lte('start_date', date)
-    .or(`end_date.gte.${date},end_date.is.null`)
-    .single();
-
-  if (error && error.code !== 'PGRST116') {
-    throw error;
-  }
-  return data;
-}
-
-export async function getEnrollmentById(supabase: SupabaseClient, id: string) {
+export async function getEnrollmentById(supabase: Db, id: string) {
   const { data, error } = await supabase
     .from('asp_enrollments')
     .select('*, asp_students(name)')
@@ -60,7 +37,7 @@ export async function getEnrollmentById(supabase: SupabaseClient, id: string) {
   return data;
 }
 
-export async function createEnrollment(supabase: SupabaseClient, input: Record<string, unknown>) {
+export async function createEnrollment(supabase: Db, input: Insert<'asp_enrollments'>) {
   const { data, error } = await supabase.from('asp_enrollments').insert(input).select().single();
 
   if (error) {
@@ -69,11 +46,7 @@ export async function createEnrollment(supabase: SupabaseClient, input: Record<s
   return data;
 }
 
-export async function updateEnrollment(
-  supabase: SupabaseClient,
-  id: string,
-  input: Record<string, unknown>
-) {
+export async function updateEnrollment(supabase: Db, id: string, input: Update<'asp_enrollments'>) {
   const { data, error } = await supabase
     .from('asp_enrollments')
     .update(input)
@@ -87,7 +60,7 @@ export async function updateEnrollment(
   return data;
 }
 
-export async function countActiveEnrollments(supabase: SupabaseClient, studentId: string) {
+export async function countActiveEnrollments(supabase: Db, studentId: string) {
   const { count, error } = await supabase
     .from('asp_enrollments')
     .select('*', { count: 'exact', head: true })

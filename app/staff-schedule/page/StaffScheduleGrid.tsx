@@ -64,14 +64,14 @@ export function StaffScheduleGrid({
     const key = `${staffId}-${date}`;
     const current = availMap.get(key) ?? false;
     startTransition(() => {
-      toggleAvailability(staffId, date, !current);
+      void toggleAvailability(staffId, date, !current);
     });
   }
 
   function handleSetWeek() {
     const staffIds = activeStaff.map((s) => s.id);
     startTransition(() => {
-      bulkSetWeek(staffIds, weekDates, true);
+      void bulkSetWeek(staffIds, weekDates, true);
     });
   }
 

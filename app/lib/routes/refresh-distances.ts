@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import { createDistanceService } from '../services/distance';
 import { buildCacheKey } from '../services/distance/cache';
 import * as distanceCacheDb from '../supabase/distance-cache';
@@ -22,7 +22,7 @@ interface LegResult {
 }
 
 export async function getDistanceWithCache(
-  supabase: SupabaseClient,
+  supabase: Db,
   from: LatLng,
   to: LatLng
 ): Promise<{ km: number; minutes: number } | null> {
@@ -98,7 +98,7 @@ export async function computeRouteLegDistances(
 }
 
 export async function refreshRouteDistances(
-  supabase: SupabaseClient,
+  supabase: Db,
   routeId: string,
   origin: LatLng | null
 ): Promise<void> {

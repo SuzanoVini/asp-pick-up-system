@@ -12,8 +12,8 @@ interface School {
   id: string;
   name: string;
   address: string | null;
-  standard_dismissal_time: string;
-  early_dismissal_time: string;
+  standard_dismissal_time: string | null;
+  early_dismissal_time: string | null;
   status: string;
   student_count?: number;
 }

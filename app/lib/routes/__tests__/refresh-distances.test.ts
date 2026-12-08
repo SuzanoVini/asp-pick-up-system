@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import { computeRouteLegDistances, refreshRouteDistances } from '../refresh-distances';
 
 jest.mock('@/lib/services/distance', () => ({
@@ -190,14 +190,14 @@ describe('refreshRouteDistances', () => {
 
   function makeClient(
     schoolData: Array<{ id: string; lat: number | null; lng: number | null }>
-  ): SupabaseClient {
+  ): Db {
     return {
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnValue({
           in: jest.fn().mockResolvedValue({ data: schoolData, error: null }),
         }),
       }),
-    } as unknown as SupabaseClient;
+    } as unknown as Db;
   }
 
   it('clears the route total when route has no stops', async () => {
@@ -259,7 +259,7 @@ describe('refreshRouteDistances', () => {
           in: jest.fn().mockResolvedValue({ data: null, error: new Error('DB error') }),
         }),
       }),
-    } as unknown as SupabaseClient;
+    } as unknown as Db;
 
     await expect(refreshRouteDistances(supabase, 'route-1', null)).rejects.toThrow('DB error');
   });

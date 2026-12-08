@@ -1,9 +1,10 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import type { ManagedStopRow } from '../routes/management-types';
+import type { Update } from './types';
 
 export type StopLookupRow = Pick<ManagedStopRow, 'id' | 'route_id'>;
 
-export async function getStopsForRoute(supabase: SupabaseClient, routeId: string) {
+export async function getStopsForRoute(supabase: Db, routeId: string) {
   const { data, error } = await supabase
     .from('asp_route_stops')
     .select('*')
@@ -16,10 +17,7 @@ export async function getStopsForRoute(supabase: SupabaseClient, routeId: string
   return data;
 }
 
-export async function getStopById(
-  supabase: SupabaseClient,
-  stopId: string
-): Promise<StopLookupRow> {
+export async function getStopById(supabase: Db, stopId: string): Promise<StopLookupRow> {
   const { data, error } = await supabase
     .from('asp_route_stops')
     .select('id, route_id')
@@ -31,7 +29,7 @@ export async function getStopById(
   return data;
 }
 
-export async function getStopsForPlan(supabase: SupabaseClient, planId: string) {
+export async function getStopsForPlan(supabase: Db, planId: string) {
   const { data, error } = await supabase
     .from('asp_route_stops')
     .select('*, asp_routes!inner(plan_id, run_number)')
@@ -45,7 +43,7 @@ export async function getStopsForPlan(supabase: SupabaseClient, planId: string) 
 }
 
 export async function assignRouteStudent(
-  supabase: SupabaseClient,
+  supabase: Db,
   seat: {
     routeId: string;
     studentId: string;
@@ -65,11 +63,7 @@ export async function assignRouteStudent(
   return data;
 }
 
-export async function assignRouteSchoolGroup(
-  supabase: SupabaseClient,
-  routeId: string,
-  schoolId: string
-) {
+export async function assignRouteSchoolGroup(supabase: Db, routeId: string, schoolId: string) {
   const { data, error } = await supabase.rpc('assign_route_school_group', {
     p_route_id: routeId,
     p_school_id: schoolId,
@@ -80,7 +74,7 @@ export async function assignRouteSchoolGroup(
   return data;
 }
 
-export async function removeRouteStop(supabase: SupabaseClient, stopId: string) {
+export async function removeRouteStop(supabase: Db, stopId: string) {
   const { data, error } = await supabase.rpc('remove_route_stop', { p_stop_id: stopId });
   if (error) {
     throw error;
@@ -89,7 +83,7 @@ export async function removeRouteStop(supabase: SupabaseClient, stopId: string) 
 }
 
 export async function moveRouteStop(
-  supabase: SupabaseClient,
+  supabase: Db,
   stopId: string,
   targetRouteId: string,
   seatNumber?: number | null
@@ -105,11 +99,7 @@ export async function moveRouteStop(
   return data;
 }
 
-export async function repositionRouteStopSeat(
-  supabase: SupabaseClient,
-  stopId: string,
-  seatNumber: number
-) {
+export async function repositionRouteStopSeat(supabase: Db, stopId: string, seatNumber: number) {
   const { data, error } = await supabase.rpc('reposition_route_stop_seat', {
     p_stop_id: stopId,
     p_seat_number: seatNumber,
@@ -120,11 +110,7 @@ export async function repositionRouteStopSeat(
   return data;
 }
 
-export async function reorderRouteStops(
-  supabase: SupabaseClient,
-  routeId: string,
-  stopIds: readonly string[]
-) {
+export async function reorderRouteStops(supabase: Db, routeId: string, stopIds: string[]) {
   const { data, error } = await supabase.rpc('reorder_route_stops', {
     p_route_id: routeId,
     p_stop_ids: stopIds,
@@ -136,7 +122,7 @@ export async function reorderRouteStops(
 }
 
 export async function setRouteStopResponsibleStaff(
-  supabase: SupabaseClient,
+  supabase: Db,
   stopId: string,
   staffId: string | null
 ) {
@@ -150,11 +136,7 @@ export async function setRouteStopResponsibleStaff(
   return data;
 }
 
-export async function updateStop(
-  supabase: SupabaseClient,
-  id: string,
-  input: Record<string, unknown>
-) {
+export async function updateStop(supabase: Db, id: string, input: Update<'asp_route_stops'>) {
   const { data, error } = await supabase
     .from('asp_route_stops')
     .update(input)

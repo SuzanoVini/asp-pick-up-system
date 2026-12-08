@@ -1,7 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 
 export async function getCachedDistance(
-  supabase: SupabaseClient,
+  supabase: Db,
   key: { provider: string; originLatLng: string; destinationLatLng: string; travelMode: string }
 ) {
   const { data, error } = await supabase
@@ -20,7 +20,7 @@ export async function getCachedDistance(
 }
 
 export async function setCachedDistance(
-  supabase: SupabaseClient,
+  supabase: Db,
   input: {
     provider: string;
     origin_lat_lng: string;

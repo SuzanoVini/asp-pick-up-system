@@ -1,6 +1,7 @@
 import { buildRouteManagementView } from '@/lib/routes/management';
 import { isoDateSchema } from '@/lib/schemas/route-management-schemas';
 import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
+import type { Db } from '@/lib/supabase/db';
 import { getPlanStudents } from '@/lib/supabase/route-plan-students';
 import { getPlanForDate } from '@/lib/supabase/route-plans';
 import { getStopsForPlan } from '@/lib/supabase/route-stops';
@@ -16,6 +17,26 @@ export function resolveRouteManagementDate(date: string | undefined, today: stri
   return parsed.success ? parsed.data : today;
 }
 
+const EMPTY_EDITOR = {
+  routes: [],
+  stops: [],
+  students: [],
+  vehicles: [],
+  staff: [],
+  assignments: [],
+};
+
+async function loadEditor(supabase: Db, planId: string, date: string) {
+  const [routes, stops, students, vehicles, schedule] = await Promise.all([
+    getRoutesForPlan(supabase, planId),
+    getStopsForPlan(supabase, planId),
+    getPlanStudents(supabase, planId),
+    getActiveVehicles(supabase),
+    getAvailableStaffAndAssignmentsForDate(supabase, date),
+  ]);
+  return { routes, stops, students, vehicles, ...schedule };
+}
+
 export async function loadRouteManagementPageData(searchDate: string | undefined) {
   const supabase = await createClient();
   const user = await getAuthorizedUser(supabase);
@@ -24,35 +45,7 @@ export async function loadRouteManagementPageData(searchDate: string | undefined
   const date = resolveRouteManagementDate(searchDate, todayInTimeZone(settings.timezone));
 
   const plan = await getPlanForDate(supabase, date);
-  const [routes, stops, students, vehicles, schedule] = plan
-    ? await Promise.all([
-        getRoutesForPlan(supabase, plan.id),
-        getStopsForPlan(supabase, plan.id),
-        getPlanStudents(supabase, plan.id),
-        getActiveVehicles(supabase),
-        getAvailableStaffAndAssignmentsForDate(supabase, date),
-      ])
-    : [[], [], [], [], { staff: [], assignments: [] }];
+  const editor = plan ? await loadEditor(supabase, plan.id, date) : EMPTY_EDITOR;
 
-  return {
-    date,
-    plan,
-    view: buildRouteManagementView({
-      date,
-      plan,
-      routes: routes ?? [],
-      stops: stops ?? [],
-      students: students ?? [],
-      assignments: schedule.assignments ?? [],
-      vehicles: vehicles ?? [],
-    }),
-    editor: {
-      routes: routes ?? [],
-      stops: stops ?? [],
-      students: students ?? [],
-      vehicles: vehicles ?? [],
-      staff: schedule.staff ?? [],
-      assignments: schedule.assignments ?? [],
-    },
-  };
+  return { date, plan, view: buildRouteManagementView({ date, plan, ...editor }), editor };
 }

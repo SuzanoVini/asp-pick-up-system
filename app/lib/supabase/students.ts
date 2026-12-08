@@ -1,8 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Insert, Row, Update } from './types';
 
 export async function getStudents(
-  supabase: SupabaseClient,
-  filters?: { status?: string; schoolId?: string }
+  supabase: Db,
+  filters?: { status?: Row<'asp_students'>['status']; schoolId?: string }
 ) {
   let query = supabase.from('asp_students').select('*, asp_schools(name)').order('name');
 
@@ -20,28 +21,11 @@ export async function getStudents(
   return data;
 }
 
-export async function getActiveStudents(supabase: SupabaseClient) {
-  return getStudents(supabase, { status: 'active' });
-}
-
-export async function getFormerStudents(supabase: SupabaseClient) {
+export async function getFormerStudents(supabase: Db) {
   return getStudents(supabase, { status: 'former' });
 }
 
-export async function getStudentById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase
-    .from('asp_students')
-    .select('*, asp_schools(name), asp_guardians(*), asp_enrollments(*)')
-    .eq('id', id)
-    .single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function createStudent(supabase: SupabaseClient, input: Record<string, unknown>) {
+export async function createStudent(supabase: Db, input: Insert<'asp_students'>) {
   const { data, error } = await supabase.from('asp_students').insert(input).select().single();
   if (error) {
     throw error;
@@ -49,11 +33,7 @@ export async function createStudent(supabase: SupabaseClient, input: Record<stri
   return data;
 }
 
-export async function updateStudent(
-  supabase: SupabaseClient,
-  id: string,
-  input: Record<string, unknown>
-) {
+export async function updateStudent(supabase: Db, id: string, input: Update<'asp_students'>) {
   const { data, error } = await supabase
     .from('asp_students')
     .update(input)
@@ -67,15 +47,8 @@ export async function updateStudent(
   return data;
 }
 
-export async function deleteStudent(supabase: SupabaseClient, id: string) {
-  const { error } = await supabase.from('asp_students').delete().eq('id', id);
-  if (error) {
-    throw error;
-  }
-}
-
 /** Ids and names only, for pickers and lookups. */
-export async function getStudentNames(supabase: SupabaseClient, status?: 'active') {
+export async function getStudentNames(supabase: Db, status?: 'active') {
   let query = supabase.from('asp_students').select('id, name').order('name');
   if (status) {
     query = query.eq('status', status);

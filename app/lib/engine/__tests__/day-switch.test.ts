@@ -27,8 +27,8 @@ describe('applyDaySwitch', () => {
 
     const result = applyDaySwitch(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('A');
-    expect(result[0].appliedRuleIds).toHaveLength(1);
+    expect(result[0]?.status).toBe('A');
+    expect(result[0]?.appliedRuleIds).toHaveLength(1);
   });
 
   it('changes N to E on the new day (Mon>Wed computed on Wednesday)', () => {
@@ -46,8 +46,8 @@ describe('applyDaySwitch', () => {
 
     const result = applyDaySwitch(WEDNESDAY, statuses, rules);
 
-    expect(result[0].status).toBe('E');
-    expect(result[0].appliedRuleIds).toHaveLength(1);
+    expect(result[0]?.status).toBe('E');
+    expect(result[0]?.appliedRuleIds).toHaveLength(1);
   });
 
   it('does not change status on a non-involved day (Tuesday)', () => {
@@ -65,7 +65,7 @@ describe('applyDaySwitch', () => {
 
     const result = applyDaySwitch(TUESDAY, statuses, rules);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 
   it('does not apply outside date range', () => {
@@ -85,7 +85,7 @@ describe('applyDaySwitch', () => {
 
     const result = applyDaySwitch(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 
   it('only affects the targeted student', () => {
@@ -121,7 +121,7 @@ describe('applyDaySwitch', () => {
     const mondayResult = applyDaySwitch(MONDAY, [makeStatus(s1.id, 'P')], [rule]);
     const wednesdayResult = applyDaySwitch(WEDNESDAY, [makeStatus(s1.id, 'N')], [rule]);
 
-    expect(mondayResult[0].status).toBe('A');
-    expect(wednesdayResult[0].status).toBe('E');
+    expect(mondayResult[0]?.status).toBe('A');
+    expect(wednesdayResult[0]?.status).toBe('E');
   });
 });

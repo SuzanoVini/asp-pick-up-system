@@ -15,12 +15,15 @@ function applicationRpcContracts() {
   for (const directory of [join(root, 'app', 'actions'), join(root, 'app', 'lib')]) {
     for (const path of filesUnder(directory).filter((file) => file.endsWith('.ts'))) {
       const source = readFileSync(path, 'utf8');
-      for (const match of source.matchAll(/\.rpc\(\s*"([a-z0-9_]+)"\s*,\s*\{([\s\S]*?)\}\s*\)/g)) {
-        const parameters = contracts.get(match[1]) ?? new Set<string>();
-        for (const parameter of match[2].matchAll(/\b(p_[a-z0-9_]+)\s*:/g)) {
-          parameters.add(parameter[1]);
+      for (const match of source.matchAll(
+        /\.rpc\(\s*['"]([a-z0-9_]+)['"]\s*,\s*\{([\s\S]*?)\}\s*\)/g
+      )) {
+        const [, name = '', args = ''] = match;
+        const parameters = contracts.get(name) ?? new Set<string>();
+        for (const [, parameter = ''] of args.matchAll(/\b(p_[a-z0-9_]+)\s*:/g)) {
+          parameters.add(parameter);
         }
-        contracts.set(match[1], parameters);
+        contracts.set(name, parameters);
       }
     }
   }
@@ -34,8 +37,11 @@ describe('Supabase RPC migration contract', () => {
       .map((file) => `-- ${relative(root, file)}\n${readFileSync(file, 'utf8')}`)
       .join('\n');
     const missing: string[] = [];
+    const contracts = applicationRpcContracts();
+    // Guards the scan itself: matching nothing would pass without checking anything.
+    expect(contracts.size).toBeGreaterThan(10);
 
-    for (const [name, parameters] of applicationRpcContracts()) {
+    for (const [name, parameters] of contracts) {
       const pattern = new RegExp(
         `create\\s+or\\s+replace\\s+function\\s+(?:public\\.)?${name}\\s*\\(([^)]*)\\)`,
         'gi'
@@ -47,7 +53,7 @@ describe('Supabase RPC migration contract', () => {
         continue;
       }
       for (const parameter of parameters) {
-        if (!new RegExp(`\\b${parameter}\\b`, 'i').test(declaration[1])) {
+        if (!new RegExp(`\\b${parameter}\\b`, 'i').test(declaration[1] ?? '')) {
           missing.push(`${name}.${parameter}`);
         }
       }

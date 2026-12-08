@@ -1,13 +1,14 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Json } from '@/lib/supabase/types';
 import { insertAuditEvent } from '../supabase/audit-events';
 
 export async function writeRouteAuditEvent(
-  supabase: SupabaseClient,
+  supabase: Db,
   params: {
     entityType: string;
     entityId: string;
     action: 'create' | 'update' | 'delete';
-    changes: Record<string, unknown> | null;
+    changes: Json | null;
     performedBy: string;
   }
 ) {

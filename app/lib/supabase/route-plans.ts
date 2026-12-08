@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import type { RoutePlanStudentRow } from '../routes/management-types';
 
 export type RoutePlanStudentSnapshotInput = Pick<
@@ -12,7 +12,7 @@ export type RoutePlanStudentSnapshotInput = Pick<
   | 'school_name_snapshot'
 >;
 
-export async function getPlanForDate(supabase: SupabaseClient, date: string) {
+export async function getPlanForDate(supabase: Db, date: string) {
   const { data, error } = await supabase
     .from('asp_route_plans')
     .select('*')
@@ -24,7 +24,7 @@ export async function getPlanForDate(supabase: SupabaseClient, date: string) {
   return data;
 }
 
-export async function getPlanById(supabase: SupabaseClient, id: string) {
+export async function getPlanById(supabase: Db, id: string) {
   const { data, error } = await supabase.from('asp_route_plans').select('*').eq('id', id).single();
   if (error) {
     throw error;
@@ -33,13 +33,13 @@ export async function getPlanById(supabase: SupabaseClient, id: string) {
 }
 
 export async function replacePlanSnapshot(
-  supabase: SupabaseClient,
+  supabase: Db,
   date: string,
   students: readonly RoutePlanStudentSnapshotInput[]
 ) {
   const { data, error } = await supabase.rpc('replace_route_plan_snapshot', {
     p_plan_date: date,
-    p_students: students,
+    p_students: [...students],
   });
   if (error) {
     throw error;
@@ -48,11 +48,11 @@ export async function replacePlanSnapshot(
 }
 
 export async function finalizePlan(
-  supabase: SupabaseClient,
+  supabase: Db,
   planId: string,
   decision: {
-    acknowledgedWarnings: readonly string[];
-    overriddenBlockers: readonly string[];
+    acknowledgedWarnings: string[];
+    overriddenBlockers: string[];
     overrideReason: string | null;
   }
 ) {
@@ -68,7 +68,7 @@ export async function finalizePlan(
   return data;
 }
 
-export async function reopenPlan(supabase: SupabaseClient, planId: string, reason: string) {
+export async function reopenPlan(supabase: Db, planId: string, reason: string) {
   const { data, error } = await supabase.rpc('reopen_route_plan', {
     p_plan_id: planId,
     p_reason: reason,
@@ -79,10 +79,7 @@ export async function reopenPlan(supabase: SupabaseClient, planId: string, reaso
   return data;
 }
 
-export async function getHistoryPlans(
-  supabase: SupabaseClient,
-  options: { date?: string; limit: number }
-) {
+export async function getHistoryPlans(supabase: Db, options: { date?: string; limit: number }) {
   // Plans are no longer "finalized" — exporting a lane's PDF is the commit
   // point and does not lock anything, so history lists every persisted plan
   // and each lane reports its own export state.

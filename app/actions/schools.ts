@@ -6,12 +6,12 @@ import { createDistanceService } from '@/lib/services/distance';
 import * as schoolsDb from '@/lib/supabase/schools';
 import { createClient } from '@/lib/supabase/server';
 
-async function withGeocodedAddress(input: Record<string, unknown>) {
+async function withGeocodedAddress<T extends { address?: string | null | undefined }>(input: T) {
   if (!Object.hasOwn(input, 'address')) {
     return input;
   }
 
-  const address = typeof input.address === 'string' ? input.address.trim() : null;
+  const address = input.address?.trim();
   if (!address) {
     return { ...input, address: null, lat: null, lng: null };
   }
@@ -36,7 +36,7 @@ export async function createSchoolAction(formData: Record<string, unknown>) {
   }
 
   const supabase = await createClient();
-  let input: Record<string, unknown>;
+  let input: Awaited<ReturnType<typeof withGeocodedAddress<typeof parsed.data>>>;
   try {
     input = await withGeocodedAddress(parsed.data);
   } catch (error) {
@@ -60,7 +60,7 @@ export async function updateSchoolAction(id: string, formData: Record<string, un
   }
 
   const supabase = await createClient();
-  let input: Record<string, unknown>;
+  let input: Awaited<ReturnType<typeof withGeocodedAddress<typeof parsed.data>>>;
   try {
     input = await withGeocodedAddress(parsed.data);
   } catch (error) {

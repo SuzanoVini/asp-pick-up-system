@@ -28,7 +28,7 @@ const occupiedStudentRow: SeatRowData = {
   responsibleStaffId: null,
   responsibleStaffName: 'Driver Beta',
   dismissalTime: '15:00:00',
-  schoolAddress: '4102 W 16th Ave',
+  schoolAddress: '1 Example Street',
 };
 
 describe('SeatRow', () => {
@@ -39,7 +39,7 @@ describe('SeatRow', () => {
         routeId: 'route-1',
         editable: true,
         armed: false,
-        onAssign: () => {},
+        onAssign: jest.fn(),
       })
     );
 
@@ -55,16 +55,16 @@ describe('SeatRow', () => {
         routeId: 'route-1',
         editable: true,
         armed: false,
-        onAssign: () => {},
-        onMoveUp: () => {},
-        onMoveDown: () => {},
+        onAssign: jest.fn(),
+        onMoveUp: jest.fn(),
+        onMoveDown: jest.fn(),
       })
     );
 
     expect(html).toContain('Student Alpha');
     expect(html).toContain('Example School');
     expect(html).toContain('booster');
-    expect(html).toContain('4102 W 16th Ave');
+    expect(html).toContain('1 Example Street');
     expect(html).toContain('Move up');
     expect(html).toContain('Move down');
     expect(html).toContain('draggable="true"');
@@ -78,7 +78,7 @@ describe('SeatRow', () => {
         routeId: 'route-1',
         editable: true,
         armed: false,
-        onAssign: () => {},
+        onAssign: jest.fn(),
       })
     );
 
@@ -93,7 +93,7 @@ describe('SeatRow', () => {
         routeId: 'route-1',
         editable: true,
         armed: false,
-        onAssign: () => {},
+        onAssign: jest.fn(),
       })
     );
 
@@ -107,7 +107,7 @@ describe('SeatRow', () => {
         routeId: 'route-1',
         editable: false,
         armed: false,
-        onAssign: () => {},
+        onAssign: jest.fn(),
       })
     );
 
@@ -122,7 +122,7 @@ describe('SeatRow', () => {
         routeId: 'route-1',
         editable: false,
         armed: false,
-        onAssign: () => {},
+        onAssign: jest.fn(),
       })
     );
 

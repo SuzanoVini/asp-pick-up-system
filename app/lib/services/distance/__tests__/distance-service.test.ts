@@ -1,5 +1,6 @@
 import { buildCacheKey } from '../cache';
 import { GoogleDistanceService } from '../google-service';
+import { createDistanceService } from '../index';
 import { NullDistanceService } from '../null-service';
 import type { LatLng } from '../types';
 
@@ -78,10 +79,11 @@ describe('GoogleDistanceService', () => {
   it('geocodes an address from the Google response', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({
-        status: 'OK',
-        results: [{ geometry: { location: { lat: 49.26383, lng: -123.13828 } } }],
-      }),
+      json: () =>
+        Promise.resolve({
+          status: 'OK',
+          results: [{ geometry: { location: { lat: 49.26383, lng: -123.13828 } } }],
+        }),
     }) as jest.Mock;
 
     const service = new GoogleDistanceService('test-key');
@@ -91,13 +93,13 @@ describe('GoogleDistanceService', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('https://maps.googleapis.com/maps/api/geocode/json?')
     );
-    expect((global.fetch as jest.Mock).mock.calls[0][0]).toContain('address=100+Test+Street');
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('address=100+Test+Street'));
   });
 
   it('returns null when Google geocoding has no results', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ status: 'ZERO_RESULTS', results: [] }),
+      json: () => Promise.resolve({ status: 'ZERO_RESULTS', results: [] }),
     }) as jest.Mock;
 
     const service = new GoogleDistanceService('test-key');
@@ -107,20 +109,21 @@ describe('GoogleDistanceService', () => {
   it('maps distance matrix meters and seconds to km and minutes', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({
-        status: 'OK',
-        rows: [
-          {
-            elements: [
-              {
-                status: 'OK',
-                distance: { value: 12345 },
-                duration: { value: 960 },
-              },
-            ],
-          },
-        ],
-      }),
+      json: () =>
+        Promise.resolve({
+          status: 'OK',
+          rows: [
+            {
+              elements: [
+                {
+                  status: 'OK',
+                  distance: { value: 12345 },
+                  duration: { value: 960 },
+                },
+              ],
+            },
+          ],
+        }),
     }) as jest.Mock;
 
     const service = new GoogleDistanceService('test-key');
@@ -149,16 +152,12 @@ describe('createDistanceService factory', () => {
 
   it('returns NullDistanceService when no API key', () => {
     delete process.env.GOOGLE_MAPS_API_KEY;
-    jest.resetModules();
-    const { createDistanceService } = require('..');
     const service = createDistanceService();
     expect(service.constructor.name).toBe('NullDistanceService');
   });
 
   it('returns GoogleDistanceService when API key is set', () => {
     process.env.GOOGLE_MAPS_API_KEY = 'test-key-123';
-    jest.resetModules();
-    const { createDistanceService } = require('..');
     const service = createDistanceService();
     expect(service.constructor.name).toBe('GoogleDistanceService');
   });

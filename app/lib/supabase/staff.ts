@@ -1,6 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Insert, Update } from './types';
 
-export async function getStaff(supabase: SupabaseClient, filters?: { isActive?: boolean }) {
+export async function getStaff(supabase: Db, filters?: { isActive?: boolean }) {
   let query = supabase.from('asp_staff').select('*').order('name');
 
   if (filters?.isActive !== undefined) {
@@ -14,11 +15,7 @@ export async function getStaff(supabase: SupabaseClient, filters?: { isActive?: 
   return data;
 }
 
-export async function getActiveStaff(supabase: SupabaseClient) {
-  return getStaff(supabase, { isActive: true });
-}
-
-export async function getStaffById(supabase: SupabaseClient, id: string) {
+export async function getStaffById(supabase: Db, id: string) {
   const { data, error } = await supabase.from('asp_staff').select('*').eq('id', id).single();
 
   if (error) {
@@ -27,7 +24,7 @@ export async function getStaffById(supabase: SupabaseClient, id: string) {
   return data;
 }
 
-export async function createStaffMember(supabase: SupabaseClient, input: Record<string, unknown>) {
+export async function createStaffMember(supabase: Db, input: Insert<'asp_staff'>) {
   const { data, error } = await supabase.from('asp_staff').insert(input).select().single();
   if (error) {
     throw error;
@@ -35,11 +32,7 @@ export async function createStaffMember(supabase: SupabaseClient, input: Record<
   return data;
 }
 
-export async function updateStaffMember(
-  supabase: SupabaseClient,
-  id: string,
-  input: Record<string, unknown>
-) {
+export async function updateStaffMember(supabase: Db, id: string, input: Update<'asp_staff'>) {
   const { data, error } = await supabase
     .from('asp_staff')
     .update(input)
@@ -53,7 +46,7 @@ export async function updateStaffMember(
   return data;
 }
 
-export async function deleteStaffMember(supabase: SupabaseClient, id: string) {
+export async function deleteStaffMember(supabase: Db, id: string) {
   const { error } = await supabase.from('asp_staff').delete().eq('id', id);
   if (error) {
     throw error;

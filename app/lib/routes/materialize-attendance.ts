@@ -1,9 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import type { AttendanceResult } from '../engine/types';
 import { loadAttendanceDay } from '../services/attendance/loadAttendanceDay';
 
 export async function materializeAttendanceForDate(
-  supabase: SupabaseClient,
+  supabase: Db,
   date: string
 ): Promise<AttendanceResult[]> {
   const { results } = await loadAttendanceDay(supabase, date);

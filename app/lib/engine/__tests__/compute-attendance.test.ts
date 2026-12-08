@@ -122,8 +122,8 @@ describe('computeAttendance', () => {
       })
     );
 
-    expect(mondayResult[0].status).toBe('A');
-    expect(wednesdayResult[0].status).toBe('E');
+    expect(mondayResult[0]?.status).toBe('A');
+    expect(wednesdayResult[0]?.status).toBe('E');
   });
 
   it('manual override preserved through recomputation', () => {
@@ -139,8 +139,8 @@ describe('computeAttendance', () => {
       })
     );
 
-    expect(result[0].status).toBe('A');
-    expect(result[0].isManualOverride).toBe(true);
+    expect(result[0]?.status).toBe('A');
+    expect(result[0]?.isManualOverride).toBe(true);
   });
 
   it('drop-off-only student with no rules becomes D', () => {
@@ -154,7 +154,7 @@ describe('computeAttendance', () => {
       })
     );
 
-    expect(result[0].status).toBe('D');
+    expect(result[0]?.status).toBe('D');
   });
 
   it('drop-off-only student on closure day becomes A (not D)', () => {
@@ -170,7 +170,7 @@ describe('computeAttendance', () => {
       })
     );
 
-    expect(result[0].status).toBe('A');
+    expect(result[0]?.status).toBe('A');
   });
 
   it('pending student excluded from results', () => {

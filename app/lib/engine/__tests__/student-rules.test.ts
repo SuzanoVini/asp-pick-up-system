@@ -44,7 +44,7 @@ describe('applyStudentRules', () => {
 
       const result = applyStudentRules(MONDAY, statuses, rules);
 
-      expect(result[0].status).toBe('N');
+      expect(result[0]?.status).toBe('N');
     });
   });
 
@@ -66,7 +66,7 @@ describe('applyStudentRules', () => {
 
       const result = applyStudentRules(MONDAY, statuses, rules);
 
-      expect(result[0].status).toBe('A');
+      expect(result[0]?.status).toBe('A');
     });
 
     it('does not mark absent on odd weeks when startWeek is Absent', () => {
@@ -87,7 +87,7 @@ describe('applyStudentRules', () => {
       const nextMonday = new Date('2026-10-12T00:00:00');
       const result = applyStudentRules(nextMonday, statuses, rules);
 
-      expect(result[0].status).toBe('P');
+      expect(result[0]?.status).toBe('P');
     });
 
     it('marks absent on odd weeks when startWeek is Present', () => {
@@ -106,12 +106,12 @@ describe('applyStudentRules', () => {
 
       // Week 0 from start = even = present when startWeek is Present
       const result = applyStudentRules(MONDAY, statuses, rules);
-      expect(result[0].status).toBe('P');
+      expect(result[0]?.status).toBe('P');
 
       // Week 1 = odd = absent
       const nextMonday = new Date('2026-10-12T00:00:00');
       const result2 = applyStudentRules(nextMonday, statuses, rules);
-      expect(result2[0].status).toBe('A');
+      expect(result2[0]?.status).toBe('A');
     });
 
     it('does NOT change N status (N/E isolation)', () => {
@@ -128,7 +128,7 @@ describe('applyStudentRules', () => {
 
       const result = applyStudentRules(MONDAY, statuses, rules);
 
-      expect(result[0].status).toBe('N');
+      expect(result[0]?.status).toBe('N');
     });
 
     it('does not affect non-matching day of week', () => {
@@ -146,7 +146,7 @@ describe('applyStudentRules', () => {
 
       const result = applyStudentRules(MONDAY, statuses, rules);
 
-      expect(result[0].status).toBe('P');
+      expect(result[0]?.status).toBe('P');
     });
   });
 });

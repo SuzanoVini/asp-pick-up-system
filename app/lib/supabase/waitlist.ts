@@ -1,6 +1,10 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Insert, Row, Update } from './types';
 
-export async function getWaitlist(supabase: SupabaseClient, filters?: { status?: string }) {
+export async function getWaitlist(
+  supabase: Db,
+  filters?: { status?: Row<'asp_waitlist'>['status'] }
+) {
   let query = supabase
     .from('asp_waitlist')
     .select('*')
@@ -17,19 +21,7 @@ export async function getWaitlist(supabase: SupabaseClient, filters?: { status?:
   return data;
 }
 
-export async function getWaitlistById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase.from('asp_waitlist').select('*').eq('id', id).single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function createWaitlistEntry(
-  supabase: SupabaseClient,
-  input: Record<string, unknown>
-) {
+export async function createWaitlistEntry(supabase: Db, input: Insert<'asp_waitlist'>) {
   const { data, error } = await supabase.from('asp_waitlist').insert(input).select().single();
   if (error) {
     throw error;
@@ -37,11 +29,7 @@ export async function createWaitlistEntry(
   return data;
 }
 
-export async function updateWaitlistEntry(
-  supabase: SupabaseClient,
-  id: string,
-  input: Record<string, unknown>
-) {
+export async function updateWaitlistEntry(supabase: Db, id: string, input: Update<'asp_waitlist'>) {
   const { data, error } = await supabase
     .from('asp_waitlist')
     .update(input)
@@ -55,7 +43,7 @@ export async function updateWaitlistEntry(
   return data;
 }
 
-export async function deleteWaitlistEntry(supabase: SupabaseClient, id: string) {
+export async function deleteWaitlistEntry(supabase: Db, id: string) {
   const { error } = await supabase.from('asp_waitlist').delete().eq('id', id);
   if (error) {
     throw error;

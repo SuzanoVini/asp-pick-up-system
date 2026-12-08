@@ -13,10 +13,7 @@ export async function saveManualOverrideAction(formData: Record<string, unknown>
 
   const supabase = await createClient();
   await getAuthorizedUser(supabase);
-  const dateStr =
-    parsed.data.date instanceof Date
-      ? parsed.data.date.toISOString().split('T')[0]
-      : String(parsed.data.date);
+  const dateStr = parsed.data.date;
 
   const { data, error } = await supabase.rpc('save_attendance_override_and_sync_plan', {
     p_student_id: parsed.data.student_id,

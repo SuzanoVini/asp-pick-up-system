@@ -1,19 +1,6 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 
-export async function getSetting(supabase: SupabaseClient, key: string) {
-  const { data, error } = await supabase
-    .from('asp_settings')
-    .select('value')
-    .eq('key', key)
-    .single();
-
-  if (error && error.code !== 'PGRST116') {
-    throw error;
-  }
-  return data?.value ?? null;
-}
-
-export async function getSystemSettings(supabase: SupabaseClient) {
+export async function getSystemSettings(supabase: Db) {
   const { data, error } = await supabase.from('asp_settings').select('key, value');
   if (error) {
     throw error;
@@ -35,7 +22,7 @@ export async function getSystemSettings(supabase: SupabaseClient) {
   };
 }
 
-export async function updateSetting(supabase: SupabaseClient, key: string, value: unknown) {
+export async function updateSetting(supabase: Db, key: string, value: unknown) {
   const { error } = await supabase
     .from('asp_settings')
     .upsert({ key, value: JSON.stringify(value) }, { onConflict: 'key' });

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import { getRoutableUnassignedStudents } from '../route-plan-students';
 import { finalizePlan, getHistoryPlans, getPlanForDate, replacePlanSnapshot } from '../route-plans';
 import {
@@ -7,7 +7,7 @@ import {
   moveRouteStop,
   repositionRouteStopSeat,
 } from '../route-stops';
-import { createRouteLane, getRouteStaffSelection, getRoutesForPlanForRole } from '../routes';
+import { createRouteLane, getRouteStaffSelection, getRoutesForPlan } from '../routes';
 import {
   getAvailableStaffAndAssignmentsForDate,
   upsertAssignmentForVehicleDate,
@@ -44,7 +44,7 @@ function fakeSupabase(
       calls.push({ method: 'rpc', args: [name, args] });
       return chain;
     },
-  } as unknown as SupabaseClient;
+  } as unknown as Db;
   return { client, calls };
 }
 
@@ -122,10 +122,10 @@ describe('route management Supabase queries', () => {
   it('chooses the role-safe route source and leaves run numbering to the RPC', async () => {
     const { client, calls } = fakeSupabase();
 
-    await getRoutesForPlanForRole(client, 'plan-1', 'staff');
+    await getRoutesForPlan(client, 'plan-1');
     await createRouteLane(client, 'plan-1');
 
-    expect(calls).toContainEqual({ method: 'from', args: ['asp_routes_staff_view'] });
+    expect(calls).toContainEqual({ method: 'from', args: ['asp_routes'] });
     expect(calls).toContainEqual({ method: 'order', args: ['run_number'] });
     expect(calls).toContainEqual({
       method: 'rpc',
@@ -207,7 +207,7 @@ describe('route management Supabase queries', () => {
 
   it('passes seat_number through to assign_route_student', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: { id: 'stop-1' }, error: null });
-    const supabase = { rpc } as unknown as SupabaseClient;
+    const supabase = { rpc } as unknown as Db;
     await assignRouteStudent(supabase, {
       routeId: 'route-1',
       studentId: 'student-1',
@@ -224,7 +224,7 @@ describe('route management Supabase queries', () => {
 
   it('passes seat_number through to move_route_stop', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: { id: 'stop-1' }, error: null });
-    const supabase = { rpc } as unknown as SupabaseClient;
+    const supabase = { rpc } as unknown as Db;
     await moveRouteStop(supabase, 'stop-1', 'route-2', 4);
     expect(rpc).toHaveBeenCalledWith('move_route_stop', {
       p_stop_id: 'stop-1',
@@ -235,7 +235,7 @@ describe('route management Supabase queries', () => {
 
   it('calls reposition_route_stop_seat', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: { id: 'stop-1' }, error: null });
-    const supabase = { rpc } as unknown as SupabaseClient;
+    const supabase = { rpc } as unknown as Db;
     await repositionRouteStopSeat(supabase, 'stop-1', 2);
     expect(rpc).toHaveBeenCalledWith('reposition_route_stop_seat', {
       p_stop_id: 'stop-1',

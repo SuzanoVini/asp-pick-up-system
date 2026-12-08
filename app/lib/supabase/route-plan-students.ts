@@ -1,7 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import type { RoutePlanStudentSnapshotInput } from './route-plans';
 
-export async function getPlanStudents(supabase: SupabaseClient, planId: string) {
+export async function getPlanStudents(supabase: Db, planId: string) {
   const { data, error } = await supabase
     .from('asp_route_plan_students')
     .select('*')
@@ -14,7 +14,7 @@ export async function getPlanStudents(supabase: SupabaseClient, planId: string) 
 }
 
 export async function insertPlanStudentsBatch(
-  supabase: SupabaseClient,
+  supabase: Db,
   planId: string,
   students: readonly RoutePlanStudentSnapshotInput[]
 ) {
@@ -26,7 +26,7 @@ export async function insertPlanStudentsBatch(
   return data;
 }
 
-export async function getRoutableUnassignedStudents(supabase: SupabaseClient, planId: string) {
+export async function getRoutableUnassignedStudents(supabase: Db, planId: string) {
   const { data: assignedStops, error: stopsError } = await supabase
     .from('asp_route_stops')
     .select('student_id, asp_routes!inner(plan_id)')

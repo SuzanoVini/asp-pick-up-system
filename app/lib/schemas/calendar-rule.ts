@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isoDateSchema } from './route-management-schemas';
 
 export const ruleTypeEnum = z.enum([
   'District-Wide Break',
@@ -35,8 +36,8 @@ export const createCalendarRuleSchema = z
     target_student_id: optionalUuid('Select a student'),
     target_school_id: optionalUuid('Select a school'),
     target_name: z.string().trim().max(500).nullable().optional(),
-    start_date: z.coerce.date(),
-    end_date: z.coerce.date(),
+    start_date: isoDateSchema,
+    end_date: isoDateSchema,
     days_of_week: z.array(dayOfWeek).nullable().optional(),
     switch_from_to: z.string().trim().max(20).nullable().optional(),
     description: z.string().trim().max(2000).nullable().optional(),
@@ -92,8 +93,8 @@ export const updateCalendarRuleSchema = z
     target_student_id: optionalUuid('Select a student'),
     target_school_id: optionalUuid('Select a school'),
     target_name: z.string().trim().max(500).nullable().optional(),
-    start_date: z.coerce.date().optional(),
-    end_date: z.coerce.date().optional(),
+    start_date: isoDateSchema.optional(),
+    end_date: isoDateSchema.optional(),
     days_of_week: z.array(dayOfWeek).nullable().optional(),
     switch_from_to: z.string().trim().max(20).nullable().optional(),
     description: z.string().trim().max(2000).nullable().optional(),

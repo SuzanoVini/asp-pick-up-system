@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { isoDateSchema } from './route-management-schemas';
 
 export const waitlistStatusEnum = z.enum(['waiting', 'offered', 'enrolled', 'declined']);
 
 export const createWaitlistSchema = z.object({
   child_name: z.string().trim().min(1).max(500),
-  date_of_birth: z.coerce.date().nullable().optional(),
+  date_of_birth: isoDateSchema.nullable().optional(),
   school_name: z.string().trim().max(500).nullable().optional(),
   parent_name: z.string().trim().max(500).nullable().optional(),
   parent_email: z.string().trim().email().max(500).nullable().optional(),

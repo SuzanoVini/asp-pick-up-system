@@ -5,7 +5,7 @@ interface RecordFormProps {
   submitLabel: string;
   saving: boolean;
   formError?: string | undefined;
-  onSubmit: (event: FormEvent) => void;
+  onSubmit: (event: FormEvent) => Promise<void>;
   onCancel: () => void;
   children: ReactNode;
 }
@@ -23,7 +23,7 @@ export function RecordForm(props: RecordFormProps) {
           {props.formError}
         </div>
       )}
-      <form onSubmit={props.onSubmit}>
+      <form onSubmit={(event) => void props.onSubmit(event)}>
         {props.children}
         <div className="mt-4 flex justify-end gap-3">
           <button

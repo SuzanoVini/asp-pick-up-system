@@ -81,7 +81,7 @@ export function RuleList({ rules, schools, students }: RuleListProps) {
           <RuleCard
             key={rule.id}
             rule={rule}
-            onToggle={() => handleToggle(rule)}
+            onToggle={() => void handleToggle(rule)}
             onEdit={() => {
               setEditing(rule);
               setShowForm(true);

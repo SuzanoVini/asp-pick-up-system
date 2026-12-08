@@ -3,19 +3,10 @@
 import { format } from 'date-fns';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-
-interface AuditEvent {
-  id: string;
-  entity_type: string;
-  entity_id: string;
-  action: string;
-  changes: Record<string, unknown> | null;
-  performed_by: string;
-  performed_at: string;
-}
+import type { Row } from '@/lib/supabase/types';
 
 interface AuditLogTableProps {
-  events: AuditEvent[];
+  events: Row<'asp_audit_events'>[];
   totalCount: number;
 }
 

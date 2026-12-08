@@ -82,7 +82,7 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                handleActivate(r.id);
+                void handleActivate(r.id);
               }}
               className="rounded p-1 text-green-500 hover:text-green-700"
               title="Activate"

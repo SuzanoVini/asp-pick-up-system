@@ -1,0 +1,1096 @@
+// Generated from supabase/migrations by `npm run types:gen`. Do not edit.
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      asp_audit_events: {
+        Row: {
+          action: 'create' | 'update' | 'delete';
+          changes: Json | null;
+          entity_id: string;
+          entity_type: string;
+          id: string;
+          performed_at: string;
+          performed_by: string | null;
+        };
+        Insert: {
+          action: 'create' | 'update' | 'delete';
+          changes?: Json | null | undefined;
+          entity_id: string;
+          entity_type: string;
+          id?: string | undefined;
+          performed_at?: string | undefined;
+          performed_by?: string | null | undefined;
+        };
+        Update: {
+          action?: 'create' | 'update' | 'delete' | undefined;
+          changes?: Json | null | undefined;
+          entity_id?: string | undefined;
+          entity_type?: string | undefined;
+          id?: string | undefined;
+          performed_at?: string | undefined;
+          performed_by?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_calendar_rules: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          days_of_week: string[] | null;
+          description: string | null;
+          early_dismissal_time: string | null;
+          end_date: string;
+          id: string;
+          is_active: boolean;
+          rule_type: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day';
+          start_date: string;
+          start_week: 'Absent' | 'Present' | null;
+          switch_from_to: string | null;
+          target_name: string | null;
+          target_school_id: string | null;
+          target_student_id: string | null;
+          target_type: 'all' | 'school' | 'student';
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          days_of_week?: string[] | null | undefined;
+          description?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          end_date: string;
+          id?: string | undefined;
+          is_active?: boolean | undefined;
+          rule_type: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day';
+          start_date: string;
+          start_week?: 'Absent' | 'Present' | null | undefined;
+          switch_from_to?: string | null | undefined;
+          target_name?: string | null | undefined;
+          target_school_id?: string | null | undefined;
+          target_student_id?: string | null | undefined;
+          target_type: 'all' | 'school' | 'student';
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          days_of_week?: string[] | null | undefined;
+          description?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          end_date?: string | undefined;
+          id?: string | undefined;
+          is_active?: boolean | undefined;
+          rule_type?: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day' | undefined;
+          start_date?: string | undefined;
+          start_week?: 'Absent' | 'Present' | null | undefined;
+          switch_from_to?: string | null | undefined;
+          target_name?: string | null | undefined;
+          target_school_id?: string | null | undefined;
+          target_student_id?: string | null | undefined;
+          target_type?: 'all' | 'school' | 'student' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_calendar_rules_target_school_id_fkey'; columns: ['target_school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_calendar_rules_target_student_id_fkey'; columns: ['target_student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_daily_attendance: {
+        Row: {
+          applied_rule_ids: string[] | null;
+          created_at: string;
+          created_by: string | null;
+          date: string;
+          effective_dismissal_time: string | null;
+          id: string;
+          is_manual_override: boolean;
+          materialized_at: string;
+          modified_by: string;
+          original_status: string | null;
+          status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
+          student_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          applied_rule_ids?: string[] | null | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date: string;
+          effective_dismissal_time?: string | null | undefined;
+          id?: string | undefined;
+          is_manual_override?: boolean | undefined;
+          materialized_at?: string | undefined;
+          modified_by?: string | undefined;
+          original_status?: string | null | undefined;
+          status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
+          student_id: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          applied_rule_ids?: string[] | null | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date?: string | undefined;
+          effective_dismissal_time?: string | null | undefined;
+          id?: string | undefined;
+          is_manual_override?: boolean | undefined;
+          materialized_at?: string | undefined;
+          modified_by?: string | undefined;
+          original_status?: string | null | undefined;
+          status?: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D' | undefined;
+          student_id?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_daily_attendance_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_distance_cache: {
+        Row: {
+          cached_at: string;
+          destination_lat_lng: string;
+          distance_km: number;
+          duration_min: number;
+          id: string;
+          origin_lat_lng: string;
+          provider: string;
+          travel_mode: string;
+        };
+        Insert: {
+          cached_at?: string | undefined;
+          destination_lat_lng: string;
+          distance_km: number;
+          duration_min: number;
+          id?: string | undefined;
+          origin_lat_lng: string;
+          provider: string;
+          travel_mode?: string | undefined;
+        };
+        Update: {
+          cached_at?: string | undefined;
+          destination_lat_lng?: string | undefined;
+          distance_km?: number | undefined;
+          duration_min?: number | undefined;
+          id?: string | undefined;
+          origin_lat_lng?: string | undefined;
+          provider?: string | undefined;
+          travel_mode?: string | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_enrollments: {
+        Row: {
+          contract_days: string[];
+          created_at: string;
+          created_by: string | null;
+          end_date: string | null;
+          id: string;
+          notes: string | null;
+          start_date: string;
+          status: 'pending' | 'active' | 'cancelled';
+          student_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          contract_days: string[];
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          end_date?: string | null | undefined;
+          id?: string | undefined;
+          notes?: string | null | undefined;
+          start_date: string;
+          status?: 'pending' | 'active' | 'cancelled' | undefined;
+          student_id: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          contract_days?: string[] | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          end_date?: string | null | undefined;
+          id?: string | undefined;
+          notes?: string | null | undefined;
+          start_date?: string | undefined;
+          status?: 'pending' | 'active' | 'cancelled' | undefined;
+          student_id?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_enrollments_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_guardians: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          email: string | null;
+          id: string;
+          is_primary: boolean;
+          name: string;
+          phone: string | null;
+          student_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          email?: string | null | undefined;
+          id?: string | undefined;
+          is_primary?: boolean | undefined;
+          name: string;
+          phone?: string | null | undefined;
+          student_id: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          email?: string | null | undefined;
+          id?: string | undefined;
+          is_primary?: boolean | undefined;
+          name?: string | undefined;
+          phone?: string | null | undefined;
+          student_id?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_guardians_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_route_plan_students: {
+        Row: {
+          attendance_status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
+          created_at: string;
+          created_by: string | null;
+          drop_off_only: boolean;
+          id: string;
+          needs_booster: boolean;
+          plan_id: string;
+          school_id: string | null;
+          school_name_snapshot: string;
+          student_id: string;
+          student_name_snapshot: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          attendance_status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          drop_off_only?: boolean | undefined;
+          id?: string | undefined;
+          needs_booster?: boolean | undefined;
+          plan_id: string;
+          school_id?: string | null | undefined;
+          school_name_snapshot: string;
+          student_id: string;
+          student_name_snapshot: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          attendance_status?: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D' | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          drop_off_only?: boolean | undefined;
+          id?: string | undefined;
+          needs_booster?: boolean | undefined;
+          plan_id?: string | undefined;
+          school_id?: string | null | undefined;
+          school_name_snapshot?: string | undefined;
+          student_id?: string | undefined;
+          student_name_snapshot?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_route_plan_students_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'asp_route_plans'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_route_plan_students_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_route_plan_students_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_route_plans: {
+        Row: {
+          absent_count: number;
+          created_at: string;
+          created_by: string | null;
+          drop_off_count: number;
+          finalized_at: string | null;
+          finalized_by: string | null;
+          generated_at: string;
+          generated_by: string | null;
+          id: string;
+          plan_date: string;
+          present_count: number;
+          routable_count: number;
+          school_count: number;
+          status: 'draft' | 'finalized';
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          absent_count?: number | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          drop_off_count?: number | undefined;
+          finalized_at?: string | null | undefined;
+          finalized_by?: string | null | undefined;
+          generated_at?: string | undefined;
+          generated_by?: string | null | undefined;
+          id?: string | undefined;
+          plan_date: string;
+          present_count?: number | undefined;
+          routable_count?: number | undefined;
+          school_count?: number | undefined;
+          status?: 'draft' | 'finalized' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          absent_count?: number | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          drop_off_count?: number | undefined;
+          finalized_at?: string | null | undefined;
+          finalized_by?: string | null | undefined;
+          generated_at?: string | undefined;
+          generated_by?: string | null | undefined;
+          id?: string | undefined;
+          plan_date?: string | undefined;
+          present_count?: number | undefined;
+          routable_count?: number | undefined;
+          school_count?: number | undefined;
+          status?: 'draft' | 'finalized' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_route_stops: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          dismissal_time_snapshot: string | null;
+          distance_from_prev_km: number | null;
+          duration_from_prev_min: number | null;
+          id: string;
+          needs_booster: boolean;
+          order_index: number;
+          responsible_staff_id: string | null;
+          responsible_staff_name_snapshot: string | null;
+          route_id: string;
+          school_address_snapshot: string | null;
+          school_id: string;
+          school_name_snapshot: string;
+          seat_number: number;
+          student_id: string;
+          student_name_snapshot: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          dismissal_time_snapshot?: string | null | undefined;
+          distance_from_prev_km?: number | null | undefined;
+          duration_from_prev_min?: number | null | undefined;
+          id?: string | undefined;
+          needs_booster?: boolean | undefined;
+          order_index: number;
+          responsible_staff_id?: string | null | undefined;
+          responsible_staff_name_snapshot?: string | null | undefined;
+          route_id: string;
+          school_address_snapshot?: string | null | undefined;
+          school_id: string;
+          school_name_snapshot: string;
+          seat_number: number;
+          student_id: string;
+          student_name_snapshot: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          dismissal_time_snapshot?: string | null | undefined;
+          distance_from_prev_km?: number | null | undefined;
+          duration_from_prev_min?: number | null | undefined;
+          id?: string | undefined;
+          needs_booster?: boolean | undefined;
+          order_index?: number | undefined;
+          responsible_staff_id?: string | null | undefined;
+          responsible_staff_name_snapshot?: string | null | undefined;
+          route_id?: string | undefined;
+          school_address_snapshot?: string | null | undefined;
+          school_id?: string | undefined;
+          school_name_snapshot?: string | undefined;
+          seat_number?: number | undefined;
+          student_id?: string | undefined;
+          student_name_snapshot?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_route_stops_responsible_staff_id_fkey'; columns: ['responsible_staff_id']; isOneToOne: false; referencedRelation: 'asp_staff'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_route_stops_route_id_fkey'; columns: ['route_id']; isOneToOne: false; referencedRelation: 'asp_routes'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_route_stops_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_route_stops_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_routes: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          date: string;
+          driver_name_snapshot: string | null;
+          exported_at: string | null;
+          exported_by: string | null;
+          helper_name_snapshot: string | null;
+          id: string;
+          plan_id: string | null;
+          plate_number_snapshot: string | null;
+          run_number: number;
+          status: 'draft' | 'active' | 'completed' | 'stale';
+          total_distance_km: number | null;
+          updated_at: string;
+          updated_by: string | null;
+          vehicle_id: string | null;
+          vehicle_name_snapshot: string | null;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date: string;
+          driver_name_snapshot?: string | null | undefined;
+          exported_at?: string | null | undefined;
+          exported_by?: string | null | undefined;
+          helper_name_snapshot?: string | null | undefined;
+          id?: string | undefined;
+          plan_id?: string | null | undefined;
+          plate_number_snapshot?: string | null | undefined;
+          run_number?: number | undefined;
+          status?: 'draft' | 'active' | 'completed' | 'stale' | undefined;
+          total_distance_km?: number | null | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          vehicle_id?: string | null | undefined;
+          vehicle_name_snapshot?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date?: string | undefined;
+          driver_name_snapshot?: string | null | undefined;
+          exported_at?: string | null | undefined;
+          exported_by?: string | null | undefined;
+          helper_name_snapshot?: string | null | undefined;
+          id?: string | undefined;
+          plan_id?: string | null | undefined;
+          plate_number_snapshot?: string | null | undefined;
+          run_number?: number | undefined;
+          status?: 'draft' | 'active' | 'completed' | 'stale' | undefined;
+          total_distance_km?: number | null | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          vehicle_id?: string | null | undefined;
+          vehicle_name_snapshot?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_routes_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'asp_route_plans'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_routes_vehicle_id_fkey'; columns: ['vehicle_id']; isOneToOne: false; referencedRelation: 'asp_vehicles'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_schools: {
+        Row: {
+          address: string | null;
+          created_at: string;
+          created_by: string | null;
+          early_dismissal_time: string | null;
+          id: string;
+          lat: number | null;
+          lng: number | null;
+          name: string;
+          standard_dismissal_time: string | null;
+          status: 'active' | 'inactive';
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          address?: string | null | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          id?: string | undefined;
+          lat?: number | null | undefined;
+          lng?: number | null | undefined;
+          name: string;
+          standard_dismissal_time?: string | null | undefined;
+          status?: 'active' | 'inactive' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          address?: string | null | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          id?: string | undefined;
+          lat?: number | null | undefined;
+          lng?: number | null | undefined;
+          name?: string | undefined;
+          standard_dismissal_time?: string | null | undefined;
+          status?: 'active' | 'inactive' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_settings: {
+        Row: {
+          key: string;
+          updated_at: string;
+          updated_by: string | null;
+          value: Json;
+        };
+        Insert: {
+          key: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          value: Json;
+        };
+        Update: {
+          key?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          value?: Json | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_staff: {
+        Row: {
+          capabilities: string[];
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          staff_member_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          capabilities: string[];
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          id?: string | undefined;
+          is_active?: boolean | undefined;
+          name: string;
+          staff_member_id?: string | null | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          capabilities?: string[] | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          id?: string | undefined;
+          is_active?: boolean | undefined;
+          name?: string | undefined;
+          staff_member_id?: string | null | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_staff_assignments: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          date: string;
+          id: string;
+          role: 'driver' | 'helper';
+          staff_id: string;
+          updated_at: string;
+          updated_by: string | null;
+          vehicle_id: string;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date: string;
+          id?: string | undefined;
+          role: 'driver' | 'helper';
+          staff_id: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          vehicle_id: string;
+        };
+        Update: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date?: string | undefined;
+          id?: string | undefined;
+          role?: 'driver' | 'helper' | undefined;
+          staff_id?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          vehicle_id?: string | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_staff_assignments_staff_id_fkey'; columns: ['staff_id']; isOneToOne: false; referencedRelation: 'asp_staff'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_staff_assignments_vehicle_id_fkey'; columns: ['vehicle_id']; isOneToOne: false; referencedRelation: 'asp_vehicles'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_staff_availability: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          date: string;
+          id: string;
+          is_available: boolean;
+          staff_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date: string;
+          id?: string | undefined;
+          is_available?: boolean | undefined;
+          staff_id: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date?: string | undefined;
+          id?: string | undefined;
+          is_available?: boolean | undefined;
+          staff_id?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_staff_availability_staff_id_fkey'; columns: ['staff_id']; isOneToOne: false; referencedRelation: 'asp_staff'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_students: {
+        Row: {
+          comments_dropoff: string | null;
+          comments_pickup: string | null;
+          created_at: string;
+          created_by: string | null;
+          date_of_birth: string | null;
+          dismissal_time: string | null;
+          drop_off_only: boolean;
+          early_dismissal_time: string | null;
+          first_pickup_date: string | null;
+          home_address: string | null;
+          id: string;
+          member_id: string | null;
+          name: string;
+          name_normalized: string | null;
+          school_id: string | null;
+          status: 'active' | 'pending' | 'former';
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          comments_dropoff?: string | null | undefined;
+          comments_pickup?: string | null | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date_of_birth?: string | null | undefined;
+          dismissal_time?: string | null | undefined;
+          drop_off_only?: boolean | undefined;
+          early_dismissal_time?: string | null | undefined;
+          first_pickup_date?: string | null | undefined;
+          home_address?: string | null | undefined;
+          id?: string | undefined;
+          member_id?: string | null | undefined;
+          name: string;
+          name_normalized?: string | null | undefined;
+          school_id?: string | null | undefined;
+          status?: 'active' | 'pending' | 'former' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          comments_dropoff?: string | null | undefined;
+          comments_pickup?: string | null | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date_of_birth?: string | null | undefined;
+          dismissal_time?: string | null | undefined;
+          drop_off_only?: boolean | undefined;
+          early_dismissal_time?: string | null | undefined;
+          first_pickup_date?: string | null | undefined;
+          home_address?: string | null | undefined;
+          id?: string | undefined;
+          member_id?: string | null | undefined;
+          name?: string | undefined;
+          name_normalized?: string | null | undefined;
+          school_id?: string | null | undefined;
+          status?: 'active' | 'pending' | 'former' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_students_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_sync_events: {
+        Row: {
+          created_at: string;
+          event_type: string;
+          id: string;
+          member_id: string | null;
+          payload: Json | null;
+          reviewed: boolean;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          source_system: string;
+          student_id: string | null;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          event_type: string;
+          id?: string | undefined;
+          member_id?: string | null | undefined;
+          payload?: Json | null | undefined;
+          reviewed?: boolean | undefined;
+          reviewed_at?: string | null | undefined;
+          reviewed_by?: string | null | undefined;
+          source_system: string;
+          student_id?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | undefined;
+          event_type?: string | undefined;
+          id?: string | undefined;
+          member_id?: string | null | undefined;
+          payload?: Json | null | undefined;
+          reviewed?: boolean | undefined;
+          reviewed_at?: string | null | undefined;
+          reviewed_by?: string | null | undefined;
+          source_system?: string | undefined;
+          student_id?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_sync_events_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_vehicles: {
+        Row: {
+          booster_seats: number;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          kids_seats: number;
+          license_plate: string | null;
+          name: string;
+          total_seats: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          booster_seats?: number | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          id?: string | undefined;
+          is_active?: boolean | undefined;
+          kids_seats: number;
+          license_plate?: string | null | undefined;
+          name: string;
+          total_seats: number;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          booster_seats?: number | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          id?: string | undefined;
+          is_active?: boolean | undefined;
+          kids_seats?: number | undefined;
+          license_plate?: string | null | undefined;
+          name?: string | undefined;
+          total_seats?: number | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_waitlist: {
+        Row: {
+          child_name: string;
+          created_at: string;
+          created_by: string | null;
+          date_of_birth: string | null;
+          id: string;
+          intended_days: string[] | null;
+          parent_email: string | null;
+          parent_name: string | null;
+          parent_phone: string | null;
+          school_name: string | null;
+          status: 'waiting' | 'offered' | 'enrolled' | 'declined';
+          updated_at: string;
+          updated_by: string | null;
+          waitlisted_on: string;
+        };
+        Insert: {
+          child_name: string;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date_of_birth?: string | null | undefined;
+          id?: string | undefined;
+          intended_days?: string[] | null | undefined;
+          parent_email?: string | null | undefined;
+          parent_name?: string | null | undefined;
+          parent_phone?: string | null | undefined;
+          school_name?: string | null | undefined;
+          status?: 'waiting' | 'offered' | 'enrolled' | 'declined' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          waitlisted_on?: string | undefined;
+        };
+        Update: {
+          child_name?: string | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          date_of_birth?: string | null | undefined;
+          id?: string | undefined;
+          intended_days?: string[] | null | undefined;
+          parent_email?: string | null | undefined;
+          parent_name?: string | null | undefined;
+          parent_phone?: string | null | undefined;
+          school_name?: string | null | undefined;
+          status?: 'waiting' | 'offered' | 'enrolled' | 'declined' | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+          waitlisted_on?: string | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      user_profiles: {
+        Row: {
+          created_at: string;
+          email: string | null;
+          full_name: string | null;
+          id: string;
+          role: 'owner' | 'staff';
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          email?: string | null | undefined;
+          full_name?: string | null | undefined;
+          id: string;
+          role?: 'owner' | 'staff' | undefined;
+          updated_at?: string | undefined;
+        };
+        Update: {
+          created_at?: string | undefined;
+          email?: string | null | undefined;
+          full_name?: string | null | undefined;
+          id?: string | undefined;
+          role?: 'owner' | 'staff' | undefined;
+          updated_at?: string | undefined;
+        };
+        Relationships: [
+        ];
+      };
+    };
+    Views: {
+      asp_routes_staff_view: {
+        Row: {
+          created_at: string | null;
+          date: string | null;
+          driver_name_snapshot: string | null;
+          exported_at: string | null;
+          helper_name_snapshot: string | null;
+          id: string | null;
+          plan_id: string | null;
+          run_number: number | null;
+          status: string | null;
+          total_distance_km: number | null;
+          updated_at: string | null;
+          vehicle_id: string | null;
+          vehicle_name_snapshot: string | null;
+        };
+        Insert: {
+          created_at?: string | null | undefined;
+          date?: string | null | undefined;
+          driver_name_snapshot?: string | null | undefined;
+          exported_at?: string | null | undefined;
+          helper_name_snapshot?: string | null | undefined;
+          id?: string | null | undefined;
+          plan_id?: string | null | undefined;
+          run_number?: number | null | undefined;
+          status?: string | null | undefined;
+          total_distance_km?: number | null | undefined;
+          updated_at?: string | null | undefined;
+          vehicle_id?: string | null | undefined;
+          vehicle_name_snapshot?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | null | undefined;
+          date?: string | null | undefined;
+          driver_name_snapshot?: string | null | undefined;
+          exported_at?: string | null | undefined;
+          helper_name_snapshot?: string | null | undefined;
+          id?: string | null | undefined;
+          plan_id?: string | null | undefined;
+          run_number?: number | null | undefined;
+          status?: string | null | undefined;
+          total_distance_km?: number | null | undefined;
+          updated_at?: string | null | undefined;
+          vehicle_id?: string | null | undefined;
+          vehicle_name_snapshot?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_staff_staff_view: {
+        Row: {
+          capabilities: string[] | null;
+          id: string | null;
+          is_active: boolean | null;
+          name: string | null;
+        };
+        Insert: {
+          capabilities?: string[] | null | undefined;
+          id?: string | null | undefined;
+          is_active?: boolean | null | undefined;
+          name?: string | null | undefined;
+        };
+        Update: {
+          capabilities?: string[] | null | undefined;
+          id?: string | null | undefined;
+          is_active?: boolean | null | undefined;
+          name?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_students_staff_view: {
+        Row: {
+          dismissal_time: string | null;
+          drop_off_only: boolean | null;
+          early_dismissal_time: string | null;
+          first_pickup_date: string | null;
+          id: string | null;
+          name: string | null;
+          needs_booster: boolean | null;
+          school_id: string | null;
+          status: string | null;
+        };
+        Insert: {
+          dismissal_time?: string | null | undefined;
+          drop_off_only?: boolean | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          first_pickup_date?: string | null | undefined;
+          id?: string | null | undefined;
+          name?: string | null | undefined;
+          needs_booster?: boolean | null | undefined;
+          school_id?: string | null | undefined;
+          status?: string | null | undefined;
+        };
+        Update: {
+          dismissal_time?: string | null | undefined;
+          drop_off_only?: boolean | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          first_pickup_date?: string | null | undefined;
+          id?: string | null | undefined;
+          name?: string | null | undefined;
+          needs_booster?: boolean | null | undefined;
+          school_id?: string | null | undefined;
+          status?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      asp_vehicles_staff_view: {
+        Row: {
+          booster_seats: number | null;
+          id: string | null;
+          is_active: boolean | null;
+          kids_seats: number | null;
+          name: string | null;
+          total_seats: number | null;
+        };
+        Insert: {
+          booster_seats?: number | null | undefined;
+          id?: string | null | undefined;
+          is_active?: boolean | null | undefined;
+          kids_seats?: number | null | undefined;
+          name?: string | null | undefined;
+          total_seats?: number | null | undefined;
+        };
+        Update: {
+          booster_seats?: number | null | undefined;
+          id?: string | null | undefined;
+          is_active?: boolean | null | undefined;
+          kids_seats?: number | null | undefined;
+          name?: string | null | undefined;
+          total_seats?: number | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+    };
+    Functions: {
+      assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
+      assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      auth_role: { Args: Record<PropertyKey, never>; Returns: string };
+      create_route_lane: { Args: { p_plan_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
+      delete_route_lane: { Args: { p_route_id: string | null; p_confirm_nonempty: boolean | null }; Returns: string };
+      finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      persist_materialized_attendance_and_sync_plan: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
+      remove_route_stop: { Args: { p_stop_id: string | null }; Returns: string };
+      remove_staff_assignment_for_vehicle_date_role: { Args: { p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: string };
+      reopen_route_plan: { Args: { p_plan_id: string | null; p_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      reorder_route_stops: { Args: { p_route_id: string | null; p_stop_ids: string[] | null }; Returns: number };
+      replace_route_plan_snapshot: { Args: { p_plan_date: string | null; p_students: Json | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      reposition_route_stop_seat: { Args: { p_stop_id: string | null; p_seat_number: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      save_attendance_override_and_sync_plan: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_effective_dismissal_time: string | null }; Returns: Database['public']['Tables']['asp_daily_attendance']['Row'] };
+      set_route_stop_responsible_staff: { Args: { p_stop_id: string | null; p_staff_id: string | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      set_route_vehicle: { Args: { p_route_id: string | null; p_vehicle_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
+      upsert_staff_assignment_for_vehicle_date: { Args: { p_staff_id: string | null; p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: Database['public']['Tables']['asp_staff_assignments']['Row'] };
+    };
+    Enums: Record<never, never>;
+    CompositeTypes: Record<never, never>;
+  };
+};
+
+type Tables = Database['public']['Tables'];
+export type Row<T extends keyof Tables> = Tables[T]['Row'];
+export type Insert<T extends keyof Tables> = Tables[T]['Insert'];
+export type Update<T extends keyof Tables> = Tables[T]['Update'];

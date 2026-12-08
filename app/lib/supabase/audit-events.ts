@@ -1,12 +1,13 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Json, Row } from './types';
 
 export async function insertAuditEvent(
-  supabase: SupabaseClient,
+  supabase: Db,
   input: {
     entity_type: string;
     entity_id: string;
     action: 'create' | 'update' | 'delete';
-    changes: Record<string, unknown> | null;
+    changes: Json | null;
     performed_by: string;
   }
 ) {
@@ -27,13 +28,13 @@ export async function insertAuditEvent(
 
 export interface AuditFilters {
   entityType?: string;
-  action?: string;
+  action?: Row<'asp_audit_events'>['action'];
   dateFrom?: string;
   dateTo?: string;
 }
 
 /** The latest 100 audit events that match the filters, and how many match in total. */
-export async function getAuditEvents(supabase: SupabaseClient, filters: AuditFilters) {
+export async function getAuditEvents(supabase: Db, filters: AuditFilters) {
   let query = supabase
     .from('asp_audit_events')
     .select('*', { count: 'exact' })

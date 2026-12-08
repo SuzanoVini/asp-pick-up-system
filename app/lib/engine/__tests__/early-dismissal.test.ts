@@ -30,7 +30,7 @@ describe('applyEarlyDismissal', () => {
       settings: makeSettings(),
     });
 
-    expect(result[0].status).toBe('ED');
+    expect(result[0]?.status).toBe('ED');
   });
 
   it('changes P to ED for student-specific ED rule', () => {
@@ -50,7 +50,7 @@ describe('applyEarlyDismissal', () => {
       settings: makeSettings(),
     });
 
-    expect(result[0].status).toBe('ED');
+    expect(result[0]?.status).toBe('ED');
   });
 
   it('does NOT change N status (N/E isolation)', () => {
@@ -70,7 +70,7 @@ describe('applyEarlyDismissal', () => {
       settings: makeSettings(),
     });
 
-    expect(result[0].status).toBe('N');
+    expect(result[0]?.status).toBe('N');
   });
 
   it('does NOT change E status (N/E isolation)', () => {
@@ -90,7 +90,7 @@ describe('applyEarlyDismissal', () => {
       settings: makeSettings(),
     });
 
-    expect(result[0].status).toBe('E');
+    expect(result[0]?.status).toBe('E');
   });
 
   describe('5-level ED time resolution', () => {
@@ -112,7 +112,7 @@ describe('applyEarlyDismissal', () => {
         settings: makeSettings(),
       });
 
-      expect(result[0].effectiveDismissalTime).toBe('13:00');
+      expect(result[0]?.effectiveDismissalTime).toBe('13:00');
     });
 
     it('level 2: falls back to student standing earlyDismissalTime', () => {
@@ -133,7 +133,7 @@ describe('applyEarlyDismissal', () => {
         settings: makeSettings(),
       });
 
-      expect(result[0].effectiveDismissalTime).toBe('13:30');
+      expect(result[0]?.effectiveDismissalTime).toBe('13:30');
     });
 
     it('level 3: falls back to school-level rule earlyDismissalTime', () => {
@@ -158,7 +158,7 @@ describe('applyEarlyDismissal', () => {
         settings: makeSettings(),
       });
 
-      expect(result[0].effectiveDismissalTime).toBe('12:30');
+      expect(result[0]?.effectiveDismissalTime).toBe('12:30');
     });
 
     it('level 4: falls back to school default earlyDismissalTime', () => {
@@ -179,7 +179,7 @@ describe('applyEarlyDismissal', () => {
         settings: makeSettings(),
       });
 
-      expect(result[0].effectiveDismissalTime).toBe('13:45');
+      expect(result[0]?.effectiveDismissalTime).toBe('13:45');
     });
 
     it('level 5: falls back to system default earlyDismissalTime', () => {
@@ -200,7 +200,7 @@ describe('applyEarlyDismissal', () => {
         settings: makeSettings({ defaultEarlyDismissalTime: '14:00' }),
       });
 
-      expect(result[0].effectiveDismissalTime).toBe('14:00');
+      expect(result[0]?.effectiveDismissalTime).toBe('14:00');
     });
   });
 });

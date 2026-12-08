@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isoDateSchema } from './route-management-schemas';
 
 const dayOfWeek = z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
 
@@ -7,8 +8,8 @@ export const enrollmentStatusEnum = z.enum(['pending', 'active', 'cancelled']);
 export const createEnrollmentSchema = z
   .object({
     student_id: z.guid(),
-    start_date: z.coerce.date(),
-    end_date: z.coerce.date().nullable().optional(),
+    start_date: isoDateSchema,
+    end_date: isoDateSchema.nullable().optional(),
     contract_days: z.array(dayOfWeek).min(1).max(5),
     status: enrollmentStatusEnum.default('pending'),
     notes: z.string().trim().max(2000).nullable().optional(),
@@ -25,8 +26,8 @@ export const createEnrollmentSchema = z
 
 export const updateEnrollmentSchema = z
   .object({
-    start_date: z.coerce.date().optional(),
-    end_date: z.coerce.date().nullable().optional(),
+    start_date: isoDateSchema.optional(),
+    end_date: isoDateSchema.nullable().optional(),
     contract_days: z.array(dayOfWeek).min(1).max(5).optional(),
     status: enrollmentStatusEnum.optional(),
     notes: z.string().trim().max(2000).nullable().optional(),

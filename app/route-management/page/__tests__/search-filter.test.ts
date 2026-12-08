@@ -2,8 +2,8 @@ import { filterByName } from '../search-filter';
 
 const items = [
   { id: '1', name: 'Student Alpha' },
-  { id: '2', name: 'Charlie Example' },
-  { id: '3', name: 'Beta Driver' },
+  { id: '2', name: 'Student Gamma' },
+  { id: '3', name: 'Driver Beta' },
 ];
 
 describe('filterByName', () => {
@@ -16,15 +16,15 @@ describe('filterByName', () => {
   });
 
   it('matches case-insensitively on a substring', () => {
-    expect(filterByName(items, 'char')).toEqual([items[1]]);
+    expect(filterByName(items, 'gam')).toEqual([items[1]]);
   });
 
   it('matches on a surname typed mid-name', () => {
-    expect(filterByName(items, 'example')).toEqual([items[1]]);
+    expect(filterByName(items, 'gamma')).toEqual([items[1]]);
   });
 
   it('ignores surrounding whitespace in the query', () => {
-    expect(filterByName(items, '  beta  ')).toEqual([items[2]]);
+    expect(filterByName(items, '  driver  ')).toEqual([items[2]]);
   });
 
   it('returns an empty array when nothing matches', () => {

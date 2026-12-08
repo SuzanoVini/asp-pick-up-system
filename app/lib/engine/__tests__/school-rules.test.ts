@@ -43,7 +43,7 @@ describe('applySchoolRules', () => {
 
     const result = applySchoolRules(MONDAY, statuses, rules, [s1]);
 
-    expect(result[0].status).toBe('A');
+    expect(result[0]?.status).toBe('A');
   });
 
   it('does NOT change N status (N/E isolation)', () => {
@@ -59,7 +59,7 @@ describe('applySchoolRules', () => {
 
     const result = applySchoolRules(MONDAY, statuses, rules, [s1]);
 
-    expect(result[0].status).toBe('N');
+    expect(result[0]?.status).toBe('N');
   });
 
   it('does NOT change E status (N/E isolation)', () => {
@@ -75,7 +75,7 @@ describe('applySchoolRules', () => {
 
     const result = applySchoolRules(MONDAY, statuses, rules, [s1]);
 
-    expect(result[0].status).toBe('E');
+    expect(result[0]?.status).toBe('E');
   });
 
   it('does not affect students at other schools', () => {
@@ -91,6 +91,6 @@ describe('applySchoolRules', () => {
 
     const result = applySchoolRules(MONDAY, statuses, rules, [s1]);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 });

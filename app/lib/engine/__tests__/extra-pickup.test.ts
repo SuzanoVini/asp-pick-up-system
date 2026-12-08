@@ -26,8 +26,8 @@ describe('applyExtraPickup', () => {
 
     const result = applyExtraPickup(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('E');
-    expect(result[0].appliedRuleIds).toHaveLength(1);
+    expect(result[0]?.status).toBe('E');
+    expect(result[0]?.appliedRuleIds).toHaveLength(1);
   });
 
   it('does NOT change P status', () => {
@@ -43,7 +43,7 @@ describe('applyExtraPickup', () => {
 
     const result = applyExtraPickup(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 
   it('does NOT change A status', () => {
@@ -59,7 +59,7 @@ describe('applyExtraPickup', () => {
 
     const result = applyExtraPickup(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('A');
+    expect(result[0]?.status).toBe('A');
   });
 
   it('only affects targeted student', () => {
@@ -95,7 +95,7 @@ describe('applyExtraPickup', () => {
 
     const result = applyExtraPickup(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('N');
+    expect(result[0]?.status).toBe('N');
   });
 
   it('does not apply on non-matching day', () => {
@@ -112,6 +112,6 @@ describe('applyExtraPickup', () => {
 
     const result = applyExtraPickup(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('N');
+    expect(result[0]?.status).toBe('N');
   });
 });

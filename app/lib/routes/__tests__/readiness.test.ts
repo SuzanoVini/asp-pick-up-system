@@ -154,7 +154,7 @@ describe('validateReadiness', () => {
       date: '2026-10-05',
     });
     expect(result.checks).toHaveLength(8);
-    expect(result.checks[0].name).toBe('stale_route');
-    expect(result.checks[7].name).toBe('duplicate_student');
+    expect(result.checks[0]?.name).toBe('stale_route');
+    expect(result.checks[7]?.name).toBe('duplicate_student');
   });
 });

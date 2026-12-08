@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test:lint-rules": "node verify.mjs",
     "quality": "npm run lint && npm run lint:biome && npm run typecheck && npm run test",
-    "prepare": "husky"
+    "prepare": "husky",
+    "types:gen": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js database-types"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

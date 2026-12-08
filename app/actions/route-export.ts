@@ -43,7 +43,7 @@ async function exportOneRoute(supabase: SupabaseClient, route: RouteRow, userId:
   const dayOfWeek = format(date, 'EEEE');
 
   const pdfBuffer = await buildRoutePdf({
-    vehicleName: route.vehicle_name_snapshot,
+    vehicleName: route.vehicle_name_snapshot ?? 'Unassigned vehicle',
     plateNumber: route.plate_number_snapshot,
     runNumber: route.run_number,
     driverName: route.driver_name_snapshot,
@@ -66,7 +66,7 @@ async function exportOneRoute(supabase: SupabaseClient, route: RouteRow, userId:
 
   const filename = buildRoutePdfFilename({
     driverName: route.driver_name_snapshot,
-    vehicleName: route.vehicle_name_snapshot,
+    vehicleName: route.vehicle_name_snapshot ?? 'Unassigned vehicle',
     date: route.date,
     dayOfWeek,
     runNumber: route.run_number,

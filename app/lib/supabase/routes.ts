@@ -1,40 +1,13 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
 import type { ManagedRouteRow, RoutePlanRow } from '../routes/management-types';
-
-export type StaffManagedRouteRow = Omit<
-  ManagedRouteRow,
-  'plate_number_snapshot' | 'exported_by' | 'created_by' | 'updated_by'
->;
 
 export type RouteWithPlanRow = ManagedRouteRow & {
   asp_route_plans: RoutePlanRow | RoutePlanRow[] | null;
 };
 
-export async function getRoutesForPlan(
-  supabase: SupabaseClient,
-  planId: string
-): Promise<ManagedRouteRow[]> {
-  return getRoutesForPlanForRole(supabase, planId, 'owner');
-}
-
-export function getRoutesForPlanForRole(
-  supabase: SupabaseClient,
-  planId: string,
-  role: 'owner'
-): Promise<ManagedRouteRow[]>;
-export function getRoutesForPlanForRole(
-  supabase: SupabaseClient,
-  planId: string,
-  role: 'staff'
-): Promise<StaffManagedRouteRow[]>;
-export async function getRoutesForPlanForRole(
-  supabase: SupabaseClient,
-  planId: string,
-  role: 'owner' | 'staff'
-): Promise<ManagedRouteRow[] | StaffManagedRouteRow[]> {
-  const source = role === 'owner' ? 'asp_routes' : 'asp_routes_staff_view';
+export async function getRoutesForPlan(supabase: Db, planId: string): Promise<ManagedRouteRow[]> {
   const { data, error } = await supabase
-    .from(source)
+    .from('asp_routes')
     .select('*')
     .eq('plan_id', planId)
     .order('run_number');
@@ -44,10 +17,7 @@ export async function getRoutesForPlanForRole(
   return data;
 }
 
-export async function getRouteWithPlan(
-  supabase: SupabaseClient,
-  routeId: string
-): Promise<RouteWithPlanRow> {
+export async function getRouteWithPlan(supabase: Db, routeId: string): Promise<RouteWithPlanRow> {
   const { data, error } = await supabase
     .from('asp_routes')
     .select('*, asp_route_plans(*)')
@@ -59,7 +29,7 @@ export async function getRouteWithPlan(
   return data;
 }
 
-export async function createRouteLane(supabase: SupabaseClient, planId: string) {
+export async function createRouteLane(supabase: Db, planId: string) {
   const { data, error } = await supabase.rpc('create_route_lane', { p_plan_id: planId });
   if (error) {
     throw error;
@@ -67,11 +37,7 @@ export async function createRouteLane(supabase: SupabaseClient, planId: string) 
   return data;
 }
 
-export async function setRouteVehicle(
-  supabase: SupabaseClient,
-  routeId: string,
-  vehicleId: string | null
-) {
+export async function setRouteVehicle(supabase: Db, routeId: string, vehicleId: string | null) {
   const { data, error } = await supabase.rpc('set_route_vehicle', {
     p_route_id: routeId,
     p_vehicle_id: vehicleId,
@@ -82,11 +48,7 @@ export async function setRouteVehicle(
   return data;
 }
 
-export async function deleteRouteLane(
-  supabase: SupabaseClient,
-  routeId: string,
-  confirmNonempty: boolean
-) {
+export async function deleteRouteLane(supabase: Db, routeId: string, confirmNonempty: boolean) {
   const { data, error } = await supabase.rpc('delete_route_lane', {
     p_route_id: routeId,
     p_confirm_nonempty: confirmNonempty,
@@ -133,7 +95,7 @@ export function getRouteStaffSelection(
   };
 }
 
-export async function getRouteById(supabase: SupabaseClient, id: string) {
+export async function getRouteById(supabase: Db, id: string) {
   const { data, error } = await supabase.from('asp_routes').select('*').eq('id', id).single();
 
   if (error) {
@@ -143,7 +105,7 @@ export async function getRouteById(supabase: SupabaseClient, id: string) {
 }
 
 export async function updateRouteTotalDistance(
-  supabase: SupabaseClient,
+  supabase: Db,
   id: string,
   totalDistanceKm: number | null
 ) {
@@ -165,7 +127,7 @@ export async function updateRouteTotalDistance(
  * `status`: exporting is the commit point, not a lock. Routes stay editable so
  * a plan can be adjusted and re-exported when the day changes.
  */
-export async function markRouteExported(supabase: SupabaseClient, id: string, userId: string) {
+export async function markRouteExported(supabase: Db, id: string, userId: string) {
   const { data, error } = await supabase
     .from('asp_routes')
     .update({

@@ -70,7 +70,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
     'w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-8">
       <section>
         <h2 className="mb-4 text-lg font-semibold text-gray-900">General</h2>
         <div className="rounded-lg border border-gray-200 bg-white p-6">

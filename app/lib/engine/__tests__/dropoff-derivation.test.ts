@@ -18,7 +18,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].status).toBe('D');
+    expect(result[0]?.status).toBe('D');
   });
 
   it('does NOT change A for drop-off-only student', () => {
@@ -27,7 +27,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].status).toBe('A');
+    expect(result[0]?.status).toBe('A');
   });
 
   it('does NOT change ED for drop-off-only student', () => {
@@ -36,7 +36,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].status).toBe('ED');
+    expect(result[0]?.status).toBe('ED');
   });
 
   it('does NOT change E for drop-off-only student', () => {
@@ -45,7 +45,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].status).toBe('E');
+    expect(result[0]?.status).toBe('E');
   });
 
   it('does NOT change N for drop-off-only student', () => {
@@ -54,7 +54,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].status).toBe('N');
+    expect(result[0]?.status).toBe('N');
   });
 
   it('does NOT change P for non-drop-off student', () => {
@@ -63,7 +63,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 
   it('sets needsBooster true for student under 9', () => {
@@ -73,7 +73,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].needsBooster).toBe(true);
+    expect(result[0]?.needsBooster).toBe(true);
   });
 
   it('sets needsBooster false for student 9 or older', () => {
@@ -83,7 +83,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].needsBooster).toBe(false);
+    expect(result[0]?.needsBooster).toBe(false);
   });
 
   it('sets needsBooster false when dateOfBirth is null', () => {
@@ -92,7 +92,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], []);
 
-    expect(result[0].needsBooster).toBe(false);
+    expect(result[0]?.needsBooster).toBe(false);
   });
 
   it('attaches conflicts to the correct student', () => {
@@ -108,7 +108,7 @@ describe('deriveDropoffAndBooster', () => {
 
     const result = deriveDropoffAndBooster(MONDAY, statuses, [s1], conflicts);
 
-    expect(result[0].conflicts).toHaveLength(1);
-    expect(result[0].conflicts[0].description).toBe('test conflict');
+    expect(result[0]?.conflicts).toHaveLength(1);
+    expect(result[0]?.conflicts[0]?.description).toBe('test conflict');
   });
 });

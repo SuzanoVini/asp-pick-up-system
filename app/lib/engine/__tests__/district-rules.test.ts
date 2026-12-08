@@ -25,7 +25,7 @@ describe('applyDistrictRules', () => {
     const result = applyDistrictRules(MONDAY, statuses, rules);
 
     expect(result.every((s) => s.status === 'A')).toBe(true);
-    expect(result[0].appliedRuleIds).toHaveLength(1);
+    expect(result[0]?.appliedRuleIds).toHaveLength(1);
   });
 
   it('changes all P to A for district pro-d day', () => {
@@ -41,7 +41,7 @@ describe('applyDistrictRules', () => {
 
     const result = applyDistrictRules(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('A');
+    expect(result[0]?.status).toBe('A');
   });
 
   it('does NOT change N status (N/E isolation)', () => {
@@ -50,7 +50,7 @@ describe('applyDistrictRules', () => {
 
     const result = applyDistrictRules(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('N');
+    expect(result[0]?.status).toBe('N');
   });
 
   it('does NOT change E status (N/E isolation)', () => {
@@ -59,7 +59,7 @@ describe('applyDistrictRules', () => {
 
     const result = applyDistrictRules(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('E');
+    expect(result[0]?.status).toBe('E');
   });
 
   it('does not apply rule outside date range', () => {
@@ -74,7 +74,7 @@ describe('applyDistrictRules', () => {
 
     const result = applyDistrictRules(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 
   it('does not apply rule on non-matching day of week', () => {
@@ -88,7 +88,7 @@ describe('applyDistrictRules', () => {
 
     const result = applyDistrictRules(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 
   it('does not apply inactive rule', () => {
@@ -97,6 +97,6 @@ describe('applyDistrictRules', () => {
 
     const result = applyDistrictRules(MONDAY, statuses, rules);
 
-    expect(result[0].status).toBe('P');
+    expect(result[0]?.status).toBe('P');
   });
 });

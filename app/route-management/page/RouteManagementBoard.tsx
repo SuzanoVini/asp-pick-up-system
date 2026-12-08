@@ -79,11 +79,12 @@ const chipClass = 'rounded border border-gray-300 bg-white px-2 py-1 text-xs';
 
 function moved(ids: string[], index: number, offset: -1 | 1) {
   const target = index + offset;
-  if (target < 0 || target >= ids.length) {
+  const id = ids[index];
+  if (id === undefined || target < 0 || target >= ids.length) {
     return ids;
   }
-  const result = [...ids];
-  [result[index], result[target]] = [result[target], result[index]];
+  const result = ids.filter((_, position) => position !== index);
+  result.splice(target, 0, id);
   return result;
 }
 

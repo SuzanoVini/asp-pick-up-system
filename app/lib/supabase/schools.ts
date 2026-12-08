@@ -1,6 +1,10 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/lib/supabase/db';
+import type { Insert, Row, Update } from './types';
 
-export async function getSchools(supabase: SupabaseClient, filters?: { status?: string }) {
+export async function getSchools(
+  supabase: Db,
+  filters?: { status?: Row<'asp_schools'>['status'] }
+) {
   let query = supabase.from('asp_schools').select('*').order('name');
 
   if (filters?.status) {
@@ -14,20 +18,7 @@ export async function getSchools(supabase: SupabaseClient, filters?: { status?: 
   return data;
 }
 
-export async function getActiveSchools(supabase: SupabaseClient) {
-  return getSchools(supabase, { status: 'active' });
-}
-
-export async function getSchoolById(supabase: SupabaseClient, id: string) {
-  const { data, error } = await supabase.from('asp_schools').select('*').eq('id', id).single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function createSchool(supabase: SupabaseClient, input: Record<string, unknown>) {
+export async function createSchool(supabase: Db, input: Insert<'asp_schools'>) {
   const { data, error } = await supabase.from('asp_schools').insert(input).select().single();
   if (error) {
     throw error;
@@ -35,11 +26,7 @@ export async function createSchool(supabase: SupabaseClient, input: Record<strin
   return data;
 }
 
-export async function updateSchool(
-  supabase: SupabaseClient,
-  id: string,
-  input: Record<string, unknown>
-) {
+export async function updateSchool(supabase: Db, id: string, input: Update<'asp_schools'>) {
   const { data, error } = await supabase
     .from('asp_schools')
     .update(input)
@@ -53,7 +40,7 @@ export async function updateSchool(
   return data;
 }
 
-export async function deleteSchool(supabase: SupabaseClient, id: string) {
+export async function deleteSchool(supabase: Db, id: string) {
   const { error } = await supabase.from('asp_schools').delete().eq('id', id);
   if (error) {
     throw error;
@@ -61,7 +48,7 @@ export async function deleteSchool(supabase: SupabaseClient, id: string) {
 }
 
 /** Ids and names only, for pickers and lookups. */
-export async function getSchoolNames(supabase: SupabaseClient, status?: 'active') {
+export async function getSchoolNames(supabase: Db, status?: 'active') {
   let query = supabase.from('asp_schools').select('id, name').order('name');
   if (status) {
     query = query.eq('status', status);
