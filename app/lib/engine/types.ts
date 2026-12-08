@@ -9,6 +9,7 @@ export type RuleType =
   | 'School Pro-D Day'
   | 'Early Dismissal'
   | 'Student Temporary Absence'
+  | 'Student Recurring Schedule'
   | 'Attends Every Other Week'
   | 'Temporary Day Switch'
   | 'Extra Pickup Day';
@@ -20,9 +21,9 @@ export interface Student {
   name: string;
   schoolId: string;
   dateOfBirth: string | null;
-  dropOffOnly: boolean;
   dismissalTime: string | null;
   earlyDismissalTime: string | null;
+  firstPickupDate: string | null;
   status: 'active' | 'pending' | 'former';
 }
 
@@ -31,7 +32,10 @@ export interface Enrollment {
   studentId: string;
   startDate: string;
   endDate: string | null;
+  /** Every day the child comes. */
   contractDays: DayOfWeek[];
+  /** The contract days with no school pickup, only a drive home. */
+  dropOffDays: DayOfWeek[];
   status: 'pending' | 'active' | 'cancelled';
 }
 
@@ -53,51 +57,47 @@ export interface CalendarRule {
 export interface School {
   id: string;
   name: string;
-  standardDismissalTime: string;
-  earlyDismissalTime: string;
+  standardDismissalTime: string | null;
+  earlyDismissalTime: string | null;
+  /** Days this school always finishes at a different time. */
+  weekdayDismissalTimes: Partial<Record<DayOfWeek, string>>;
 }
 
-export interface SystemSettings {
+export interface AttendanceSettings {
   defaultDismissalTime: string;
   defaultEarlyDismissalTime: string;
-  timezone: string;
+  /** Children younger than this need a booster. */
+  boosterAge: number;
+  /** Which time applies when a school's special weekday time and a child's own time differ. */
+  specialTimeWins: 'school' | 'student';
 }
 
 export interface ManualOverride {
   studentId: string;
   status: AttendanceStatus;
-  effectiveDismissalTime: string | null;
-}
-
-export interface ConflictInfo {
-  studentId: string;
-  conflictingRules: { ruleId: string; targetStatus: AttendanceStatus }[];
-  description: string;
-}
-
-export interface IntermediateStatus {
-  studentId: string;
-  status: AttendanceStatus;
-  appliedRuleIds: string[];
-  effectiveDismissalTime: string | null;
+  dismissalTime: string | null;
 }
 
 export interface AttendanceInput {
-  date: Date;
+  /** YYYY-MM-DD */
+  date: string;
   students: Student[];
   enrollments: Enrollment[];
   rules: CalendarRule[];
   schools: School[];
-  settings: SystemSettings;
-  existingOverrides: ManualOverride[];
+  settings: AttendanceSettings;
+  overrides: ManualOverride[];
 }
 
 export interface AttendanceResult {
   studentId: string;
   status: AttendanceStatus;
-  effectiveDismissalTime: string | null;
+  /** HH:MM, or null when the child is not coming. */
+  dismissalTime: string | null;
   needsBooster: boolean;
   appliedRules: string[];
-  conflicts: ConflictInfo[];
+  /** Why the child is not scheduled, when the normal week does not explain it. */
+  reason: string | null;
+  warnings: string[];
   isManualOverride: boolean;
 }

@@ -1,74 +1,128 @@
-import { differenceInYears } from 'date-fns';
-import { computeBaseSchedule } from './base-schedule';
-import { detectConflicts } from './conflict-detection';
-import { applyDaySwitch } from './day-switch';
-import { applyDistrictRules } from './district-rules';
-import { deriveDropoffAndBooster } from './dropoff-derivation';
-import { applyEarlyDismissal } from './early-dismissal';
-import { applyExtraPickup } from './extra-pickup';
-import { applySchoolRules } from './school-rules';
-import { applyStudentRules } from './student-rules';
-import type { AttendanceInput, AttendanceResult, IntermediateStatus } from './types';
+import { ageOn, weekdayOf } from '@/lib/utils/dates';
+import { resolveDismissalTime } from './dismissal-time';
+import { type MatchingRules, matchRules } from './rules';
+import type {
+  AttendanceInput,
+  AttendanceResult,
+  AttendanceStatus,
+  CalendarRule,
+  Enrollment,
+  ManualOverride,
+  Student,
+} from './types';
 
-function resolveOverrides(
-  { date, students, existingOverrides }: AttendanceInput,
-  base: IntermediateStatus[]
-): AttendanceResult[] {
-  const scheduledIds = new Set(base.map((status) => status.studentId));
-  const birthDates = new Map(students.map((student) => [student.id, student.dateOfBirth]));
-  return existingOverrides
-    .filter((override) => scheduledIds.has(override.studentId))
-    .map((override) => {
-      const birthDate = birthDates.get(override.studentId);
-      return {
-        studentId: override.studentId,
-        status: override.status,
-        effectiveDismissalTime: override.effectiveDismissalTime,
-        needsBooster:
-          birthDate != null && differenceInYears(date, new Date(`${birthDate}T00:00:00`)) < 9,
-        appliedRules: [],
-        conflicts: [],
-        isManualOverride: true,
-      };
-    });
+interface Outcome {
+  status: AttendanceStatus;
+  rules: CalendarRule[];
 }
 
+function findEnrollment({ enrollments, date }: AttendanceInput, studentId: string) {
+  return enrollments.find(
+    (item) =>
+      item.studentId === studentId &&
+      item.status === 'active' &&
+      item.startDate <= date &&
+      (item.endDate === null || item.endDate >= date)
+  );
+}
+
+/** Why the program does not cover this child on this date, or null when it does. */
+function outsideProgram(
+  student: Student,
+  enrollment: Enrollment | undefined,
+  date: string
+): string | null {
+  if (!weekdayOf(date)) {
+    return 'Weekend';
+  }
+  if (student.firstPickupDate && date < student.firstPickupDate) {
+    return `Starts ${student.firstPickupDate}`;
+  }
+  return enrollment ? null : 'No schedule for this date';
+}
+
+function normalStatus(enrollment: Enrollment | undefined, date: string): AttendanceStatus {
+  const weekday = weekdayOf(date);
+  if (!weekday || !enrollment?.contractDays.includes(weekday)) {
+    return 'N';
+  }
+  return enrollment.dropOffDays.includes(weekday) ? 'D' : 'P';
+}
+
+/** The normal week, adjusted for switched and extra days. */
+function plannedStatus(normal: AttendanceStatus, rules: MatchingRules): Outcome {
+  if (normal === 'P' && rules.switchesAway.length > 0) {
+    return { status: 'A', rules: rules.switchesAway };
+  }
+  const added = [...rules.switchesTo, ...rules.extras];
+  if (normal === 'N' && added.length > 0) {
+    return { status: 'E', rules: added };
+  }
+  return { status: normal, rules: [] };
+}
+
+/** Closures and absences beat early dismissal, and neither affects a child who is not coming. */
+function automaticStatus(normal: AttendanceStatus, rules: MatchingRules): Outcome {
+  const planned = plannedStatus(normal, rules);
+  if (planned.status === 'N' || planned.status === 'A') {
+    return planned;
+  }
+  if (rules.absences.length > 0) {
+    return { status: 'A', rules: [...planned.rules, ...rules.absences] };
+  }
+  // A drop-off-only child has no school pickup to move earlier.
+  if (rules.earlyDismissals.length > 0 && planned.status !== 'D') {
+    return { status: 'ED', rules: [...planned.rules, ...rules.earlyDismissals] };
+  }
+  return planned;
+}
+
+function manualWarnings(override: ManualOverride | undefined, rules: MatchingRules): string[] {
+  if (!override || override.status === 'A' || override.status === 'N') {
+    return [];
+  }
+  return rules.absences.map((rule) => `Marked by hand, but a rule says absent: ${rule.ruleType}`);
+}
+
+function computeStudent(input: AttendanceInput, student: Student): AttendanceResult {
+  const { date, settings } = input;
+  const enrollment = findEnrollment(input, student.id);
+  const reason = outsideProgram(student, enrollment, date);
+  const rules = matchRules(reason ? [] : input.rules, student, date);
+  // Nothing set by hand applies outside the program either.
+  const override = reason
+    ? undefined
+    : input.overrides.find((item) => item.studentId === student.id);
+
+  const normal = reason ? 'N' : normalStatus(enrollment, date);
+  const outcome: Outcome = override
+    ? { status: override.status, rules: [] }
+    : automaticStatus(normal, rules);
+
+  return {
+    studentId: student.id,
+    status: outcome.status,
+    dismissalTime: resolveDismissalTime({
+      date,
+      status: outcome.status,
+      student,
+      school: input.schools.find((school) => school.id === student.schoolId),
+      settings,
+      earlyDismissals: rules.earlyDismissals,
+      manualTime: override?.dismissalTime ?? null,
+    }),
+    needsBooster:
+      student.dateOfBirth !== null && ageOn(student.dateOfBirth, date) < settings.boosterAge,
+    appliedRules: outcome.rules.map((rule) => rule.id),
+    reason,
+    warnings: manualWarnings(override, rules),
+    isManualOverride: override !== undefined,
+  };
+}
+
+/** Every active child's attendance on a date. Calculated fresh; nothing is overwritten. */
 export function computeAttendance(input: AttendanceInput): AttendanceResult[] {
-  const { date, students, enrollments, rules, schools, settings } = input;
-
-  // Step 1: Base schedule
-  const base = computeBaseSchedule(date, students, enrollments);
-
-  const overrideResults = resolveOverrides(input, base);
-  const overriddenIds = new Set(overrideResults.map((result) => result.studentId));
-
-  // Filter out overridden students from pipeline
-  let statuses = base.filter((s) => !overriddenIds.has(s.studentId));
-
-  // Step 2: District rules
-  statuses = applyDistrictRules(date, statuses, rules);
-
-  // Step 3: School rules
-  statuses = applySchoolRules(date, statuses, rules, students);
-
-  // Step 4: Student rules (absence + alternating week)
-  statuses = applyStudentRules(date, statuses, rules);
-
-  // Step 5: Early dismissal
-  statuses = applyEarlyDismissal(date, statuses, rules, { students, schools, settings });
-
-  // Step 6: Day switch
-  statuses = applyDaySwitch(date, statuses, rules);
-
-  // Step 7: Extra pickup
-  statuses = applyExtraPickup(date, statuses, rules);
-
-  // Step 8: Conflict detection
-  const studentMeta = students.map((s) => ({ id: s.id, schoolId: s.schoolId }));
-  const { resolved, conflicts } = detectConflicts(date, statuses, rules, studentMeta);
-
-  // Steps 9 + 10: ED time is already resolved in step 5. Drop-off derivation + booster.
-  const results = deriveDropoffAndBooster(date, resolved, students, conflicts);
-
-  return [...results, ...overrideResults];
+  return input.students
+    .filter((student) => student.status === 'active')
+    .map((student) => computeStudent(input, student));
 }

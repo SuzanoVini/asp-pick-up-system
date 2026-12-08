@@ -1,103 +1,112 @@
+import { computeAttendance } from '../compute-attendance';
 import type {
-  AttendanceStatus,
+  AttendanceInput,
+  AttendanceResult,
   CalendarRule,
   Enrollment,
   ManualOverride,
   School,
   Student,
-  SystemSettings,
 } from '../types';
 
-let idCounter = 0;
-function nextId(): string {
-  idCounter++;
-  return `test-${idCounter.toString().padStart(4, '0')}`;
+// The week of Monday 2026-10-05, a full school week.
+export const MON = '2026-10-05';
+export const TUE = '2026-10-06';
+export const WED = '2026-10-07';
+export const FRI = '2026-10-09';
+export const SAT = '2026-10-10';
+export const NEXT_MON = '2026-10-12';
+export const NEXT_WED = '2026-10-14';
+
+const ids = { student: 'student-1', school: 'school-1' };
+
+export interface Scenario {
+  date: string;
+  student?: Partial<Student>;
+  enrollment?: Partial<Enrollment> | null;
+  school?: Partial<School>;
+  rules?: Partial<CalendarRule>[];
+  override?: Partial<ManualOverride>;
+  settings?: Partial<AttendanceInput['settings']>;
 }
 
-export function resetIds(): void {
-  idCounter = 0;
-}
-
-export function makeStudent(overrides: Partial<Student> = {}): Student {
+/** A rule for the test child, all of October, every day unless the scenario says otherwise. */
+function makeRule(rule: Partial<CalendarRule>, index: number): CalendarRule {
   return {
-    id: nextId(),
-    name: 'Test Student',
-    schoolId: 'school-1',
-    dateOfBirth: '2015-06-01',
-    dropOffOnly: false,
-    dismissalTime: null,
-    earlyDismissalTime: null,
-    status: 'active',
-    ...overrides,
-  };
-}
-
-export function makeEnrollment(studentId: string, overrides: Partial<Enrollment> = {}): Enrollment {
-  return {
-    id: nextId(),
-    studentId,
-    startDate: '2026-01-01',
-    endDate: null,
-    contractDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    status: 'active',
-    ...overrides,
-  };
-}
-
-export function makeRule(overrides: Partial<CalendarRule> = {}): CalendarRule {
-  return {
-    id: nextId(),
-    ruleType: 'District-Wide Break',
-    targetType: 'all',
-    targetStudentId: null,
-    targetSchoolId: null,
+    id: `rule-${index + 1}`,
+    ruleType: 'Student Temporary Absence',
+    targetType: 'student',
+    targetStudentId: ids.student,
+    targetSchoolId: ids.school,
     startDate: '2026-10-01',
     endDate: '2026-10-31',
-    daysOfWeek: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+    daysOfWeek: null,
     switchFromTo: null,
     startWeek: null,
     earlyDismissalTime: null,
     isActive: true,
-    ...overrides,
+    ...rule,
   };
 }
 
-export function makeSchool(overrides: Partial<School> = {}): School {
-  return {
-    id: 'school-1',
-    name: 'Test School',
+/** One active child, scheduled Monday to Friday, aged 11. */
+export function makeInput(scenario: Scenario): AttendanceInput {
+  const student: Student = {
+    id: ids.student,
+    name: 'Student Alpha',
+    schoolId: ids.school,
+    dateOfBirth: '2015-06-01',
+    dismissalTime: null,
+    earlyDismissalTime: null,
+    firstPickupDate: null,
+    status: 'active',
+    ...scenario.student,
+  };
+  const enrollment: Enrollment = {
+    id: 'enrollment-1',
+    studentId: ids.student,
+    startDate: '2026-01-01',
+    endDate: null,
+    contractDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+    dropOffDays: [],
+    status: 'active',
+    ...scenario.enrollment,
+  };
+  const school: School = {
+    id: ids.school,
+    name: 'Example School',
     standardDismissalTime: '15:00',
     earlyDismissalTime: '14:00',
-    ...overrides,
+    weekdayDismissalTimes: {},
+    ...scenario.school,
   };
-}
-
-export function makeSettings(overrides: Partial<SystemSettings> = {}): SystemSettings {
   return {
-    defaultDismissalTime: '15:00',
-    defaultEarlyDismissalTime: '14:00',
-    timezone: 'America/Vancouver',
-    ...overrides,
+    date: scenario.date,
+    students: [student],
+    enrollments: scenario.enrollment === null ? [] : [enrollment],
+    rules: (scenario.rules ?? []).map(makeRule),
+    schools: [school],
+    settings: {
+      defaultDismissalTime: '15:00',
+      defaultEarlyDismissalTime: '14:00',
+      boosterAge: 9,
+      specialTimeWins: 'school',
+      ...scenario.settings,
+    },
+    overrides: scenario.override
+      ? [{ studentId: ids.student, status: 'P', dismissalTime: null, ...scenario.override }]
+      : [],
   };
 }
 
-export function makeOverride(
-  studentId: string,
-  status: AttendanceStatus,
-  effectiveDismissalTime: string | null = null
-): ManualOverride {
-  return { studentId, status, effectiveDismissalTime };
+export function attend(scenario: Scenario): AttendanceResult {
+  const [result] = computeAttendance(makeInput(scenario));
+  if (!result) {
+    throw new Error('The child is missing from the results');
+  }
+  return result;
 }
 
-// Monday 2026-10-05
-export const MONDAY = new Date('2026-10-05T00:00:00');
-// Tuesday 2026-10-06
-export const TUESDAY = new Date('2026-10-06T00:00:00');
-// Wednesday 2026-10-07
-export const WEDNESDAY = new Date('2026-10-07T00:00:00');
-// Thursday 2026-10-08
-export const THURSDAY = new Date('2026-10-08T00:00:00');
-// Friday 2026-10-09
-export const FRIDAY = new Date('2026-10-09T00:00:00');
-// Saturday 2026-10-10
-export const SATURDAY = new Date('2026-10-10T00:00:00');
+export function statusOf(scenario: Scenario) {
+  return attend(scenario).status;
+}
