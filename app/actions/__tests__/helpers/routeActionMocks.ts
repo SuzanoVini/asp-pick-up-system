@@ -183,6 +183,7 @@ export const attendanceRows = [
     reason: null,
     warnings: [],
     isManualOverride: false,
+    manualTime: null,
   },
   {
     studentId: '22222222-2222-4222-8222-222222222222',

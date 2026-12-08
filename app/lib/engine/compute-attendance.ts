@@ -94,6 +94,7 @@ function computeStudent(input: AttendanceInput, student: Student): AttendanceRes
     ? undefined
     : input.overrides.find((item) => item.studentId === student.id);
 
+  const manualTime = override?.dismissalTime ?? null;
   const normal = reason ? 'N' : normalStatus(enrollment, date);
   const outcome: Outcome = override
     ? { status: override.status, rules: [] }
@@ -109,7 +110,7 @@ function computeStudent(input: AttendanceInput, student: Student): AttendanceRes
       school: input.schools.find((school) => school.id === student.schoolId),
       settings,
       earlyDismissals: rules.earlyDismissals,
-      manualTime: override?.dismissalTime ?? null,
+      manualTime,
     }),
     needsBooster:
       student.dateOfBirth !== null && ageOn(student.dateOfBirth, date) < settings.boosterAge,
@@ -117,6 +118,7 @@ function computeStudent(input: AttendanceInput, student: Student): AttendanceRes
     reason,
     warnings: manualWarnings(override, rules),
     isManualOverride: override !== undefined,
+    manualTime,
   };
 }
 

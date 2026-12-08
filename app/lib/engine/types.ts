@@ -100,4 +100,6 @@ export interface AttendanceResult {
   reason: string | null;
   warnings: string[];
   isManualOverride: boolean;
+  /** The pickup time set by hand, if any. */
+  manualTime: string | null;
 }

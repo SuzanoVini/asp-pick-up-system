@@ -163,14 +163,15 @@ BEGIN
     row.status, row.dismissal_time, row.needs_booster, auth.uid(), auth.uid()
   FROM jsonb_to_recordset(p_rows) AS row(
     student_id uuid, status text, dismissal_time time, needs_booster boolean, applied_rule_ids uuid[],
-    is_manual boolean, is_outside_program boolean
+    is_manual boolean, manual_time time, is_outside_program boolean
   )
   LEFT JOIN asp_daily_attendance current
     ON current.student_id = row.student_id AND current.date = p_date
   -- Skip a row calculated before someone set or cleared this child's status by hand.
   WHERE current.id IS NULL OR row.is_outside_program OR (
     row.is_manual = current.is_manual_override
-    AND (NOT row.is_manual OR row.status = current.status)
+    AND (NOT row.is_manual OR (row.status = current.status
+      AND row.manual_time IS NOT DISTINCT FROM current.effective_dismissal_time))
   )
   ON CONFLICT (student_id, date) DO UPDATE SET
     status = CASE WHEN saved.is_manual_override THEN saved.status ELSE EXCLUDED.status END,

@@ -100,6 +100,7 @@ describe('saving a calculated day', () => {
               needs_booster: false,
               applied_rule_ids: [],
               is_manual: false,
+              manual_time: null,
               is_outside_program: false,
             },
           ],

@@ -15,6 +15,7 @@ function day(dismissalTime = '15:00'): AttendanceDay {
       reason: null,
       warnings: [],
       isManualOverride: true,
+      manualTime: null,
     })),
     students: statuses.map((id) => ({ id, name: `Student ${id}`, school_id: null })),
     schools: [],

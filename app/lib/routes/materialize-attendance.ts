@@ -11,6 +11,7 @@ function toRows(results: AttendanceResult[]) {
     needs_booster: result.needsBooster,
     applied_rule_ids: result.appliedRules,
     is_manual: result.isManualOverride,
+    manual_time: result.manualTime,
     is_outside_program: result.reason !== null,
   }));
 }

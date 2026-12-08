@@ -22,12 +22,18 @@ function present(studentId: string, time: string, status = 'P') {
 }
 
 /** Sets a status by hand (null for automatic), with the day as the app recalculates it. */
-async function change(db: PGlite, status: string | null, rows: Record<string, unknown>[]) {
-  await db.query('SELECT public.asp_change_attendance($1, $2, $3, NULL, $4)', [
+async function change(
+  db: PGlite,
+  status: string | null,
+  rows: Record<string, unknown>[],
+  time: string | null = null
+) {
+  await db.query('SELECT public.asp_change_attendance($1, $2, $3, $5, $4)', [
     ids.student,
     date,
     status,
-    JSON.stringify(rows.map((row) => ({ ...row, is_manual: status !== null }))),
+    JSON.stringify(rows.map((row) => ({ ...row, is_manual: status !== null, manual_time: time }))),
+    time,
   ]);
 }
 
@@ -144,6 +150,17 @@ describe('attendance and the route plan', () => {
     await change(db, 'A', [absent]);
     await save(db, [present(ids.student, '15:00')]);
     expect(await savedFor(db)).toMatchObject({ manual: true, status: 'A', planned: 'A' });
+  });
+
+  it('ignores a calculation made before the time was changed by hand', async () => {
+    await seat(db, ids.student);
+    await change(db, 'P', [present(ids.student, '16:00')], '16:00');
+    await save(db, [{ ...present(ids.student, '15:30'), is_manual: true, manual_time: '15:30' }]);
+    expect(await savedFor(db)).toMatchObject({ seat_time: '16:00:00' });
+
+    await change(db, 'P', [present(ids.student, '15:00')], null);
+    await save(db, [{ ...present(ids.student, '16:00'), is_manual: true, manual_time: '16:00' }]);
+    expect(await savedFor(db)).toMatchObject({ seat_time: '15:00:00' });
   });
 
   it('ignores a calculation made before a status went back to automatic', async () => {
