@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/supabase/db';
+import { getUserRole } from '@/lib/supabase/profiles';
 
 export type UserRole = 'owner' | 'staff';
 
@@ -16,15 +17,9 @@ export async function getAuthorizedUser(supabase: Db): Promise<AuthorizedUser> {
     throw new Error('Not authenticated');
   }
 
-  const { data: profile } = await supabase
-    .from('user_profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
   return {
     id: user.id,
-    role: (profile?.role as UserRole) ?? 'staff',
+    role: (await getUserRole(supabase, user.id)) ?? 'staff',
   };
 }
 

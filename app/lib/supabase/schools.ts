@@ -59,3 +59,11 @@ export async function getSchoolNames(supabase: Db, status?: 'active') {
   }
   return data;
 }
+
+export async function getSchoolCoordinates(supabase: Db, ids: string[]) {
+  const { data, error } = await supabase.from('asp_schools').select('id, lat, lng').in('id', ids);
+  if (error) {
+    throw error;
+  }
+  return data;
+}

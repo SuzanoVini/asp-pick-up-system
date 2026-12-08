@@ -4,6 +4,7 @@ import { buildCacheKey } from '../services/distance/cache';
 import * as distanceCacheDb from '../supabase/distance-cache';
 import { getStopsForRoute, updateStop } from '../supabase/route-stops';
 import { updateRouteTotalDistance } from '../supabase/routes';
+import { getSchoolCoordinates } from '../supabase/schools';
 
 export interface LatLng {
   lat: number;
@@ -109,16 +110,10 @@ export async function refreshRouteDistances(
   }
 
   const schoolIds = [...new Set(stops.map((s) => s.school_id).filter((id): id is string => !!id))];
-  const { data: schools, error } = await supabase
-    .from('asp_schools')
-    .select('id, lat, lng')
-    .in('id', schoolIds);
-  if (error) {
-    throw error;
-  }
+  const schools = await getSchoolCoordinates(supabase, schoolIds);
 
   const schoolCoords = new Map(
-    (schools ?? []).map((s) => [
+    schools.map((s) => [
       s.id as string,
       s.lat != null && s.lng != null ? { lat: s.lat as number, lng: s.lng as number } : null,
     ])
