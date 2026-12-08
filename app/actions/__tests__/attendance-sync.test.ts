@@ -99,6 +99,8 @@ describe('saving a calculated day', () => {
               dismissal_time: '15:00',
               needs_booster: false,
               applied_rule_ids: [],
+              is_manual: false,
+              is_outside_program: false,
             },
           ],
         },

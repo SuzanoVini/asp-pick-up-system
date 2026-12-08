@@ -10,6 +10,8 @@ function toRows(results: AttendanceResult[]) {
     dismissal_time: result.dismissalTime,
     needs_booster: result.needsBooster,
     applied_rule_ids: result.appliedRules,
+    is_manual: result.isManualOverride,
+    is_outside_program: result.reason !== null,
   }));
 }
 
@@ -41,20 +43,17 @@ export interface AttendanceChange {
   manual: Pick<ManualOverride, 'status' | 'dismissalTime'> | null;
 }
 
-/** Changes one child's status and saves the recalculated day, all or nothing. */
+/** Changes one child's status, time and seat, all or nothing. */
 export async function changeAttendance(supabase: Db, change: AttendanceChange) {
   const { date, studentId, manual } = change;
-  const { results, settings } = await loadAttendanceDay(supabase, date, change);
-  const isPast = date < todayInTimeZone(settings.timezone);
-  // On a past day only this child's record changes.
-  const changed = isPast ? results.filter((result) => result.studentId === studentId) : results;
+  const { results } = await loadAttendanceDay(supabase, date, change);
 
   const { error } = await supabase.rpc('asp_change_attendance', {
     p_student_id: studentId,
     p_date: date,
     p_status: manual?.status ?? null,
     p_dismissal_time: manual?.dismissalTime ?? null,
-    p_rows: toRows(changed),
+    p_rows: toRows(results.filter((result) => result.studentId === studentId)),
   });
   if (error) {
     throw error;

@@ -9,7 +9,7 @@ import {
   TextAreaField,
   TextField,
 } from '@/components/ui/RecordForm/fields';
-import { initialValues, useRecordForm } from '@/hooks/useRecordForm';
+import { type FieldBinding, initialValues, useRecordForm } from '@/hooks/useRecordForm';
 import type { RuleType } from '@/lib/engine/types';
 import { STUDENT_ONLY_TYPES } from '@/lib/schemas/calendar-rule';
 import { WEEKDAYS } from '@/lib/utils/weekdays';
@@ -95,6 +95,48 @@ function SwitchDays({ value, onChange, error }: SwitchDaysProps) {
   );
 }
 
+interface RuleTargetProps {
+  ruleType: string;
+  targetType: string;
+  field: (name: 'target_type' | 'target_school_id' | 'target_student_id') => FieldBinding;
+  schools: NamedRecord[];
+  students: NamedRecord[];
+}
+
+function RuleTarget({ ruleType, targetType, field, schools, students }: RuleTargetProps) {
+  return (
+    <>
+      {!STUDENT_ONLY_TYPES.includes(ruleType) && (
+        <SelectField
+          label="Applies to"
+          options={[
+            { value: 'all', label: 'Everyone' },
+            { value: 'school', label: 'One school' },
+            { value: 'student', label: 'One student' },
+          ]}
+          {...field('target_type')}
+        />
+      )}
+      {targetType === 'school' && (
+        <SelectField
+          label="School"
+          placeholder="Select school..."
+          options={nameOptions(schools)}
+          {...field('target_school_id')}
+        />
+      )}
+      {targetType === 'student' && (
+        <SelectField
+          label="Student"
+          placeholder="Select student..."
+          options={nameOptions(students)}
+          {...field('target_student_id')}
+        />
+      )}
+    </>
+  );
+}
+
 export function RuleForm({
   rule,
   schools,
@@ -135,33 +177,13 @@ export function RuleForm({
         {...form.field('rule_type')}
         onChange={changeRuleType}
       />
-      {!STUDENT_ONLY_TYPES.includes(values.rule_type) && (
-        <SelectField
-          label="Applies to"
-          options={[
-            { value: 'all', label: 'Everyone' },
-            { value: 'school', label: 'One school' },
-            { value: 'student', label: 'One student' },
-          ]}
-          {...form.field('target_type')}
-        />
-      )}
-      {values.target_type === 'school' && (
-        <SelectField
-          label="School"
-          placeholder="Select school..."
-          options={nameOptions(schools)}
-          {...form.field('target_school_id')}
-        />
-      )}
-      {values.target_type === 'student' && (
-        <SelectField
-          label="Student"
-          placeholder="Select student..."
-          options={nameOptions(students)}
-          {...form.field('target_student_id')}
-        />
-      )}
+      <RuleTarget
+        ruleType={values.rule_type}
+        targetType={values.target_type}
+        field={form.field}
+        schools={schools}
+        students={students}
+      />
       <div className="grid grid-cols-2 gap-4">
         <TextField label="Start Date" type="date" {...form.field('start_date')} />
         <TextField label="End Date" type="date" {...form.field('end_date')} />

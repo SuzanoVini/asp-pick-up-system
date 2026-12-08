@@ -16,6 +16,8 @@ function present(studentId: string, time: string, status = 'P') {
     dismissal_time: time,
     needs_booster: false,
     applied_rule_ids: [],
+    is_manual: false,
+    is_outside_program: false,
   };
 }
 
@@ -25,7 +27,7 @@ async function change(db: PGlite, status: string | null, rows: Record<string, un
     ids.student,
     date,
     status,
-    JSON.stringify(rows),
+    JSON.stringify(rows.map((row) => ({ ...row, is_manual: status !== null }))),
   ]);
 }
 
@@ -115,7 +117,7 @@ describe('attendance and the route plan', () => {
   it('keeps a manual absence when the day is recalculated', async () => {
     await seat(db, ids.student);
     await change(db, 'A', [absent]);
-    await save(db, [absent, present(studentTwo, '15:00')]);
+    await save(db, [{ ...absent, is_manual: true }, present(studentTwo, '15:00')]);
     const saved = { manual: true, status: 'A', planned: 'A', seat_time: null };
     expect(await savedFor(db)).toEqual(saved);
   });
@@ -134,13 +136,26 @@ describe('attendance and the route plan', () => {
   it('changes nothing when the recalculated day cannot be saved', async () => {
     await seat(db, ids.student);
     const before = await savedFor(db);
-    await expect(change(db, 'A', [present(ids.student, '15:00', 'X')])).rejects.toThrow('check');
+    await expect(change(db, 'P', [present(ids.student, 'noon')])).rejects.toThrow('time');
     expect(await savedFor(db)).toEqual(before);
+  });
+
+  it('ignores a calculation made before a status was set by hand', async () => {
+    await change(db, 'A', [absent]);
+    await save(db, [present(ids.student, '15:00')]);
+    expect(await savedFor(db)).toMatchObject({ manual: true, status: 'A', planned: 'A' });
+  });
+
+  it('ignores a calculation made before a status went back to automatic', async () => {
+    await change(db, 'A', [absent]);
+    await change(db, null, [present(ids.student, '15:00')]);
+    await save(db, [{ ...absent, is_manual: true }]);
+    expect(await savedFor(db)).toMatchObject({ manual: false, status: 'P', planned: 'P' });
   });
 
   // Before the first pickup day the calculation says N, whatever was set by hand.
   it('does not let a manual status seat a child outside the program', async () => {
-    await change(db, 'P', [{ ...absent, status: 'N' }]);
+    await change(db, 'P', [{ ...absent, status: 'N', is_outside_program: true }]);
     expect(await savedFor(db)).toMatchObject({ manual: true, status: 'N', planned: 'N' });
     await expect(seat(db, ids.student)).rejects.toThrow('not routable');
   });

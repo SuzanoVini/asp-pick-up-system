@@ -22,6 +22,15 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION public.asp_today() FROM PUBLIC, anon, authenticated;
 
+-- One change to a day at a time, until the transaction ends.
+CREATE FUNCTION public.asp_lock_day(p_date date)
+RETURNS void
+LANGUAGE sql
+AS $$
+  SELECT pg_advisory_xact_lock(hashtext('asp_day'), p_date - '2000-01-01'::date);
+$$;
+REVOKE ALL ON FUNCTION public.asp_lock_day(date) FROM PUBLIC, anon, authenticated;
+
 -- Brings a draft plan in line with that day's attendance. Past days never change.
 CREATE OR REPLACE FUNCTION public.sync_draft_route_plan_from_attendance(p_date date)
 RETURNS void
@@ -145,6 +154,7 @@ SET search_path = public
 AS $$
 BEGIN
   PERFORM public.require_rpc_role();
+  PERFORM public.asp_lock_day(p_date);
   INSERT INTO asp_daily_attendance AS saved (
     student_id, date, status, original_status, effective_dismissal_time, applied_rule_ids,
     resolved_status, resolved_dismissal_time, needs_booster, created_by, updated_by
@@ -152,7 +162,15 @@ BEGIN
   SELECT row.student_id, p_date, row.status, row.status, row.dismissal_time, row.applied_rule_ids,
     row.status, row.dismissal_time, row.needs_booster, auth.uid(), auth.uid()
   FROM jsonb_to_recordset(p_rows) AS row(
-    student_id uuid, status text, dismissal_time time, needs_booster boolean, applied_rule_ids uuid[]
+    student_id uuid, status text, dismissal_time time, needs_booster boolean, applied_rule_ids uuid[],
+    is_manual boolean, is_outside_program boolean
+  )
+  LEFT JOIN asp_daily_attendance current
+    ON current.student_id = row.student_id AND current.date = p_date
+  -- Skip a row calculated before someone set or cleared this child's status by hand.
+  WHERE current.id IS NULL OR row.is_outside_program OR (
+    row.is_manual = current.is_manual_override
+    AND (NOT row.is_manual OR row.status = current.status)
   )
   ON CONFLICT (student_id, date) DO UPDATE SET
     status = CASE WHEN saved.is_manual_override THEN saved.status ELSE EXCLUDED.status END,
@@ -220,7 +238,7 @@ END;
 $$;
 
 -- Sets a child's status by hand, or returns it to automatic when p_status is null.
--- p_rows is the day recalculated with that change, saved in the same transaction so
+-- p_rows is the child's status recalculated with that change, saved in the same transaction so
 -- attendance and seats never disagree.
 CREATE FUNCTION public.asp_change_attendance(
   p_student_id uuid,
@@ -238,6 +256,7 @@ DECLARE
   v_id uuid;
 BEGIN
   PERFORM public.require_rpc_role();
+  PERFORM public.asp_lock_day(p_date);
   IF p_status IS NULL THEN
     UPDATE asp_daily_attendance SET
       is_manual_override = false, effective_dismissal_time = NULL, modified_by = 'system',
@@ -250,16 +269,17 @@ BEGIN
     END IF;
     INSERT INTO asp_daily_attendance(
       student_id, date, status, original_status, effective_dismissal_time, is_manual_override,
-      applied_rule_ids, modified_by, created_by, updated_by
+      applied_rule_ids, modified_by, resolved_status, created_by, updated_by
     ) VALUES (
       p_student_id, p_date, p_status, p_status, p_dismissal_time, true,
-      ARRAY[]::uuid[], 'manual', auth.uid(), auth.uid()
+      ARRAY[]::uuid[], 'manual', p_status, auth.uid(), auth.uid()
     )
     ON CONFLICT (student_id, date) DO UPDATE SET
       status = EXCLUDED.status,
       effective_dismissal_time = EXCLUDED.effective_dismissal_time,
       is_manual_override = true,
       modified_by = 'manual',
+      resolved_status = EXCLUDED.resolved_status,
       updated_by = auth.uid()
     RETURNING id INTO v_id;
   END IF;
