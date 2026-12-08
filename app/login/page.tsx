@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Logo } from '@/components/layout/Logo';
-import { createClient } from '@/lib/supabase/client';
+import { signIn } from '@/lib/supabase/auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -17,14 +17,10 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
 
-    const supabase = createClient();
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const signInError = await signIn(email, password);
 
-    if (authError) {
-      setError(authError.message);
+    if (signInError) {
+      setError(signInError);
       setLoading(false);
       return;
     }

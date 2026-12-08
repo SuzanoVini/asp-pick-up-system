@@ -33,7 +33,9 @@ export function OverrideDialog({
   const [dismissalTime, setDismissalTime] = useState('');
   const [saving, setSaving] = useState(false);
 
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   const handleSave = async () => {
     setSaving(true);
@@ -54,7 +56,9 @@ export function OverrideDialog({
         className="fixed inset-0 bg-black/50"
         onClick={onClose}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') onClose();
+          if (e.key === 'Escape') {
+            onClose();
+          }
         }}
         aria-label="Close"
       />

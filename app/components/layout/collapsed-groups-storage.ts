@@ -3,7 +3,9 @@ const STORAGE_KEY = 'asp-sidebar-collapsed-groups';
 export function loadCollapsedGroups(storage: Pick<Storage, 'getItem'>): string[] {
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) {
+      return [];
+    }
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
       ? parsed.filter((value): value is string => typeof value === 'string')

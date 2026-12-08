@@ -7,7 +7,9 @@ export async function getPlanStudents(supabase: SupabaseClient, planId: string) 
     .select('*')
     .eq('plan_id', planId)
     .order('student_name_snapshot');
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -18,7 +20,9 @@ export async function insertPlanStudentsBatch(
 ) {
   const rows = students.map((student) => ({ plan_id: planId, ...student }));
   const { data, error } = await supabase.from('asp_route_plan_students').insert(rows).select();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -27,7 +31,9 @@ export async function getRoutableUnassignedStudents(supabase: SupabaseClient, pl
     .from('asp_route_stops')
     .select('student_id, asp_routes!inner(plan_id)')
     .eq('asp_routes.plan_id', planId);
-  if (stopsError) throw stopsError;
+  if (stopsError) {
+    throw stopsError;
+  }
 
   const { data: students, error: studentsError } = await supabase
     .from('asp_route_plan_students')
@@ -37,7 +43,9 @@ export async function getRoutableUnassignedStudents(supabase: SupabaseClient, pl
     .eq('drop_off_only', false)
     .not('school_id', 'is', null)
     .order('student_name_snapshot');
-  if (studentsError) throw studentsError;
+  if (studentsError) {
+    throw studentsError;
+  }
 
   const assignedIds = new Set(
     (assignedStops ?? []).map((stop: { student_id: string }) => stop.student_id)

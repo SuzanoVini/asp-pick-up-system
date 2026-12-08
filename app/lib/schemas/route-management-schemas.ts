@@ -5,9 +5,13 @@ const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 function isCalendarDate(value: string): boolean {
   const match = isoDateRegex.exec(value);
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   const year = Number(value.slice(0, 4));
-  if (year === 0) return false;
+  if (year === 0) {
+    return false;
+  }
   const month = Number(value.slice(5, 7));
   const day = Number(value.slice(8, 10));
   const parsed = new Date(0);

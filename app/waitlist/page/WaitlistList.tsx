@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { deleteWaitlistAction, updateWaitlistAction } from '@/actions/waitlist';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/components/ui/DataTable';
+import { FilterTabs } from '@/components/ui/FilterTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { WaitlistForm } from './WaitlistForm';
 
@@ -21,6 +22,48 @@ interface WaitlistEntry {
   status: string;
 }
 
+const STATUS_ACTIONS = [
+  {
+    from: 'waiting',
+    to: 'offered',
+    label: 'Offer',
+    color: 'bg-[#f3ece0] text-[#7a2e0e] hover:bg-[#e6d9c7]',
+  },
+  {
+    from: 'offered',
+    to: 'enrolled',
+    label: 'Enroll',
+    color: 'bg-green-50 text-green-700 hover:bg-green-100',
+  },
+  {
+    from: 'offered',
+    to: 'declined',
+    label: 'Decline',
+    color: 'bg-gray-50 text-gray-700 hover:bg-gray-100',
+  },
+];
+
+interface StatusButtonsProps {
+  status: string;
+  onChange: (status: string) => void;
+}
+
+function StatusButtons({ status, onChange }: StatusButtonsProps) {
+  return STATUS_ACTIONS.filter((action) => action.from === status).map((action) => (
+    <button
+      key={action.to}
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onChange(action.to);
+      }}
+      className={`rounded px-2 py-1 text-xs ${action.color}`}
+    >
+      {action.label}
+    </button>
+  ));
+}
+
 export function WaitlistList({ entries }: { entries: WaitlistEntry[] }) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<WaitlistEntry | null>(null);
@@ -31,7 +74,9 @@ export function WaitlistList({ entries }: { entries: WaitlistEntry[] }) {
     statusFilter === 'all' ? entries : entries.filter((e) => e.status === statusFilter);
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (!deleting) {
+      return;
+    }
     await deleteWaitlistAction(deleting.id);
     setDeleting(null);
   };
@@ -61,42 +106,10 @@ export function WaitlistList({ entries }: { entries: WaitlistEntry[] }) {
       label: '',
       render: (r) => (
         <div className="flex gap-1">
-          {r.status === 'waiting' && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleStatusChange(r.id, 'offered');
-              }}
-              className="rounded px-2 py-1 text-xs bg-[#f3ece0] text-[#7a2e0e] hover:bg-[#e6d9c7]"
-            >
-              Offer
-            </button>
-          )}
-          {r.status === 'offered' && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleStatusChange(r.id, 'enrolled');
-                }}
-                className="rounded px-2 py-1 text-xs bg-green-50 text-green-700 hover:bg-green-100"
-              >
-                Enroll
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleStatusChange(r.id, 'declined');
-                }}
-                className="rounded px-2 py-1 text-xs bg-gray-50 text-gray-700 hover:bg-gray-100"
-              >
-                Decline
-              </button>
-            </>
-          )}
+          <StatusButtons
+            status={r.status}
+            onChange={(status) => handleStatusChange(r.id, status)}
+          />
           <button
             type="button"
             onClick={(e) => {
@@ -141,16 +154,11 @@ export function WaitlistList({ entries }: { entries: WaitlistEntry[] }) {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
-          {['all', 'waiting', 'offered', 'enrolled', 'declined'].map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setStatusFilter(f)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${statusFilter === f ? 'bg-[var(--color-primary)] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-            >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
+          <FilterTabs
+            options={['all', 'waiting', 'offered', 'enrolled', 'declined']}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
         </div>
         <button
           type="button"

@@ -1,81 +1,59 @@
-import { getDayOfWeek } from './base-schedule';
+import { getDayOfWeek, toIsoDate } from './base-schedule';
 import { isRuleActiveForDate } from './rule-utils';
 import type { CalendarRule, ConflictInfo, IntermediateStatus } from './types';
 
-interface RuleEffect {
-  ruleId: string;
-  targetStatus: 'A' | 'ED' | 'E';
-  ruleType: string;
+type Effect = 'A' | 'ED' | 'E';
+
+const ABSENCE_TYPES = new Set([
+  'District-Wide Break',
+  'District Pro-D Day',
+  'School-Specific Holiday',
+  'School Pro-D Day',
+  'Student Temporary Absence',
+  'Attends Every Other Week',
+]);
+
+function targets(rule: CalendarRule, studentId: string, schoolId: string): boolean {
+  if (rule.targetType === 'school') {
+    return rule.targetSchoolId === schoolId;
+  }
+  return rule.targetType === 'all' || rule.targetStudentId === studentId;
 }
 
-function collectRuleEffects(
-  date: Date,
-  studentId: string,
-  schoolId: string,
-  baseStatus: 'P' | 'N',
-  rules: CalendarRule[]
-): RuleEffect[] {
-  const effects: RuleEffect[] = [];
-  const currentDay = getDayOfWeek(date);
-  const dateStr = date.toISOString().split('T')[0];
-
-  for (const rule of rules) {
-    if (!rule.isActive) continue;
-
-    const matchesTarget =
-      rule.targetType === 'all' ||
-      (rule.targetType === 'school' && rule.targetSchoolId === schoolId) ||
-      (rule.targetType === 'student' && rule.targetStudentId === studentId);
-
-    if (!matchesTarget) continue;
-
-    if (rule.ruleType === 'Temporary Day Switch') {
-      if (!rule.switchFromTo || dateStr < rule.startDate || dateStr > rule.endDate) continue;
-      const parts = rule.switchFromTo.split('>');
-      if (parts.length !== 2) continue;
-      const from = parts[0].trim();
-      const to = parts[1].trim();
-
-      if (currentDay === from && baseStatus === 'P') {
-        effects.push({ ruleId: rule.id, targetStatus: 'A', ruleType: rule.ruleType });
-      }
-      if (currentDay === to && baseStatus === 'N') {
-        effects.push({ ruleId: rule.id, targetStatus: 'E', ruleType: rule.ruleType });
-      }
-      continue;
-    }
-
-    if (rule.ruleType === 'Extra Pickup Day') {
-      if (!isRuleActiveForDate(date, rule)) continue;
-      if (baseStatus === 'N') {
-        effects.push({ ruleId: rule.id, targetStatus: 'E', ruleType: rule.ruleType });
-      }
-      continue;
-    }
-
-    if (!isRuleActiveForDate(date, rule)) continue;
-
-    if (
-      rule.ruleType === 'District-Wide Break' ||
-      rule.ruleType === 'District Pro-D Day' ||
-      rule.ruleType === 'School-Specific Holiday' ||
-      rule.ruleType === 'School Pro-D Day' ||
-      rule.ruleType === 'Student Temporary Absence' ||
-      rule.ruleType === 'Attends Every Other Week'
-    ) {
-      if (baseStatus === 'P') {
-        effects.push({ ruleId: rule.id, targetStatus: 'A', ruleType: rule.ruleType });
-      }
-    }
-
-    if (rule.ruleType === 'Early Dismissal') {
-      if (baseStatus === 'P') {
-        effects.push({ ruleId: rule.id, targetStatus: 'ED', ruleType: rule.ruleType });
-      }
-    }
+function switchEffect(date: Date, rule: CalendarRule): Effect[] {
+  const dateStr = toIsoDate(date);
+  if (!rule.switchFromTo || dateStr < rule.startDate || dateStr > rule.endDate) {
+    return [];
   }
-
+  const [from, to, ...extra] = rule.switchFromTo.split('>').map((day) => day.trim());
+  if (extra.length > 0) {
+    return [];
+  }
+  const day = getDayOfWeek(date);
+  const effects: Effect[] = [];
+  if (day === from) {
+    effects.push('A');
+  }
+  if (day === to) {
+    effects.push('E');
+  }
   return effects;
+}
+
+function ruleEffects(date: Date, rule: CalendarRule): Effect[] {
+  if (rule.ruleType === 'Temporary Day Switch') {
+    return switchEffect(date, rule);
+  }
+  if (!isRuleActiveForDate(date, rule)) {
+    return [];
+  }
+  if (rule.ruleType === 'Extra Pickup Day') {
+    return ['E'];
+  }
+  if (rule.ruleType === 'Early Dismissal') {
+    return ['ED'];
+  }
+  return ABSENCE_TYPES.has(rule.ruleType) ? ['A'] : [];
 }
 
 export function detectConflicts(
@@ -88,31 +66,28 @@ export function detectConflicts(
   const studentSchoolMap = new Map(students.map((s) => [s.id, s.schoolId]));
 
   const resolved = statuses.map((s) => {
-    if (s.appliedRuleIds.length <= 1) return s;
+    if (s.appliedRuleIds.length <= 1) {
+      return s;
+    }
 
     const schoolId = studentSchoolMap.get(s.studentId) ?? '';
 
-    const effects = collectRuleEffects(
-      date,
-      s.studentId,
-      schoolId,
-      'P',
-      rules.filter((r) => s.appliedRuleIds.includes(r.id))
-    );
-
-    const nEffects = collectRuleEffects(
-      date,
-      s.studentId,
-      schoolId,
-      'N',
-      rules.filter((r) => s.appliedRuleIds.includes(r.id))
-    );
-
-    const allEffects = [...effects, ...nEffects];
+    const allEffects = rules
+      .filter(
+        (rule) =>
+          rule.isActive &&
+          s.appliedRuleIds.includes(rule.id) &&
+          targets(rule, s.studentId, schoolId)
+      )
+      .flatMap((rule) =>
+        ruleEffects(date, rule).map((targetStatus) => ({ ruleId: rule.id, targetStatus }))
+      );
 
     const uniqueTargets = [...new Set(allEffects.map((e) => e.targetStatus))];
 
-    if (uniqueTargets.length <= 1) return s;
+    if (uniqueTargets.length <= 1) {
+      return s;
+    }
 
     if (uniqueTargets.length === 2 && uniqueTargets.includes('A') && uniqueTargets.includes('ED')) {
       return {

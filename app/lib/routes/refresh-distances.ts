@@ -27,19 +27,15 @@ export async function getDistanceWithCache(
   to: LatLng
 ): Promise<{ km: number; minutes: number } | null> {
   const key = buildCacheKey('google_maps', from, to, 'driving');
-  const cached = await distanceCacheDb.getCachedDistance(
-    supabase,
-    key.provider,
-    key.originLatLng,
-    key.destinationLatLng,
-    key.travelMode
-  );
+  const cached = await distanceCacheDb.getCachedDistance(supabase, key);
   if (cached) {
     return { km: Number(cached.distance_km), minutes: Number(cached.duration_min) };
   }
 
   const result = await createDistanceService().distance(from, to);
-  if (!result) return null;
+  if (!result) {
+    return null;
+  }
 
   try {
     await distanceCacheDb.setCachedDistance(supabase, {
@@ -57,57 +53,48 @@ export async function getDistanceWithCache(
   return result;
 }
 
+type DistanceLookup = (from: LatLng, to: LatLng) => Promise<{ km: number; minutes: number } | null>;
+
+/** Best-effort: a failed lookup leaves the leg empty. */
+async function measureLeg(from: LatLng | null, to: LatLng, getDistanceFn: DistanceLookup) {
+  const unknown = { km: null, minutes: null };
+  if (!from) {
+    return unknown;
+  }
+  try {
+    const result = await getDistanceFn(from, to);
+    return result ? { km: result.km, minutes: result.minutes } : unknown;
+  } catch {
+    return unknown;
+  }
+}
+
 export async function computeRouteLegDistances(
   stops: readonly LegStop[],
   schoolCoords: Map<string, LatLng | null>,
   origin: LatLng | null,
-  getDistanceFn: (from: LatLng, to: LatLng) => Promise<{ km: number; minutes: number } | null>
+  getDistanceFn: DistanceLookup
 ): Promise<{ legs: LegResult[]; totalKm: number | null }> {
   let prev = origin;
   const seenSchools = new Set<string>();
-  let total = 0;
   const legs: LegResult[] = [];
 
-  for (const stop of stops) {
-    const { id, schoolId } = stop;
-
-    if (!schoolId || seenSchools.has(schoolId)) {
-      legs.push({ id, km: null, minutes: null });
-      continue;
+  for (const { id, schoolId } of stops) {
+    const firstVisit = schoolId !== null && !seenSchools.has(schoolId);
+    const curr = (firstVisit && schoolCoords.get(schoolId)) || null;
+    if (firstVisit) {
+      seenSchools.add(schoolId);
     }
-
-    seenSchools.add(schoolId);
-    const curr = schoolCoords.get(schoolId) ?? null;
-
     if (!curr) {
       legs.push({ id, km: null, minutes: null });
       continue;
     }
-
-    let km: number | null = null;
-    let minutes: number | null = null;
-
-    if (prev) {
-      try {
-        const result = await getDistanceFn(prev, curr);
-        if (result) {
-          km = result.km;
-          minutes = result.minutes;
-          total += result.km;
-        }
-      } catch {
-        // Best-effort: distance failure leaves leg as null
-      }
-    }
-
-    legs.push({ id, km, minutes });
+    legs.push({ id, ...(await measureLeg(prev, curr, getDistanceFn)) });
     prev = curr;
   }
 
-  return {
-    legs,
-    totalKm: total > 0 ? Math.round(total * 100) / 100 : null,
-  };
+  const total = legs.reduce((sum, leg) => sum + (leg.km ?? 0), 0);
+  return { legs, totalKm: total > 0 ? Math.round(total * 100) / 100 : null };
 }
 
 export async function refreshRouteDistances(
@@ -126,7 +113,9 @@ export async function refreshRouteDistances(
     .from('asp_schools')
     .select('id, lat, lng')
     .in('id', schoolIds);
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
 
   const schoolCoords = new Map(
     (schools ?? []).map((s) => [

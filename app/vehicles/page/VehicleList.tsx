@@ -24,7 +24,9 @@ export function VehicleList({ vehicles }: { vehicles: Vehicle[] }) {
   const [deleting, setDeleting] = useState<Vehicle | null>(null);
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (!deleting) {
+      return;
+    }
     await deleteVehicleAction(deleting.id);
     setDeleting(null);
   };

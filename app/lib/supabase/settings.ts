@@ -7,13 +7,17 @@ export async function getSetting(supabase: SupabaseClient, key: string) {
     .eq('key', key)
     .single();
 
-  if (error && error.code !== 'PGRST116') throw error;
+  if (error && error.code !== 'PGRST116') {
+    throw error;
+  }
   return data?.value ?? null;
 }
 
 export async function getSystemSettings(supabase: SupabaseClient) {
   const { data, error } = await supabase.from('asp_settings').select('key, value');
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
 
   const settings: Record<string, unknown> = {};
   for (const row of data ?? []) {
@@ -36,5 +40,7 @@ export async function updateSetting(supabase: SupabaseClient, key: string, value
     .from('asp_settings')
     .upsert({ key, value: JSON.stringify(value) }, { onConflict: 'key' });
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
 }

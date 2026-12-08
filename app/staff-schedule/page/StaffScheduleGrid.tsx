@@ -85,7 +85,7 @@ export function StaffScheduleGrid({
     setWeekStart(next);
   }
 
-  const weekLabel = `${format(parseISO(weekDates[0]), 'MMM d')} - ${format(parseISO(weekDates[4]), 'MMM d, yyyy')}`;
+  const weekLabel = `${format(parseISO(weekStart), 'MMM d')} - ${format(addDays(parseISO(weekStart), 4), 'MMM d, yyyy')}`;
 
   return (
     <div>

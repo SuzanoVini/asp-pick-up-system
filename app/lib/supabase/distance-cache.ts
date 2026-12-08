@@ -2,21 +2,20 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export async function getCachedDistance(
   supabase: SupabaseClient,
-  provider: string,
-  originLatLng: string,
-  destinationLatLng: string,
-  travelMode: string
+  key: { provider: string; originLatLng: string; destinationLatLng: string; travelMode: string }
 ) {
   const { data, error } = await supabase
     .from('asp_distance_cache')
     .select('*')
-    .eq('provider', provider)
-    .eq('origin_lat_lng', originLatLng)
-    .eq('destination_lat_lng', destinationLatLng)
-    .eq('travel_mode', travelMode)
+    .eq('provider', key.provider)
+    .eq('origin_lat_lng', key.originLatLng)
+    .eq('destination_lat_lng', key.destinationLatLng)
+    .eq('travel_mode', key.travelMode)
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -39,6 +38,8 @@ export async function setCachedDistance(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }

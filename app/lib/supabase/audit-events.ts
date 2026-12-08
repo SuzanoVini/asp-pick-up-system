@@ -19,48 +19,43 @@ export async function insertAuditEvent(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
-export async function getAuditEvents(
-  supabase: SupabaseClient,
-  filters?: {
-    entityType?: string;
-    entityId?: string;
-    action?: string;
-    dateFrom?: string;
-    dateTo?: string;
-    limit?: number;
-    offset?: number;
-  }
-) {
+export interface AuditFilters {
+  entityType?: string;
+  action?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+/** The latest 100 audit events that match the filters, and how many match in total. */
+export async function getAuditEvents(supabase: SupabaseClient, filters: AuditFilters) {
   let query = supabase
     .from('asp_audit_events')
     .select('*', { count: 'exact' })
-    .order('performed_at', { ascending: false });
+    .order('performed_at', { ascending: false })
+    .limit(100);
 
-  if (filters?.entityType) {
+  if (filters.entityType) {
     query = query.eq('entity_type', filters.entityType);
   }
-  if (filters?.entityId) {
-    query = query.eq('entity_id', filters.entityId);
-  }
-  if (filters?.action) {
+  if (filters.action) {
     query = query.eq('action', filters.action);
   }
-  if (filters?.dateFrom) {
+  if (filters.dateFrom) {
     query = query.gte('performed_at', filters.dateFrom);
   }
-  if (filters?.dateTo) {
-    query = query.lte('performed_at', filters.dateTo);
+  if (filters.dateTo) {
+    query = query.lte('performed_at', `${filters.dateTo}T23:59:59`);
   }
 
-  const limit = filters?.limit ?? 50;
-  const offset = filters?.offset ?? 0;
-  query = query.range(offset, offset + limit - 1);
-
   const { data, error, count } = await query;
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return { data, count };
 }

@@ -28,7 +28,9 @@ export function GuardianList({ guardians, students, studentNames }: Props) {
   const [deleting, setDeleting] = useState<Guardian | null>(null);
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (!deleting) {
+      return;
+    }
     await deleteGuardianAction(deleting.id);
     setDeleting(null);
   };

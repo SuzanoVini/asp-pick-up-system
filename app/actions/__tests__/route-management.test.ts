@@ -689,7 +689,12 @@ describe('guarded manual route editing', () => {
   it('assigns a routable student without applying capacity rejection', async () => {
     await assignStudent({ routeId, studentId, responsibleStaffId: staffId });
 
-    expect(assignRouteStudent).toHaveBeenCalledWith(client, routeId, studentId, staffId, undefined);
+    expect(assignRouteStudent).toHaveBeenCalledWith(client, {
+      routeId,
+      studentId,
+      responsibleStaffId: staffId,
+      seatNumber: undefined,
+    });
     expect(refreshRouteDistances).toHaveBeenCalledWith(client, routeId, {
       lat: 49.1,
       lng: -123.1,
@@ -699,7 +704,12 @@ describe('guarded manual route editing', () => {
   it('passes an explicit seat number through to assign_route_student', async () => {
     await assignStudent({ routeId, studentId, responsibleStaffId: staffId, seatNumber: 3 });
 
-    expect(assignRouteStudent).toHaveBeenCalledWith(client, routeId, studentId, staffId, 3);
+    expect(assignRouteStudent).toHaveBeenCalledWith(client, {
+      routeId,
+      studentId,
+      responsibleStaffId: staffId,
+      seatNumber: 3,
+    });
   });
 
   it('assigns an available school group with one RPC', async () => {

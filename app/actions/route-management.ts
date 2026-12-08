@@ -75,8 +75,12 @@ async function getEditableRoute(
   const plan = Array.isArray(route.asp_route_plans)
     ? route.asp_route_plans[0]
     : route.asp_route_plans;
-  if (!route.plan_id || plan?.status !== 'draft') throw new Error('Route plan is not editable');
-  if (route.status === 'completed') throw new Error('Completed routes are not editable');
+  if (!route.plan_id || plan?.status !== 'draft') {
+    throw new Error('Route plan is not editable');
+  }
+  if (route.status === 'completed') {
+    throw new Error('Completed routes are not editable');
+  }
   return route as EditableRoute;
 }
 
@@ -120,7 +124,9 @@ async function validateAvailableStaff(
     getStaffById(supabase, staffId),
     getAvailabilityForDate(supabase, date),
   ]);
-  if (!staff.is_active) throw new Error('Staff member must be active');
+  if (!staff.is_active) {
+    throw new Error('Staff member must be active');
+  }
   if (role && !staff.capabilities?.includes(role)) {
     throw new Error(`Staff member is not capable of the ${role} role`);
   }
@@ -162,14 +168,20 @@ export async function createOrRefreshRoutePlan(input: CreateOrRefreshRoutePlanIn
         .eq('status', 'active'),
       supabase.from('asp_schools').select('id, name'),
     ]);
-    if (studentsResult.error) throw studentsResult.error;
-    if (schoolsResult.error) throw schoolsResult.error;
+    if (studentsResult.error) {
+      throw studentsResult.error;
+    }
+    if (schoolsResult.error) {
+      throw schoolsResult.error;
+    }
 
     const students = new Map((studentsResult.data ?? []).map((student) => [student.id, student]));
     const schools = new Map((schoolsResult.data ?? []).map((school) => [school.id, school]));
     const snapshots = attendance.map((result) => {
       const student = students.get(result.studentId);
-      if (!student) throw new Error(`Missing student metadata for ${result.studentId}`);
+      if (!student) {
+        throw new Error(`Missing student metadata for ${result.studentId}`);
+      }
       const school = student.school_id ? schools.get(student.school_id) : null;
       if (student.school_id && !school) {
         throw new Error(`Missing school metadata for ${student.school_id}`);
@@ -205,7 +217,9 @@ export async function addRouteTable(input: AddRouteTableInput) {
   const supabase = await createClient();
   await authorizeOwner(supabase);
   const plan = await getPlanById(supabase, planId);
-  if (plan.status !== 'draft') throw new Error('Route plan is not editable');
+  if (plan.status !== 'draft') {
+    throw new Error('Route plan is not editable');
+  }
   const route = await createRouteLane(supabase, planId);
   revalidateRouteManagement(plan.plan_date);
   return route;
@@ -216,7 +230,9 @@ export async function removeRouteTable(input: RemoveRouteTableInput) {
   const supabase = await createClient();
   const route = await getEditableRoute(supabase, routeId);
   const stops = await getStopsForRoute(supabase, routeId);
-  if (stops?.length && !confirmNonEmpty) throw new Error('Route deletion requires confirmation');
+  if (stops?.length && !confirmNonEmpty) {
+    throw new Error('Route deletion requires confirmation');
+  }
   const result = await deleteRouteLane(supabase, routeId, confirmNonEmpty);
   revalidateRouteManagement(route.date);
   return result;
@@ -228,7 +244,9 @@ export async function setRouteVehicle(input: SetRouteVehicleInput) {
   const route = await getEditableRoute(supabase, routeId);
   if (vehicleId) {
     const vehicle = await getVehicleById(supabase, vehicleId);
-    if (!vehicle.is_active) throw new Error('Vehicle must be active');
+    if (!vehicle.is_active) {
+      throw new Error('Vehicle must be active');
+    }
   }
   const result = await setRouteVehicleRpc(supabase, routeId, vehicleId);
   revalidateRouteManagement(route.date);
@@ -239,10 +257,19 @@ export async function setRouteStaff(input: SetRouteStaffInput) {
   const { routeId, role, staffId } = setRouteStaffSchema.parse(input);
   const supabase = await createClient();
   const route = await getEditableRoute(supabase, routeId);
-  if (!route.vehicle_id) throw new Error('Select a vehicle before assigning staff');
-  if (staffId) await validateAvailableStaff(supabase, staffId, route.date, role);
+  if (!route.vehicle_id) {
+    throw new Error('Select a vehicle before assigning staff');
+  }
+  if (staffId) {
+    await validateAvailableStaff(supabase, staffId, route.date, role);
+  }
   const result = staffId
-    ? await upsertAssignmentForVehicleDate(supabase, staffId, route.date, route.vehicle_id, role)
+    ? await upsertAssignmentForVehicleDate(supabase, {
+        staffId,
+        date: route.date,
+        vehicleId: route.vehicle_id,
+        role,
+      })
     : await removeAssignmentForVehicleDateRole(supabase, route.date, route.vehicle_id, role);
   revalidateRouteManagement(route.date);
   return result;
@@ -254,22 +281,27 @@ export async function assignStudent(input: AssignStudentInput) {
   const route = await getEditableRoute(supabase, routeId);
   const { students, assignedStudentIds } = await getPlanAssignmentState(supabase, route.plan_id);
   const student = students.find((row) => row.student_id === studentId);
-  if (!student) throw new Error('Student is not in the same plan');
+  if (!student) {
+    throw new Error('Student is not in the same plan');
+  }
   if (!['P', 'E', 'ED'].includes(student.attendance_status) || student.drop_off_only) {
     throw new Error('Student is not routable');
   }
-  if (!student.school_id) throw new Error('Student requires a school');
-  if (assignedStudentIds.has(studentId)) throw new Error('Student is already assigned');
+  if (!student.school_id) {
+    throw new Error('Student requires a school');
+  }
+  if (assignedStudentIds.has(studentId)) {
+    throw new Error('Student is already assigned');
+  }
   if (responsibleStaffId) {
     await validateAvailableStaff(supabase, responsibleStaffId, route.date);
   }
-  const result = await assignRouteStudent(
-    supabase,
+  const result = await assignRouteStudent(supabase, {
     routeId,
     studentId,
     responsibleStaffId,
-    seatNumber
-  );
+    seatNumber,
+  });
   await refreshAffectedRoutes(supabase, [routeId]);
   revalidateRouteManagement(route.date);
   return result;
@@ -287,7 +319,9 @@ export async function assignSchoolGroup(input: AssignSchoolGroupInput) {
       !student.drop_off_only &&
       !assignedStudentIds.has(student.student_id)
   );
-  if (!hasStudents) throw new Error('School has no unassigned routable students');
+  if (!hasStudents) {
+    throw new Error('School has no unassigned routable students');
+  }
   const result = await assignRouteSchoolGroup(supabase, routeId, schoolId);
   await refreshAffectedRoutes(supabase, [routeId]);
   revalidateRouteManagement(route.date);
@@ -313,7 +347,9 @@ export async function moveStudentStop(input: MoveStudentStopInput) {
   const stop = await getStopById(supabase, stopId);
   const source = await getEditableRoute(supabase, stop.route_id, ownerContext);
   const target = await getEditableRoute(supabase, targetRouteId, ownerContext);
-  if (source.plan_id !== target.plan_id) throw new Error('Routes must belong to the same plan');
+  if (source.plan_id !== target.plan_id) {
+    throw new Error('Routes must belong to the same plan');
+  }
   const result = await moveRouteStop(supabase, stopId, targetRouteId, seatNumber);
   await refreshAffectedRoutes(supabase, [source.id, target.id]);
   revalidateRouteManagement(source.date);
@@ -344,7 +380,9 @@ export async function updateStopResponsibleStaff(input: UpdateStopResponsibleSta
   const ownerContext = await authorizeOwner(supabase);
   const stop = await getStopById(supabase, stopId);
   const route = await getEditableRoute(supabase, stop.route_id, ownerContext);
-  if (staffId) await validateAvailableStaff(supabase, staffId, route.date);
+  if (staffId) {
+    await validateAvailableStaff(supabase, staffId, route.date);
+  }
   const result = await setRouteStopResponsibleStaff(supabase, stopId, staffId);
   revalidateRouteManagement(route.date);
   return result;

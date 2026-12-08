@@ -7,7 +7,9 @@ export async function getAttendanceForDate(supabase: SupabaseClient, date: strin
     .eq('date', date)
     .order('student_id');
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -23,7 +25,9 @@ export async function getAttendanceByStudentAndDate(
     .eq('date', date)
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -45,37 +49,9 @@ export async function materializeAttendance(
     .upsert(rows, { onConflict: 'student_id,date', ignoreDuplicates: false })
     .select();
 
-  if (error) throw error;
-  return data;
-}
-
-export async function saveManualOverride(
-  supabase: SupabaseClient,
-  studentId: string,
-  date: string,
-  status: string,
-  effectiveDismissalTime?: string | null
-) {
-  const { data, error } = await supabase
-    .from('asp_daily_attendance')
-    .upsert(
-      {
-        student_id: studentId,
-        date,
-        status,
-        original_status: status,
-        effective_dismissal_time: effectiveDismissalTime ?? null,
-        is_manual_override: true,
-        applied_rule_ids: [],
-        modified_by: 'manual',
-        materialized_at: new Date().toISOString(),
-      },
-      { onConflict: 'student_id,date', ignoreDuplicates: false }
-    )
-    .select()
-    .single();
-
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -86,6 +62,8 @@ export async function getManualOverridesForDate(supabase: SupabaseClient, date: 
     .eq('date', date)
     .eq('is_manual_override', true);
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }

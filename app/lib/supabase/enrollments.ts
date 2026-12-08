@@ -17,7 +17,9 @@ export async function getEnrollments(
   }
 
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -39,7 +41,9 @@ export async function getActiveEnrollmentForDate(
     .or(`end_date.gte.${date},end_date.is.null`)
     .single();
 
-  if (error && error.code !== 'PGRST116') throw error;
+  if (error && error.code !== 'PGRST116') {
+    throw error;
+  }
   return data;
 }
 
@@ -50,14 +54,18 @@ export async function getEnrollmentById(supabase: SupabaseClient, id: string) {
     .eq('id', id)
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function createEnrollment(supabase: SupabaseClient, input: Record<string, unknown>) {
   const { data, error } = await supabase.from('asp_enrollments').insert(input).select().single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -73,7 +81,9 @@ export async function updateEnrollment(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -84,6 +94,8 @@ export async function countActiveEnrollments(supabase: SupabaseClient, studentId
     .eq('student_id', studentId)
     .eq('status', 'active');
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return count ?? 0;
 }

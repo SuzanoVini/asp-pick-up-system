@@ -7,7 +7,9 @@ import * as schoolsDb from '@/lib/supabase/schools';
 import { createClient } from '@/lib/supabase/server';
 
 async function withGeocodedAddress(input: Record<string, unknown>) {
-  if (!Object.hasOwn(input, 'address')) return input;
+  if (!Object.hasOwn(input, 'address')) {
+    return input;
+  }
 
   const address = typeof input.address === 'string' ? input.address.trim() : null;
   if (!address) {

@@ -50,28 +50,36 @@ export const createCalendarRuleSchema = z
   })
   .refine(
     (data) => {
-      if (data.target_type !== 'school') return true;
+      if (data.target_type !== 'school') {
+        return true;
+      }
       return !!data.target_school_id;
     },
     { message: 'Select a school', path: ['target_school_id'] }
   )
   .refine(
     (data) => {
-      if (data.target_type !== 'student') return true;
+      if (data.target_type !== 'student') {
+        return true;
+      }
       return !!data.target_student_id;
     },
     { message: 'Select a student', path: ['target_student_id'] }
   )
   .refine(
     (data) => {
-      if (data.rule_type === 'Temporary Day Switch') return !!data.switch_from_to;
+      if (data.rule_type === 'Temporary Day Switch') {
+        return !!data.switch_from_to;
+      }
       return true;
     },
     { message: 'Switch days required for day switch rules', path: ['switch_from_to'] }
   )
   .refine(
     (data) => {
-      if (data.rule_type === 'Attends Every Other Week') return !!data.start_week;
+      if (data.rule_type === 'Attends Every Other Week') {
+        return !!data.start_week;
+      }
       return true;
     },
     { message: 'Start week required for alternating week rules', path: ['start_week'] }
@@ -95,7 +103,9 @@ export const updateCalendarRuleSchema = z
   })
   .refine(
     (data) => {
-      if (data.end_date && data.start_date) return data.end_date >= data.start_date;
+      if (data.end_date && data.start_date) {
+        return data.end_date >= data.start_date;
+      }
       return true;
     },
     { message: 'End date must be on or after start date', path: ['end_date'] }

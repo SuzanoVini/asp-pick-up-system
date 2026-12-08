@@ -1,42 +1,14 @@
-import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
-import { createClient } from '@/lib/supabase/server';
+import type { AuditFilters } from '@/lib/supabase/audit-events';
 import { AuditLogTable } from './page/AuditLogTable';
+import { loadAuditLog } from './page/page-data';
 
 interface PageProps {
-  searchParams: Promise<{
-    entityType?: string;
-    action?: string;
-    dateFrom?: string;
-    dateTo?: string;
-  }>;
+  searchParams: Promise<AuditFilters>;
 }
 
 export default async function AuditLogPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const supabase = await createClient();
-  const user = await getAuthorizedUser(supabase);
-  requireOwner(user);
-
-  let query = supabase
-    .from('asp_audit_events')
-    .select('*', { count: 'exact' })
-    .order('performed_at', { ascending: false })
-    .limit(100);
-
-  if (params.entityType) {
-    query = query.eq('entity_type', params.entityType);
-  }
-  if (params.action) {
-    query = query.eq('action', params.action);
-  }
-  if (params.dateFrom) {
-    query = query.gte('performed_at', params.dateFrom);
-  }
-  if (params.dateTo) {
-    query = query.lte('performed_at', `${params.dateTo}T23:59:59`);
-  }
-
-  const { data: events, count } = await query;
+  const { events, count } = await loadAuditLog(params);
 
   return (
     <div>
@@ -112,20 +84,7 @@ export default async function AuditLogPage({ searchParams }: PageProps) {
         </button>
       </form>
 
-      <AuditLogTable
-        events={
-          (events ?? []) as Array<{
-            id: string;
-            entity_type: string;
-            entity_id: string;
-            action: string;
-            changes: Record<string, unknown> | null;
-            performed_by: string;
-            performed_at: string;
-          }>
-        }
-        totalCount={count ?? 0}
-      />
+      <AuditLogTable events={events} totalCount={count ?? 0} />
     </div>
   );
 }

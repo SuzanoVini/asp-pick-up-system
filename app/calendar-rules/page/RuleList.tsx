@@ -1,28 +1,13 @@
 'use client';
 
-import { Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { deleteCalendarRuleAction, toggleRuleActiveAction } from '@/actions/calendar-rules';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { FilterTabs } from '@/components/ui/FilterTabs';
+import type { CalendarRuleRecord } from '@/types/calendar-rule';
 import { RuleForm } from './RuleForm';
-import { RuleStatusIndicator } from './RuleStatusIndicator';
-
-interface CalendarRuleRecord {
-  id: string;
-  rule_type: string;
-  target_type: string;
-  target_student_id: string | null;
-  target_school_id: string | null;
-  target_name: string | null;
-  start_date: string;
-  end_date: string;
-  days_of_week: string[] | null;
-  switch_from_to: string | null;
-  description: string | null;
-  start_week: string | null;
-  early_dismissal_time: string | null;
-  is_active: boolean;
-}
+import { RuleCard } from './RuleList/RuleCard';
 
 interface RuleListProps {
   rules: CalendarRuleRecord[];
@@ -48,7 +33,9 @@ export function RuleList({ rules, schools, students }: RuleListProps) {
   };
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (!deleting) {
+      return;
+    }
     await deleteCalendarRuleAction(deleting.id);
     setDeleting(null);
   };
@@ -71,20 +58,7 @@ export function RuleList({ rules, schools, students }: RuleListProps) {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
-          {(['all', 'active', 'inactive'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFilter(f)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                filter === f
-                  ? 'bg-[var(--color-primary)] text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
+          <FilterTabs options={['all', 'active', 'inactive']} value={filter} onChange={setFilter} />
         </div>
         <button
           type="button"
@@ -104,80 +78,16 @@ export function RuleList({ rules, schools, students }: RuleListProps) {
           <p className="py-8 text-center text-sm text-gray-500">No rules found.</p>
         )}
         {filtered.map((rule) => (
-          <div
+          <RuleCard
             key={rule.id}
-            className={`rounded-lg border p-4 ${
-              !rule.is_active ? 'border-gray-200 bg-gray-50 opacity-60' : 'border-gray-200 bg-white'
-            }`}
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-gray-900">{rule.rule_type}</span>
-                  <RuleStatusIndicator
-                    startDate={rule.start_date}
-                    endDate={rule.end_date}
-                    isActive={rule.is_active}
-                  />
-                </div>
-                <div className="mt-1 text-sm text-gray-600">
-                  <span className="font-medium">Target:</span>{' '}
-                  {rule.target_type === 'all' ? 'All schools' : (rule.target_name ?? '-')}
-                  {rule.target_type !== 'all' && (
-                    <span className="text-gray-400"> ({rule.target_type})</span>
-                  )}
-                </div>
-                <div className="mt-1 text-sm text-gray-500">
-                  {rule.start_date} to {rule.end_date}
-                  {rule.days_of_week && rule.days_of_week.length > 0 && (
-                    <span> -- {rule.days_of_week.join(', ')}</span>
-                  )}
-                  {rule.switch_from_to && <span> -- {rule.switch_from_to}</span>}
-                  {rule.start_week && <span> -- Start week: {rule.start_week}</span>}
-                  {rule.early_dismissal_time && (
-                    <span> -- ED time: {rule.early_dismissal_time}</span>
-                  )}
-                </div>
-                {rule.description && (
-                  <p className="mt-1 text-sm text-gray-400">{rule.description}</p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleToggle(rule)}
-                  className="rounded p-1 text-gray-400 hover:text-gray-600"
-                  aria-label={rule.is_active ? 'Deactivate' : 'Activate'}
-                  title={rule.is_active ? 'Deactivate' : 'Activate'}
-                >
-                  {rule.is_active ? (
-                    <ToggleRight size={20} className="text-green-600" />
-                  ) : (
-                    <ToggleLeft size={20} />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(rule);
-                    setShowForm(true);
-                  }}
-                  className="rounded p-1 text-gray-400 hover:text-gray-600"
-                  aria-label="Edit"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(rule)}
-                  className="rounded p-1 text-gray-400 hover:text-red-600"
-                  aria-label="Delete"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          </div>
+            rule={rule}
+            onToggle={() => handleToggle(rule)}
+            onEdit={() => {
+              setEditing(rule);
+              setShowForm(true);
+            }}
+            onDelete={() => setDeleting(rule)}
+          />
         ))}
       </div>
 

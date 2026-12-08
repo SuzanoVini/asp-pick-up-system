@@ -28,7 +28,9 @@ export function SchoolList({ schools }: { schools: School[] }) {
   const filtered = filter === 'all' ? schools : schools.filter((s) => s.status === filter);
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (!deleting) {
+      return;
+    }
     setDeleteError(null);
     const result = await deleteSchoolAction(deleting.id);
 

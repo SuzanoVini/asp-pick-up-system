@@ -18,13 +18,17 @@ export async function getPlanForDate(supabase: SupabaseClient, date: string) {
     .select('*')
     .eq('plan_date', date)
     .maybeSingle();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function getPlanById(supabase: SupabaseClient, id: string) {
   const { data, error } = await supabase.from('asp_route_plans').select('*').eq('id', id).single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -37,24 +41,30 @@ export async function replacePlanSnapshot(
     p_plan_date: date,
     p_students: students,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function finalizePlan(
   supabase: SupabaseClient,
   planId: string,
-  acknowledgedWarnings: readonly string[],
-  overriddenBlockers: readonly string[],
-  overrideReason: string | null
+  decision: {
+    acknowledgedWarnings: readonly string[];
+    overriddenBlockers: readonly string[];
+    overrideReason: string | null;
+  }
 ) {
   const { data, error } = await supabase.rpc('finalize_route_plan', {
     p_plan_id: planId,
-    p_acknowledged_warnings: acknowledgedWarnings,
-    p_overridden_blockers: overriddenBlockers,
-    p_override_reason: overrideReason,
+    p_acknowledged_warnings: decision.acknowledgedWarnings,
+    p_overridden_blockers: decision.overriddenBlockers,
+    p_override_reason: decision.overrideReason,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -63,7 +73,9 @@ export async function reopenPlan(supabase: SupabaseClient, planId: string, reaso
     p_plan_id: planId,
     p_reason: reason,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -79,8 +91,12 @@ export async function getHistoryPlans(
     .select('*')
     .order('plan_date', { ascending: false })
     .limit(options.limit);
-  if (options.date) query = query.eq('plan_date', options.date);
+  if (options.date) {
+    query = query.eq('plan_date', options.date);
+  }
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }

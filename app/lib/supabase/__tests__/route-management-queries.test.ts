@@ -95,7 +95,11 @@ describe('route management Supabase queries', () => {
     ];
 
     await replacePlanSnapshot(client, '2026-07-03', students);
-    await finalizePlan(client, 'plan-1', ['capacity'], ['missing_staff'], 'Approved');
+    await finalizePlan(client, 'plan-1', {
+      acknowledgedWarnings: ['capacity'],
+      overriddenBlockers: ['missing_staff'],
+      overrideReason: 'Approved',
+    });
 
     expect(calls).toContainEqual({
       method: 'rpc',
@@ -204,7 +208,12 @@ describe('route management Supabase queries', () => {
   it('passes seat_number through to assign_route_student', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: { id: 'stop-1' }, error: null });
     const supabase = { rpc } as unknown as SupabaseClient;
-    await assignRouteStudent(supabase, 'route-1', 'student-1', null, 3);
+    await assignRouteStudent(supabase, {
+      routeId: 'route-1',
+      studentId: 'student-1',
+      responsibleStaffId: null,
+      seatNumber: 3,
+    });
     expect(rpc).toHaveBeenCalledWith('assign_route_student', {
       p_route_id: 'route-1',
       p_student_id: 'student-1',
@@ -249,7 +258,12 @@ describe('route management Supabase queries', () => {
       { student_id: 'unassigned' },
     ]);
     await getAvailableStaffAndAssignmentsForDate(client, '2026-07-03');
-    await upsertAssignmentForVehicleDate(client, 'staff-1', '2026-07-03', 'vehicle-1', 'driver');
+    await upsertAssignmentForVehicleDate(client, {
+      staffId: 'staff-1',
+      date: '2026-07-03',
+      vehicleId: 'vehicle-1',
+      role: 'driver',
+    });
 
     expect(calls.filter((call) => call.method === 'eq' && call.args[0] === 'date')).toContainEqual({
       method: 'eq',

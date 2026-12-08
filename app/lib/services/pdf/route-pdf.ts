@@ -14,7 +14,9 @@ interface RoutePdfInput {
 }
 
 function getRunSuffix(runNumber?: number): string {
-  if (runNumber === undefined || runNumber === 1) return '';
+  if (runNumber === undefined || runNumber === 1) {
+    return '';
+  }
   if (!Number.isSafeInteger(runNumber) || runNumber <= 0) {
     throw new Error('Run number must be a positive safe integer');
   }
@@ -33,6 +35,104 @@ export function buildRoutePdfFilename(input: {
   return `Route (${driver}) - ${input.vehicleName} - ${input.date} - ${input.dayOfWeek}${run}.pdf`;
 }
 
+interface PdfColumn {
+  label: string;
+  x: number;
+  width: number;
+  value: (stop: RouteStop) => string;
+}
+
+type PdfDoc = InstanceType<typeof PDFDocument>;
+
+const START_X = 50;
+const TABLE_WIDTH = 512;
+const MAX_ROW_HEIGHT = 120;
+
+const COLUMNS: PdfColumn[] = [
+  { label: '#', x: 50, width: 26, value: (stop) => String(stop.orderIndex) },
+  { label: 'Student', x: 76, width: 90, value: (stop) => stop.studentNameSnapshot },
+  { label: 'School', x: 166, width: 78, value: (stop) => stop.schoolNameSnapshot },
+  { label: 'Address', x: 244, width: 105, value: (stop) => stop.schoolAddressSnapshot ?? '' },
+  { label: 'Time', x: 349, width: 48, value: (stop) => stop.dismissalTimeSnapshot ?? '' },
+  { label: 'Boost', x: 397, width: 38, value: (stop) => (stop.needsBooster ? 'Yes' : '') },
+  {
+    label: 'Dist',
+    x: 435,
+    width: 55,
+    value: (stop) => (stop.distanceFromPrevKm === null ? '' : `${stop.distanceFromPrevKm} km`),
+  },
+  {
+    label: 'Responsible',
+    x: 490,
+    width: 72,
+    value: (stop) => stop.responsibleStaffNameSnapshot ?? '',
+  },
+];
+
+function renderTitle(doc: PdfDoc, input: RoutePdfInput, run: string) {
+  const plate = input.plateNumber ? ` (${input.plateNumber})` : '';
+  doc.fontSize(16).font('Helvetica-Bold');
+  doc.text(`Route - ${input.vehicleName}${plate}${run}`, { align: 'center' });
+  doc.moveDown(0.3);
+  doc.fontSize(10).font('Helvetica');
+  doc.text(`${input.dayOfWeek}, ${input.date}`, { align: 'center' });
+  doc.moveDown(0.3);
+  const driver = input.driverName ?? 'Unassigned';
+  const helper = input.helperName ?? 'None';
+  doc.text(`Driver: ${driver}  |  Helper: ${helper}`, { align: 'center' });
+  doc.moveDown(1);
+}
+
+function renderTableHeader(doc: PdfDoc, headerY: number): number {
+  doc.fontSize(8).font('Helvetica-Bold');
+  for (const column of COLUMNS) {
+    doc.text(column.label, column.x, headerY, { width: column.width });
+  }
+  const lineY = headerY + 15;
+  doc
+    .moveTo(START_X, lineY)
+    .lineTo(START_X + TABLE_WIDTH, lineY)
+    .stroke();
+  doc.font('Helvetica').fontSize(8);
+  return lineY + 5;
+}
+
+/** Starts a new page with the table header when the next row would not fit. */
+function fitRow(doc: PdfDoc, y: number, height: number): number {
+  if (y + height <= doc.page.height - doc.page.margins.bottom) {
+    return y;
+  }
+  doc.addPage();
+  return renderTableHeader(doc, doc.page.margins.top);
+}
+
+function renderStop(doc: PdfDoc, stop: RouteStop, startY: number): number {
+  const heights = COLUMNS.map((column) =>
+    doc.heightOfString(column.value(stop), { width: column.width })
+  );
+  const height = Math.min(Math.max(...heights) + 4, MAX_ROW_HEIGHT);
+  const y = fitRow(doc, startY, height);
+  for (const column of COLUMNS) {
+    doc.text(column.value(stop), column.x, y, { width: column.width, height, ellipsis: true });
+  }
+  return y + height;
+}
+
+function renderTotal(doc: PdfDoc, totalKm: number, startY: number) {
+  const text = `Total Distance: ${totalKm} km`;
+  doc.font('Helvetica-Bold').fontSize(9);
+  let y = startY + 10;
+  if (
+    y + doc.heightOfString(text, { width: TABLE_WIDTH }) >
+    doc.page.height - doc.page.margins.bottom
+  ) {
+    doc.addPage();
+    y = renderTableHeader(doc, doc.page.margins.top) + 10;
+    doc.font('Helvetica-Bold').fontSize(9);
+  }
+  doc.text(text, START_X, y, { width: TABLE_WIDTH });
+}
+
 export async function buildRoutePdf(input: RoutePdfInput): Promise<Buffer> {
   const run = getRunSuffix(input.runNumber);
   return new Promise((resolve, reject) => {
@@ -43,130 +143,14 @@ export async function buildRoutePdf(input: RoutePdfInput): Promise<Buffer> {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    doc.fontSize(16).font('Helvetica-Bold');
-    const plate = input.plateNumber ? ` (${input.plateNumber})` : '';
-    doc.text(`Route - ${input.vehicleName}${plate}${run}`, { align: 'center' });
-    doc.moveDown(0.3);
-
-    doc.fontSize(10).font('Helvetica');
-    doc.text(`${input.dayOfWeek}, ${input.date}`, { align: 'center' });
-    doc.moveDown(0.3);
-
-    const driver = input.driverName ?? 'Unassigned';
-    const helper = input.helperName ?? 'None';
-    doc.text(`Driver: ${driver}  |  Helper: ${helper}`, { align: 'center' });
-    doc.moveDown(1);
-
-    const colWidths = {
-      order: 26,
-      student: 90,
-      school: 78,
-      address: 105,
-      time: 48,
-      booster: 38,
-      dist: 55,
-      staff: 72,
-    };
-    const startX = 50;
-    const colX = {
-      order: startX,
-      student: startX + colWidths.order,
-      school: startX + colWidths.order + colWidths.student,
-      address: startX + colWidths.order + colWidths.student + colWidths.school,
-      time: startX + colWidths.order + colWidths.student + colWidths.school + colWidths.address,
-      booster:
-        startX +
-        colWidths.order +
-        colWidths.student +
-        colWidths.school +
-        colWidths.address +
-        colWidths.time,
-      dist:
-        startX +
-        colWidths.order +
-        colWidths.student +
-        colWidths.school +
-        colWidths.address +
-        colWidths.time +
-        colWidths.booster,
-      staff: startX + 512 - colWidths.staff,
-    };
-    const renderTableHeader = (headerY: number): number => {
-      doc.fontSize(8).font('Helvetica-Bold');
-      doc.text('#', colX.order, headerY, { width: colWidths.order });
-      doc.text('Student', colX.student, headerY, { width: colWidths.student });
-      doc.text('School', colX.school, headerY, { width: colWidths.school });
-      doc.text('Address', colX.address, headerY, { width: colWidths.address });
-      doc.text('Time', colX.time, headerY, { width: colWidths.time });
-      doc.text('Boost', colX.booster, headerY, { width: colWidths.booster });
-      doc.text('Dist', colX.dist, headerY, { width: colWidths.dist });
-      doc.text('Responsible', colX.staff, headerY, { width: colWidths.staff });
-
-      const lineY = headerY + 15;
-      doc
-        .moveTo(startX, lineY)
-        .lineTo(startX + 512, lineY)
-        .stroke();
-      doc.font('Helvetica').fontSize(8);
-      return lineY + 5;
-    };
-    const MAX_ROW_HEIGHT = 120;
-    const getRowHeight = (cells: Array<{ text: string; width: number }>): number =>
-      Math.min(
-        Math.max(...cells.map((cell) => doc.heightOfString(cell.text, { width: cell.width }))) + 4,
-        MAX_ROW_HEIGHT
-      );
-
-    let y = renderTableHeader(doc.y);
-
+    renderTitle(doc, input, run);
+    let y = renderTableHeader(doc, doc.y);
     for (const stop of input.stops) {
-      const cells = [
-        { text: String(stop.orderIndex), x: colX.order, width: colWidths.order },
-        { text: stop.studentNameSnapshot, x: colX.student, width: colWidths.student },
-        { text: stop.schoolNameSnapshot, x: colX.school, width: colWidths.school },
-        { text: stop.schoolAddressSnapshot ?? '', x: colX.address, width: colWidths.address },
-        { text: stop.dismissalTimeSnapshot ?? '', x: colX.time, width: colWidths.time },
-        { text: stop.needsBooster ? 'Yes' : '', x: colX.booster, width: colWidths.booster },
-        {
-          text: stop.distanceFromPrevKm !== null ? `${stop.distanceFromPrevKm} km` : '',
-          x: colX.dist,
-          width: colWidths.dist,
-        },
-        {
-          text: stop.responsibleStaffNameSnapshot ?? '',
-          x: colX.staff,
-          width: colWidths.staff,
-        },
-      ];
-      const rowHeight = getRowHeight(cells);
-      if (y + rowHeight > doc.page.height - doc.page.margins.bottom) {
-        doc.addPage();
-        y = renderTableHeader(doc.page.margins.top);
-      }
-
-      for (const cell of cells) {
-        doc.text(cell.text, cell.x, y, {
-          width: cell.width,
-          height: rowHeight,
-          ellipsis: true,
-        });
-      }
-      y += rowHeight;
+      y = renderStop(doc, stop, y);
     }
-
     if (input.totalDistanceKm !== null) {
-      const totalText = `Total Distance: ${input.totalDistanceKm} km`;
-      doc.font('Helvetica-Bold').fontSize(9);
-      const totalHeight = doc.heightOfString(totalText, { width: 512 });
-      y += 10;
-      if (y + totalHeight > doc.page.height - doc.page.margins.bottom) {
-        doc.addPage();
-        y = renderTableHeader(doc.page.margins.top) + 10;
-        doc.font('Helvetica-Bold').fontSize(9);
-      }
-      doc.text(totalText, startX, y, { width: 512 });
+      renderTotal(doc, input.totalDistanceKm, y);
     }
-
     doc.end();
   });
 }

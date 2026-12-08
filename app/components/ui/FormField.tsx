@@ -1,7 +1,7 @@
 interface FormFieldProps {
   label: string;
-  error?: string | string[];
-  required?: boolean;
+  error?: string | string[] | undefined;
+  required?: boolean | undefined;
   children: React.ReactNode;
 }
 

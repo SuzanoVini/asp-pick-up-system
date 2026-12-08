@@ -17,9 +17,10 @@ jest.mock('@/lib/supabase/staff-schedule', () => ({
   getAvailableStaffAndAssignmentsForDate: jest.fn(),
 }));
 
-const { getAuthorizedUser, requireOwner } = jest.requireMock(
-  '@/lib/security/authorization'
-) as { getAuthorizedUser: jest.Mock; requireOwner: jest.Mock };
+const { getAuthorizedUser, requireOwner } = jest.requireMock('@/lib/security/authorization') as {
+  getAuthorizedUser: jest.Mock;
+  requireOwner: jest.Mock;
+};
 const { createClient } = jest.requireMock('@/lib/supabase/server') as {
   createClient: jest.Mock;
 };

@@ -4,6 +4,7 @@ import { differenceInYears } from 'date-fns';
 import { Eye, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { type Column, DataTable } from '@/components/ui/DataTable';
+import { FilterTabs } from '@/components/ui/FilterTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { StudentDetail } from './StudentDetail';
 import { StudentForm } from './StudentForm';
@@ -47,6 +48,23 @@ interface Props {
   >;
 }
 
+function AgeCell({ dateOfBirth }: { dateOfBirth: string | null }) {
+  if (!dateOfBirth) {
+    return '-';
+  }
+  const age = differenceInYears(new Date(), new Date(dateOfBirth));
+  return (
+    <span>
+      {age}
+      {age < 9 && (
+        <span className="ml-1 inline-flex items-center rounded-full bg-orange-100 px-1.5 py-0.5 text-xs text-orange-800">
+          B
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function StudentList({
   students,
   schools,
@@ -64,8 +82,12 @@ export function StudentList({
   const schoolMap = new Map(schools.map((s) => [s.id, s.name]));
 
   const filtered = students.filter((s) => {
-    if (statusFilter !== 'all' && s.status !== statusFilter) return false;
-    if (schoolFilter !== 'all' && s.school_id !== schoolFilter) return false;
+    if (statusFilter !== 'all' && s.status !== statusFilter) {
+      return false;
+    }
+    if (schoolFilter !== 'all' && s.school_id !== schoolFilter) {
+      return false;
+    }
     return true;
   });
 
@@ -80,20 +102,7 @@ export function StudentList({
     {
       key: 'date_of_birth',
       label: 'Age',
-      render: (r) => {
-        if (!r.date_of_birth) return '-';
-        const age = differenceInYears(new Date(), new Date(r.date_of_birth));
-        return (
-          <span>
-            {age}
-            {age < 9 && (
-              <span className="ml-1 inline-flex items-center rounded-full bg-orange-100 px-1.5 py-0.5 text-xs text-orange-800">
-                B
-              </span>
-            )}
-          </span>
-        );
-      },
+      render: (r) => <AgeCell dateOfBirth={r.date_of_birth} />,
     },
     {
       key: 'drop_off_only',
@@ -168,20 +177,11 @@ export function StudentList({
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
-          {(['active', 'pending', 'former', 'all'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setStatusFilter(f)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                statusFilter === f
-                  ? 'bg-[var(--color-primary)] text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
+          <FilterTabs
+            options={['active', 'pending', 'former', 'all']}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
           <select
             value={schoolFilter}
             onChange={(e) => setSchoolFilter(e.target.value)}

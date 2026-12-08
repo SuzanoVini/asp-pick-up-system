@@ -1,33 +1,8 @@
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { getSystemSettings } from '@/lib/supabase/settings';
+import { loadSettings } from './page/page-data';
 import { SettingsForm } from './page/SettingsForm';
 
 export default async function SettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login');
-  }
-
-  const { data: profile, error } = await supabase
-    .from('user_profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  if (profile?.role !== 'owner') {
-    redirect('/');
-  }
-
-  const settings = await getSystemSettings(supabase);
+  const settings = await loadSettings();
 
   return (
     <div className="mx-auto max-w-2xl">

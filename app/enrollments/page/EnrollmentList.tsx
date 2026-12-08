@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { activateEnrollmentAction, cancelEnrollmentAction } from '@/actions/enrollments';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/components/ui/DataTable';
+import { FilterTabs } from '@/components/ui/FilterTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { EnrollmentForm } from './EnrollmentForm';
 
@@ -36,7 +37,9 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
     statusFilter === 'all' ? enrollments : enrollments.filter((e) => e.status === statusFilter);
 
   const handleCancel = async () => {
-    if (!cancelling) return;
+    if (!cancelling) {
+      return;
+    }
     await cancelEnrollmentAction(cancelling.id);
     setCancelling(null);
   };
@@ -136,20 +139,11 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
-          {(['all', 'pending', 'active', 'cancelled'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setStatusFilter(f)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                statusFilter === f
-                  ? 'bg-[var(--color-primary)] text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
+          <FilterTabs
+            options={['all', 'pending', 'active', 'cancelled']}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
         </div>
         <button
           type="button"

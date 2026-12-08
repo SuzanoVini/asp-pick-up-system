@@ -22,7 +22,9 @@ interface SchoolGroupProps {
 }
 
 export function SchoolGroup({ schoolName, students }: SchoolGroupProps) {
-  if (students.length === 0) return null;
+  if (students.length === 0) {
+    return null;
+  }
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">

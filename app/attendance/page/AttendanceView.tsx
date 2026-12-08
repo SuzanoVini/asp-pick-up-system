@@ -28,8 +28,12 @@ export function AttendanceView({ rows, date, ruleNames }: AttendanceViewProps) {
   const [sortBy, setSortBy] = useState<'name' | 'school' | 'status'>('name');
 
   const sorted = [...rows].sort((a, b) => {
-    if (sortBy === 'name') return a.studentName.localeCompare(b.studentName);
-    if (sortBy === 'school') return a.schoolName.localeCompare(b.schoolName);
+    if (sortBy === 'name') {
+      return a.studentName.localeCompare(b.studentName);
+    }
+    if (sortBy === 'school') {
+      return a.schoolName.localeCompare(b.schoolName);
+    }
     return a.status.localeCompare(b.status);
   });
 
@@ -96,7 +100,7 @@ export function AttendanceView({ rows, date, ruleNames }: AttendanceViewProps) {
                   {row.conflicts.length > 0 ? (
                     <div className="flex items-center gap-1 text-yellow-700">
                       <AlertTriangle size={14} />
-                      <span className="text-xs">{row.conflicts[0].description}</span>
+                      <span className="text-xs">{row.conflicts[0]?.description}</span>
                     </div>
                   ) : row.appliedRules.length > 0 ? (
                     <span className="text-xs text-gray-500">

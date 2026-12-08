@@ -21,7 +21,9 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -30,7 +32,9 @@ export function ConfirmDialog({
         className="fixed inset-0 bg-black/50"
         onClick={onCancel}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') onCancel();
+          if (e.key === 'Escape') {
+            onCancel();
+          }
         }}
         aria-label="Close dialog"
       />

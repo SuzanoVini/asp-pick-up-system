@@ -15,13 +15,19 @@ export function applyExtraPickup(
       isRuleActiveForDate(date, r)
   );
 
-  if (extraRules.length === 0) return statuses;
+  if (extraRules.length === 0) {
+    return statuses;
+  }
 
   return statuses.map((s) => {
-    if (s.status !== 'N') return s;
+    if (s.status !== 'N') {
+      return s;
+    }
 
     const matching = extraRules.filter((r) => r.targetStudentId === s.studentId);
-    if (matching.length === 0) return s;
+    if (matching.length === 0) {
+      return s;
+    }
 
     return {
       ...s,

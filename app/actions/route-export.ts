@@ -108,7 +108,10 @@ export async function exportPlanPdfs(planId: string) {
   requireOwner(user);
 
   const routes = await routesDb.getRoutesForPlan(supabase, planId);
-  if (routes.length === 0) throw new Error('No route lanes to export for this date');
+  const [firstRoute] = routes;
+  if (!firstRoute) {
+    throw new Error('No route lanes to export for this date');
+  }
 
   const files: Record<string, Uint8Array> = {};
   for (const route of routes) {
@@ -116,11 +119,13 @@ export async function exportPlanPdfs(planId: string) {
     // ponytail: identical driver+vehicle+run would collide; suffix on collision
     // rather than tracking uniqueness up front.
     let name = filename;
-    for (let n = 2; files[name]; n += 1) name = filename.replace(/\.pdf$/, `-${n}.pdf`);
+    for (let n = 2; files[name]; n += 1) {
+      name = filename.replace(/\.pdf$/, `-${n}.pdf`);
+    }
     files[name] = new Uint8Array(pdfBuffer);
   }
 
-  const date = routes[0].date;
+  const date = firstRoute.date;
   revalidateExport(date);
 
   return {

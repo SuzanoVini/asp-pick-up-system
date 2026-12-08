@@ -24,7 +24,9 @@ export async function saveManualOverrideAction(formData: Record<string, unknown>
     p_status: parsed.data.status,
     p_effective_dismissal_time: parsed.data.effective_dismissal_time ?? null,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
 
   revalidatePath('/attendance');
   revalidatePath(`/attendance?date=${dateStr}`);

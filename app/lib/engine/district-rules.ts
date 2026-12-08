@@ -14,10 +14,14 @@ export function applyDistrictRules(
       isRuleActiveForDate(date, r)
   );
 
-  if (districtRules.length === 0) return statuses;
+  if (districtRules.length === 0) {
+    return statuses;
+  }
 
   return statuses.map((s) => {
-    if (s.status !== 'P') return s;
+    if (s.status !== 'P') {
+      return s;
+    }
     return {
       ...s,
       status: 'A' as const,

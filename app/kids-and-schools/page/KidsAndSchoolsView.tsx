@@ -2,20 +2,8 @@
 
 import { CalendarOff, Users, UserX } from 'lucide-react';
 import { useState } from 'react';
+import type { SectionedStudent } from './categorize';
 import { SchoolGroup } from './SchoolGroup';
-
-interface SectionedStudent {
-  studentId: string;
-  studentName: string;
-  schoolName: string;
-  schoolId: string;
-  status: string;
-  dismissalTime: string | null;
-  needsBooster: boolean;
-  isOnRoute: boolean;
-  isDropOffOnly: boolean;
-  standardDismissalTime: string;
-}
 
 interface KidsAndSchoolsViewProps {
   present: SectionedStudent[];
@@ -27,7 +15,9 @@ interface KidsAndSchoolsViewProps {
 function groupBySchool(students: SectionedStudent[]): Record<string, SectionedStudent[]> {
   const groups: Record<string, SectionedStudent[]> = {};
   for (const s of students) {
-    if (!groups[s.schoolName]) groups[s.schoolName] = [];
+    if (!groups[s.schoolName]) {
+      groups[s.schoolName] = [];
+    }
     groups[s.schoolName]?.push(s);
   }
   return groups;

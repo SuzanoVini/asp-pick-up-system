@@ -21,7 +21,9 @@ export function StaffList({ staffMembers }: { staffMembers: Staff[] }) {
   const [deleting, setDeleting] = useState<Staff | null>(null);
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (!deleting) {
+      return;
+    }
     await deleteStaffAction(deleting.id);
     setDeleting(null);
   };

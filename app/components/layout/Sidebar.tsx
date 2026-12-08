@@ -41,7 +41,9 @@ export function Sidebar() {
 
   useEffect(() => {
     const stored = loadCollapsedGroups(window.localStorage);
-    if (stored.length > 0) setCollapsedGroupIds(new Set(stored));
+    if (stored.length > 0) {
+      setCollapsedGroupIds(new Set(stored));
+    }
   }, []);
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
@@ -49,8 +51,11 @@ export function Sidebar() {
   const toggleGroup = (groupId: string) => {
     setCollapsedGroupIds((current) => {
       const next = new Set(current);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
       saveCollapsedGroups(window.localStorage, [...next]);
       return next;
     });
@@ -125,7 +130,9 @@ export function Sidebar() {
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={closeMobile}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') closeMobile();
+            if (event.key === 'Escape') {
+              closeMobile();
+            }
           }}
           aria-label="Close navigation overlay"
         />

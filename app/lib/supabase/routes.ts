@@ -38,7 +38,9 @@ export async function getRoutesForPlanForRole(
     .select('*')
     .eq('plan_id', planId)
     .order('run_number');
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -51,13 +53,17 @@ export async function getRouteWithPlan(
     .select('*, asp_route_plans(*)')
     .eq('id', routeId)
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function createRouteLane(supabase: SupabaseClient, planId: string) {
   const { data, error } = await supabase.rpc('create_route_lane', { p_plan_id: planId });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -70,7 +76,9 @@ export async function setRouteVehicle(
     p_route_id: routeId,
     p_vehicle_id: vehicleId,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -83,7 +91,9 @@ export async function deleteRouteLane(
     p_route_id: routeId,
     p_confirm_nonempty: confirmNonempty,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -126,7 +136,9 @@ export function getRouteStaffSelection(
 export async function getRouteById(supabase: SupabaseClient, id: string) {
   const { data, error } = await supabase.from('asp_routes').select('*').eq('id', id).single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -142,7 +154,9 @@ export async function updateRouteTotalDistance(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -162,6 +176,8 @@ export async function markRouteExported(supabase: SupabaseClient, id: string, us
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }

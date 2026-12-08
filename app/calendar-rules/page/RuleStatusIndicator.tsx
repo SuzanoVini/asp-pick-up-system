@@ -13,11 +13,17 @@ function getRuleVisualStatus(
   endDate: string,
   isActive: boolean
 ): RuleVisualStatus {
-  if (!isActive) return 'inactive';
+  if (!isActive) {
+    return 'inactive';
+  }
   // Browser-local calendar day; toISOString() would roll to tomorrow after 4pm Pacific.
   const today = new Intl.DateTimeFormat('en-CA').format(new Date());
-  if (endDate < today) return 'expired';
-  if (startDate > today) return 'upcoming';
+  if (endDate < today) {
+    return 'expired';
+  }
+  if (startDate > today) {
+    return 'upcoming';
+  }
   return 'active';
 }
 

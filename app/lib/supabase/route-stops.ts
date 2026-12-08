@@ -10,7 +10,9 @@ export async function getStopsForRoute(supabase: SupabaseClient, routeId: string
     .eq('route_id', routeId)
     .order('order_index');
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -23,7 +25,9 @@ export async function getStopById(
     .select('id, route_id')
     .eq('id', stopId)
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -34,24 +38,30 @@ export async function getStopsForPlan(supabase: SupabaseClient, planId: string) 
     .eq('asp_routes.plan_id', planId)
     .order('route_id')
     .order('order_index');
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function assignRouteStudent(
   supabase: SupabaseClient,
-  routeId: string,
-  studentId: string,
-  responsibleStaffId: string | null,
-  seatNumber?: number | null
+  seat: {
+    routeId: string;
+    studentId: string;
+    responsibleStaffId: string | null;
+    seatNumber?: number | null | undefined;
+  }
 ) {
   const { data, error } = await supabase.rpc('assign_route_student', {
-    p_route_id: routeId,
-    p_student_id: studentId,
-    p_responsible_staff_id: responsibleStaffId,
-    p_seat_number: seatNumber ?? null,
+    p_route_id: seat.routeId,
+    p_student_id: seat.studentId,
+    p_responsible_staff_id: seat.responsibleStaffId,
+    p_seat_number: seat.seatNumber ?? null,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -64,13 +74,17 @@ export async function assignRouteSchoolGroup(
     p_route_id: routeId,
     p_school_id: schoolId,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function removeRouteStop(supabase: SupabaseClient, stopId: string) {
   const { data, error } = await supabase.rpc('remove_route_stop', { p_stop_id: stopId });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -85,7 +99,9 @@ export async function moveRouteStop(
     p_target_route_id: targetRouteId,
     p_seat_number: seatNumber ?? null,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -98,7 +114,9 @@ export async function repositionRouteStopSeat(
     p_stop_id: stopId,
     p_seat_number: seatNumber,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -111,7 +129,9 @@ export async function reorderRouteStops(
     p_route_id: routeId,
     p_stop_ids: stopIds,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -124,7 +144,9 @@ export async function setRouteStopResponsibleStaff(
     p_stop_id: stopId,
     p_staff_id: staffId,
   });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -140,6 +162,8 @@ export async function updateStop(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }

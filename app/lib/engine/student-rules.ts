@@ -3,12 +3,16 @@ import { isRuleActiveForDate } from './rule-utils';
 import type { CalendarRule, IntermediateStatus } from './types';
 
 function isAbsentWeekForAlternating(date: Date, rule: CalendarRule): boolean {
-  if (!rule.startWeek) return false;
+  if (!rule.startWeek) {
+    return false;
+  }
   const startDate = new Date(`${rule.startDate}T00:00:00`);
   const weeksSinceStart = differenceInCalendarWeeks(date, startDate, { weekStartsOn: 1 });
   const isEvenWeek = weeksSinceStart % 2 === 0;
 
-  if (rule.startWeek === 'Absent') return isEvenWeek;
+  if (rule.startWeek === 'Absent') {
+    return isEvenWeek;
+  }
   return !isEvenWeek;
 }
 
@@ -36,7 +40,9 @@ export function applyStudentRules(
   );
 
   return statuses.map((s) => {
-    if (s.status !== 'P') return s;
+    if (s.status !== 'P') {
+      return s;
+    }
 
     const matchingAbsence = absenceRules.filter((r) => r.targetStudentId === s.studentId);
     if (matchingAbsence.length > 0) {

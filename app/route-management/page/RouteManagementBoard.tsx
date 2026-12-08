@@ -79,7 +79,9 @@ const chipClass = 'rounded border border-gray-300 bg-white px-2 py-1 text-xs';
 
 function moved(ids: string[], index: number, offset: -1 | 1) {
   const target = index + offset;
-  if (target < 0 || target >= ids.length) return ids;
+  if (target < 0 || target >= ids.length) {
+    return ids;
+  }
   const result = [...ids];
   [result[index], result[target]] = [result[target], result[index]];
   return result;
@@ -114,7 +116,9 @@ export function RouteManagementBoard(props: BoardProps) {
 
   function handleAssign(target: AssignmentTarget, draggedSource?: AssignmentSource) {
     const source = draggedSource ?? armedSource ?? undefined;
-    if (!source) return;
+    if (!source) {
+      return;
+    }
     const resolution = resolveStudentAssignment({ source, target });
     setArmedSource(null);
     setSearches({});
@@ -361,7 +365,9 @@ export function RouteManagementBoard(props: BoardProps) {
                             onAssignStaff={
                               staffRole
                                 ? (staffId) => {
-                                    if (!route.vehicle_id) return;
+                                    if (!route.vehicle_id) {
+                                      return;
+                                    }
                                     void run(
                                       setRouteStaff({
                                         routeId: route.id,

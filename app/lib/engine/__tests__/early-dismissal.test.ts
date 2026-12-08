@@ -24,7 +24,11 @@ describe('applyEarlyDismissal', () => {
     ];
     const schools = [makeSchool({ id: 'school-A' })];
 
-    const result = applyEarlyDismissal(MONDAY, statuses, rules, [s1], schools, makeSettings());
+    const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+      students: [s1],
+      schools: schools,
+      settings: makeSettings(),
+    });
 
     expect(result[0].status).toBe('ED');
   });
@@ -40,14 +44,11 @@ describe('applyEarlyDismissal', () => {
       }),
     ];
 
-    const result = applyEarlyDismissal(
-      MONDAY,
-      statuses,
-      rules,
-      [s1],
-      [makeSchool()],
-      makeSettings()
-    );
+    const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+      students: [s1],
+      schools: [makeSchool()],
+      settings: makeSettings(),
+    });
 
     expect(result[0].status).toBe('ED');
   });
@@ -63,14 +64,11 @@ describe('applyEarlyDismissal', () => {
       }),
     ];
 
-    const result = applyEarlyDismissal(
-      MONDAY,
-      statuses,
-      rules,
-      [s1],
-      [makeSchool()],
-      makeSettings()
-    );
+    const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+      students: [s1],
+      schools: [makeSchool()],
+      settings: makeSettings(),
+    });
 
     expect(result[0].status).toBe('N');
   });
@@ -86,14 +84,11 @@ describe('applyEarlyDismissal', () => {
       }),
     ];
 
-    const result = applyEarlyDismissal(
-      MONDAY,
-      statuses,
-      rules,
-      [s1],
-      [makeSchool()],
-      makeSettings()
-    );
+    const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+      students: [s1],
+      schools: [makeSchool()],
+      settings: makeSettings(),
+    });
 
     expect(result[0].status).toBe('E');
   });
@@ -111,14 +106,11 @@ describe('applyEarlyDismissal', () => {
         }),
       ];
 
-      const result = applyEarlyDismissal(
-        MONDAY,
-        statuses,
-        rules,
-        [s1],
-        [makeSchool()],
-        makeSettings()
-      );
+      const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+        students: [s1],
+        schools: [makeSchool()],
+        settings: makeSettings(),
+      });
 
       expect(result[0].effectiveDismissalTime).toBe('13:00');
     });
@@ -135,14 +127,11 @@ describe('applyEarlyDismissal', () => {
         }),
       ];
 
-      const result = applyEarlyDismissal(
-        MONDAY,
-        statuses,
-        rules,
-        [s1],
-        [makeSchool()],
-        makeSettings()
-      );
+      const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+        students: [s1],
+        schools: [makeSchool()],
+        settings: makeSettings(),
+      });
 
       expect(result[0].effectiveDismissalTime).toBe('13:30');
     });
@@ -163,14 +152,11 @@ describe('applyEarlyDismissal', () => {
         earlyDismissalTime: null,
       });
 
-      const result = applyEarlyDismissal(
-        MONDAY,
-        statuses,
-        [studentRule, schoolRule],
-        [s1],
-        [makeSchool({ id: 'school-A' })],
-        makeSettings()
-      );
+      const result = applyEarlyDismissal(MONDAY, statuses, [studentRule, schoolRule], {
+        students: [s1],
+        schools: [makeSchool({ id: 'school-A' })],
+        settings: makeSettings(),
+      });
 
       expect(result[0].effectiveDismissalTime).toBe('12:30');
     });
@@ -187,14 +173,11 @@ describe('applyEarlyDismissal', () => {
         }),
       ];
 
-      const result = applyEarlyDismissal(
-        MONDAY,
-        statuses,
-        rules,
-        [s1],
-        [makeSchool({ id: 'school-A', earlyDismissalTime: '13:45' })],
-        makeSettings()
-      );
+      const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+        students: [s1],
+        schools: [makeSchool({ id: 'school-A', earlyDismissalTime: '13:45' })],
+        settings: makeSettings(),
+      });
 
       expect(result[0].effectiveDismissalTime).toBe('13:45');
     });
@@ -211,14 +194,11 @@ describe('applyEarlyDismissal', () => {
         }),
       ];
 
-      const result = applyEarlyDismissal(
-        MONDAY,
-        statuses,
-        rules,
-        [s1],
-        [makeSchool({ id: 'school-A', earlyDismissalTime: '' })],
-        makeSettings({ defaultEarlyDismissalTime: '14:00' })
-      );
+      const result = applyEarlyDismissal(MONDAY, statuses, rules, {
+        students: [s1],
+        schools: [makeSchool({ id: 'school-A', earlyDismissalTime: '' })],
+        settings: makeSettings({ defaultEarlyDismissalTime: '14:00' }),
+      });
 
       expect(result[0].effectiveDismissalTime).toBe('14:00');
     });

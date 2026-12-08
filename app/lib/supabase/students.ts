@@ -14,7 +14,9 @@ export async function getStudents(
   }
 
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -33,13 +35,17 @@ export async function getStudentById(supabase: SupabaseClient, id: string) {
     .eq('id', id)
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function createStudent(supabase: SupabaseClient, input: Record<string, unknown>) {
   const { data, error } = await supabase.from('asp_students').insert(input).select().single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -55,11 +61,28 @@ export async function updateStudent(
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
 export async function deleteStudent(supabase: SupabaseClient, id: string) {
   const { error } = await supabase.from('asp_students').delete().eq('id', id);
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
+}
+
+/** Ids and names only, for pickers and lookups. */
+export async function getStudentNames(supabase: SupabaseClient, status?: 'active') {
+  let query = supabase.from('asp_students').select('id, name').order('name');
+  if (status) {
+    query = query.eq('status', status);
+  }
+  const { data, error } = await query;
+  if (error) {
+    throw error;
+  }
+  return data;
 }

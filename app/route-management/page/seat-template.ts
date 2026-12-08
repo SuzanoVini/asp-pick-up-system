@@ -19,25 +19,58 @@ export interface SeatTemplateVehicle {
   name: string;
 }
 
-export type SeatRow =
-  | {
-      kind: 'student';
-      seatNumber: number;
-      stopId: string | null;
-      occupantName: string | null;
-      schoolName: string | null;
-      needsBooster: boolean;
-      orderIndex: number | null;
-      responsibleStaffId: string | null;
-      responsibleStaffName: string | null;
-      dismissalTime: string | null;
-      schoolAddress: string | null;
-    }
-  | {
-      kind: 'helper' | 'driver';
-      seatNumber: null;
-      occupantStaffName: string | null;
-    };
+export interface StudentSeatRow {
+  kind: 'student';
+  seatNumber: number;
+  stopId: string | null;
+  occupantName: string | null;
+  schoolName: string | null;
+  needsBooster: boolean;
+  orderIndex: number | null;
+  responsibleStaffId: string | null;
+  responsibleStaffName: string | null;
+  dismissalTime: string | null;
+  schoolAddress: string | null;
+}
+
+export interface StaffSeatRow {
+  kind: 'helper' | 'driver';
+  seatNumber: null;
+  occupantStaffName: string | null;
+}
+
+export type SeatRow = StudentSeatRow | StaffSeatRow;
+
+const EMPTY_SEAT = {
+  stopId: null,
+  occupantName: null,
+  schoolName: null,
+  needsBooster: false,
+  orderIndex: null,
+  responsibleStaffId: null,
+  responsibleStaffName: null,
+  dismissalTime: null,
+  schoolAddress: null,
+};
+
+function toStudentRow(seatNumber: number, stop: SeatTemplateStop | undefined): StudentSeatRow {
+  if (!stop) {
+    return { kind: 'student', seatNumber, ...EMPTY_SEAT };
+  }
+  return {
+    kind: 'student',
+    seatNumber,
+    stopId: stop.id,
+    occupantName: stop.student_name_snapshot,
+    schoolName: stop.school_name_snapshot,
+    needsBooster: stop.needs_booster,
+    orderIndex: stop.order_index,
+    responsibleStaffId: stop.responsible_staff_id,
+    responsibleStaffName: stop.responsible_staff_name_snapshot,
+    dismissalTime: stop.dismissal_time_snapshot,
+    schoolAddress: stop.school_address_snapshot,
+  };
+}
 
 /**
  * Builds a lane's fixed row layout: one row per kid seat on the vehicle, then
@@ -53,23 +86,9 @@ export function buildSeatTemplate(params: {
   const { vehicle, stops, driverStaffName, helperStaffName } = params;
   const stopsBySeat = new Map(stops.map((stop) => [stop.seat_number, stop]));
 
-  const studentRows: SeatRow[] = Array.from({ length: vehicle.kids_seats }, (_, index) => {
-    const seatNumber = index + 1;
-    const stop = stopsBySeat.get(seatNumber);
-    return {
-      kind: 'student',
-      seatNumber,
-      stopId: stop?.id ?? null,
-      occupantName: stop?.student_name_snapshot ?? null,
-      schoolName: stop?.school_name_snapshot ?? null,
-      needsBooster: stop?.needs_booster ?? false,
-      orderIndex: stop?.order_index ?? null,
-      responsibleStaffId: stop?.responsible_staff_id ?? null,
-      responsibleStaffName: stop?.responsible_staff_name_snapshot ?? null,
-      dismissalTime: stop?.dismissal_time_snapshot ?? null,
-      schoolAddress: stop?.school_address_snapshot ?? null,
-    };
-  });
+  const studentRows = Array.from({ length: vehicle.kids_seats }, (_, index) =>
+    toStudentRow(index + 1, stopsBySeat.get(index + 1))
+  );
 
   return [
     ...studentRows,

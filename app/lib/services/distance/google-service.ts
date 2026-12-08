@@ -34,7 +34,9 @@ export class GoogleDistanceService implements GeocodingService {
 
   async geocode(address: string): Promise<LatLng | null> {
     const trimmed = address.trim();
-    if (!trimmed) return null;
+    if (!trimmed) {
+      return null;
+    }
 
     const params = new URLSearchParams({
       address: trimmed,
@@ -48,7 +50,9 @@ export class GoogleDistanceService implements GeocodingService {
     }
 
     const body = (await response.json()) as GoogleGeocodeResponse;
-    if (body.status === 'ZERO_RESULTS') return null;
+    if (body.status === 'ZERO_RESULTS') {
+      return null;
+    }
     if (body.status !== 'OK') {
       throw new Error(body.error_message ?? `Google Maps geocoding failed: ${body.status}`);
     }
@@ -63,7 +67,9 @@ export class GoogleDistanceService implements GeocodingService {
   }
 
   async distanceMatrix(origins: LatLng[], destinations: LatLng[]): Promise<DistanceMatrixEntry[]> {
-    if (origins.length === 0 || destinations.length === 0) return [];
+    if (origins.length === 0 || destinations.length === 0) {
+      return [];
+    }
 
     const params = new URLSearchParams({
       origins: origins.map(formatLatLng).join('|'),

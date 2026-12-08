@@ -16,17 +16,23 @@ export function applySchoolRules(
       isRuleActiveForDate(date, r)
   );
 
-  if (schoolRules.length === 0) return statuses;
+  if (schoolRules.length === 0) {
+    return statuses;
+  }
 
   const studentSchoolMap = new Map(students.map((s) => [s.id, s.schoolId]));
 
   return statuses.map((s) => {
-    if (s.status !== 'P') return s;
+    if (s.status !== 'P') {
+      return s;
+    }
 
     const schoolId = studentSchoolMap.get(s.studentId);
     const matchingRules = schoolRules.filter((r) => r.targetSchoolId === schoolId);
 
-    if (matchingRules.length === 0) return s;
+    if (matchingRules.length === 0) {
+      return s;
+    }
 
     return {
       ...s,

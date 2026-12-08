@@ -1,128 +1,19 @@
-import { computeAttendance } from '@/lib/engine/compute-attendance';
-import type {
-  CalendarRule,
-  DayOfWeek,
-  Enrollment,
-  ManualOverride,
-  School,
-  Student,
-  SystemSettings,
-} from '@/lib/engine/types';
-import { createClient } from '@/lib/supabase/server';
-import { getSystemSettings } from '@/lib/supabase/settings';
-import { todayInTimeZone } from '@/lib/utils/dates';
+import { loadAttendancePage } from '@/lib/services/attendance/loadAttendancePage';
 import { AttendanceView } from './page/AttendanceView';
 
 interface PageProps {
   searchParams: Promise<{ date?: string }>;
 }
 
-function toEngineStudent(row: Record<string, unknown>): Student {
-  return {
-    id: row.id as string,
-    name: row.name as string,
-    schoolId: (row.school_id as string) ?? '',
-    dateOfBirth: (row.date_of_birth as string) ?? null,
-    dropOffOnly: (row.drop_off_only as boolean) ?? false,
-    dismissalTime: (row.dismissal_time as string) ?? null,
-    earlyDismissalTime: (row.early_dismissal_time as string) ?? null,
-    status: (row.status as 'active' | 'pending' | 'former') ?? 'active',
-  };
-}
-
-function toEngineEnrollment(row: Record<string, unknown>): Enrollment {
-  return {
-    id: row.id as string,
-    studentId: row.student_id as string,
-    startDate: row.start_date as string,
-    endDate: (row.end_date as string) ?? null,
-    contractDays: (row.contract_days as DayOfWeek[]) ?? [],
-    status: (row.status as 'pending' | 'active' | 'cancelled') ?? 'active',
-  };
-}
-
-function toEngineRule(row: Record<string, unknown>): CalendarRule {
-  return {
-    id: row.id as string,
-    ruleType: row.rule_type as CalendarRule['ruleType'],
-    targetType: row.target_type as CalendarRule['targetType'],
-    targetStudentId: (row.target_student_id as string) ?? null,
-    targetSchoolId: (row.target_school_id as string) ?? null,
-    startDate: row.start_date as string,
-    endDate: row.end_date as string,
-    daysOfWeek: (row.days_of_week as DayOfWeek[]) ?? null,
-    switchFromTo: (row.switch_from_to as string) ?? null,
-    startWeek: (row.start_week as 'Absent' | 'Present') ?? null,
-    earlyDismissalTime: (row.early_dismissal_time as string) ?? null,
-    isActive: (row.is_active as boolean) ?? true,
-  };
-}
-
-function toEngineSchool(row: Record<string, unknown>): School {
-  return {
-    id: row.id as string,
-    name: row.name as string,
-    standardDismissalTime: (row.standard_dismissal_time as string) ?? '15:00',
-    earlyDismissalTime: (row.early_dismissal_time as string) ?? '14:00',
-  };
-}
-
 export default async function AttendancePage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const supabase = await createClient();
-  const settings = await getSystemSettings(supabase);
-  const dateStr = params.date ?? todayInTimeZone(settings.timezone);
-  const date = new Date(`${dateStr}T00:00:00`);
+  const day = await loadAttendancePage(params.date);
+  const { date: dateStr, results } = day;
 
-  const [
-    { data: studentsRaw },
-    { data: enrollmentsRaw },
-    { data: rulesRaw },
-    { data: schoolsRaw },
-    { data: overridesRaw },
-  ] = await Promise.all([
-    supabase.from('asp_students').select('*').eq('status', 'active'),
-    supabase.from('asp_enrollments').select('*').eq('status', 'active'),
-    supabase.from('asp_calendar_rules').select('*').eq('is_active', true),
-    supabase.from('asp_schools').select('*'),
-    supabase
-      .from('asp_daily_attendance')
-      .select('*')
-      .eq('date', dateStr)
-      .eq('is_manual_override', true),
-  ]);
-
-  const students = (studentsRaw ?? []).map(toEngineStudent);
-  const enrollments = (enrollmentsRaw ?? []).map(toEngineEnrollment);
-  const rules = (rulesRaw ?? []).map(toEngineRule);
-  const schools = (schoolsRaw ?? []).map(toEngineSchool);
-
-  const overrides: ManualOverride[] = (overridesRaw ?? []).map((o) => ({
-    studentId: o.student_id,
-    status: o.status,
-    effectiveDismissalTime: o.effective_dismissal_time,
-  }));
-
-  const engineSettings: SystemSettings = {
-    defaultDismissalTime: settings.defaultDismissalTime,
-    defaultEarlyDismissalTime: settings.defaultEarlyDismissalTime,
-    timezone: settings.timezone,
-  };
-
-  const results = computeAttendance({
-    date,
-    students,
-    enrollments,
-    rules,
-    schools,
-    settings: engineSettings,
-    existingOverrides: overrides,
-  });
-
-  const schoolMap = new Map((schoolsRaw ?? []).map((s) => [s.id, s.name]));
-  const studentMap = new Map((studentsRaw ?? []).map((s) => [s.id, s]));
+  const schoolMap = new Map(day.schools.map((s) => [s.id, s.name]));
+  const studentMap = new Map(day.students.map((s) => [s.id, s]));
   const ruleNames: Record<string, string> = {};
-  for (const r of rulesRaw ?? []) {
+  for (const r of day.rules) {
     ruleNames[r.id] = `${r.rule_type}${r.target_name ? ` (${r.target_name})` : ''}`;
   }
 

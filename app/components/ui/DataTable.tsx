@@ -32,7 +32,9 @@ export function DataTable<T extends Record<string, unknown>>({
   const [search, setSearch] = useState('');
 
   const filtered = useMemo(() => {
-    if (!search || searchKeys.length === 0) return data;
+    if (!search || searchKeys.length === 0) {
+      return data;
+    }
     const lower = search.toLowerCase();
     return data.filter((row) =>
       searchKeys.some((key) => {
@@ -43,13 +45,21 @@ export function DataTable<T extends Record<string, unknown>>({
   }, [data, search, searchKeys]);
 
   const sorted = useMemo(() => {
-    if (!sortKey) return filtered;
+    if (!sortKey) {
+      return filtered;
+    }
     return [...filtered].sort((a, b) => {
       const aVal = a[sortKey];
       const bVal = b[sortKey];
-      if (aVal == null && bVal == null) return 0;
-      if (aVal == null) return 1;
-      if (bVal == null) return -1;
+      if (aVal == null && bVal == null) {
+        return 0;
+      }
+      if (aVal == null) {
+        return 1;
+      }
+      if (bVal == null) {
+        return -1;
+      }
       const cmp = String(aVal).localeCompare(String(bVal));
       return sortDir === 'asc' ? cmp : -cmp;
     });
