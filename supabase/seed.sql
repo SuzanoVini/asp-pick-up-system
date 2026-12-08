@@ -79,6 +79,10 @@ INSERT INTO asp_enrollments (id, student_id, start_date, end_date, contract_days
   ('d0000000-0000-0000-0000-000000000011', 'b0000000-0000-0000-0000-000000000011', '2024-09-03', '2025-06-30', '{Mon,Tue,Wed,Thu,Fri}', 'cancelled', 'Family relocated'),
   ('d0000000-0000-0000-0000-000000000012', 'b0000000-0000-0000-0000-000000000012', '2024-09-03', '2025-03-15', '{Mon,Wed,Fri}', 'cancelled', 'Schedule conflict');
 
+-- Children with no school pickup, only a drive home
+UPDATE asp_enrollments SET drop_off_days = contract_days
+WHERE student_id IN (SELECT id FROM asp_students WHERE drop_off_only);
+
 -- =============================================================================
 -- STAFF (6 total: mix of capabilities)
 -- =============================================================================

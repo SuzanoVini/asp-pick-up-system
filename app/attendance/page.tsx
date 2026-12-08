@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/settings/PageTitle';
 import { loadAttendancePage } from '@/lib/services/attendance/loadAttendancePage';
 import { AttendanceView } from './page/AttendanceView';
 
@@ -24,18 +25,19 @@ export default async function AttendancePage({ searchParams }: PageProps) {
       studentName: student?.name ?? 'Unknown',
       schoolName: schoolMap.get(student?.school_id ?? '') ?? 'Unknown',
       status: r.status,
-      effectiveDismissalTime: r.effectiveDismissalTime,
+      dismissalTime: r.dismissalTime,
+      reason: r.reason,
       needsBooster: r.needsBooster,
       appliedRules: r.appliedRules,
-      conflicts: r.conflicts,
+      warnings: r.warnings,
       isManualOverride: r.isManualOverride,
     };
   });
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Attendance</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle title="Attendance" scope="attendance" />
         <form className="flex items-center gap-2">
           <label htmlFor="date" className="text-sm font-medium text-gray-700">
             Date:
@@ -61,7 +63,7 @@ export default async function AttendancePage({ searchParams }: PageProps) {
         <span>Present: {rows.filter((r) => ['P', 'E', 'ED'].includes(r.status)).length}</span>
         <span>Absent: {rows.filter((r) => r.status === 'A').length}</span>
         <span>Drop-off: {rows.filter((r) => r.status === 'D').length}</span>
-        <span>Conflicts: {rows.filter((r) => r.conflicts.length > 0).length}</span>
+        <span>Warnings: {rows.filter((r) => r.warnings.length > 0).length}</span>
       </div>
 
       <AttendanceView rows={rows} date={dateStr} ruleNames={ruleNames} />

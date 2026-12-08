@@ -46,7 +46,7 @@ export type Database = {
           end_date: string;
           id: string;
           is_active: boolean;
-          rule_type: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day';
+          rule_type: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Student Recurring Schedule' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day';
           start_date: string;
           start_week: 'Absent' | 'Present' | null;
           switch_from_to: string | null;
@@ -66,7 +66,7 @@ export type Database = {
           end_date: string;
           id?: string | undefined;
           is_active?: boolean | undefined;
-          rule_type: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day';
+          rule_type: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Student Recurring Schedule' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day';
           start_date: string;
           start_week?: 'Absent' | 'Present' | null | undefined;
           switch_from_to?: string | null | undefined;
@@ -86,7 +86,7 @@ export type Database = {
           end_date?: string | undefined;
           id?: string | undefined;
           is_active?: boolean | undefined;
-          rule_type?: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day' | undefined;
+          rule_type?: 'District-Wide Break' | 'District Pro-D Day' | 'School-Specific Holiday' | 'School Pro-D Day' | 'Early Dismissal' | 'Student Temporary Absence' | 'Student Recurring Schedule' | 'Attends Every Other Week' | 'Temporary Day Switch' | 'Extra Pickup Day' | undefined;
           start_date?: string | undefined;
           start_week?: 'Absent' | 'Present' | null | undefined;
           switch_from_to?: string | null | undefined;
@@ -113,7 +113,10 @@ export type Database = {
           is_manual_override: boolean;
           materialized_at: string;
           modified_by: string;
+          needs_booster: boolean | null;
           original_status: string | null;
+          resolved_dismissal_time: string | null;
+          resolved_status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D' | null;
           status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
           student_id: string;
           updated_at: string;
@@ -129,7 +132,10 @@ export type Database = {
           is_manual_override?: boolean | undefined;
           materialized_at?: string | undefined;
           modified_by?: string | undefined;
+          needs_booster?: boolean | null | undefined;
           original_status?: string | null | undefined;
+          resolved_dismissal_time?: string | null | undefined;
+          resolved_status?: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D' | null | undefined;
           status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
           student_id: string;
           updated_at?: string | undefined;
@@ -145,7 +151,10 @@ export type Database = {
           is_manual_override?: boolean | undefined;
           materialized_at?: string | undefined;
           modified_by?: string | undefined;
+          needs_booster?: boolean | null | undefined;
           original_status?: string | null | undefined;
+          resolved_dismissal_time?: string | null | undefined;
+          resolved_status?: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D' | null | undefined;
           status?: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D' | undefined;
           student_id?: string | undefined;
           updated_at?: string | undefined;
@@ -194,6 +203,7 @@ export type Database = {
           contract_days: string[];
           created_at: string;
           created_by: string | null;
+          drop_off_days: string[];
           end_date: string | null;
           id: string;
           notes: string | null;
@@ -207,6 +217,7 @@ export type Database = {
           contract_days: string[];
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          drop_off_days?: string[] | undefined;
           end_date?: string | null | undefined;
           id?: string | undefined;
           notes?: string | null | undefined;
@@ -220,6 +231,7 @@ export type Database = {
           contract_days?: string[] | undefined;
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          drop_off_days?: string[] | undefined;
           end_date?: string | null | undefined;
           id?: string | undefined;
           notes?: string | null | undefined;
@@ -279,6 +291,7 @@ export type Database = {
           attendance_status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
           created_at: string;
           created_by: string | null;
+          dismissal_time: string | null;
           drop_off_only: boolean;
           id: string;
           needs_booster: boolean;
@@ -294,6 +307,7 @@ export type Database = {
           attendance_status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          dismissal_time?: string | null | undefined;
           drop_off_only?: boolean | undefined;
           id?: string | undefined;
           needs_booster?: boolean | undefined;
@@ -309,6 +323,7 @@ export type Database = {
           attendance_status?: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D' | undefined;
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          dismissal_time?: string | null | undefined;
           drop_off_only?: boolean | undefined;
           id?: string | undefined;
           needs_booster?: boolean | undefined;
@@ -532,6 +547,7 @@ export type Database = {
           status: 'active' | 'inactive';
           updated_at: string;
           updated_by: string | null;
+          weekday_dismissal_times: Json;
         };
         Insert: {
           address?: string | null | undefined;
@@ -546,6 +562,7 @@ export type Database = {
           status?: 'active' | 'inactive' | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
+          weekday_dismissal_times?: Json | undefined;
         };
         Update: {
           address?: string | null | undefined;
@@ -560,6 +577,7 @@ export type Database = {
           status?: 'active' | 'inactive' | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
+          weekday_dismissal_times?: Json | undefined;
         };
         Relationships: [
         ];
@@ -717,6 +735,7 @@ export type Database = {
           status: 'active' | 'pending' | 'former';
           updated_at: string;
           updated_by: string | null;
+          uses_home_drop_off: boolean;
         };
         Insert: {
           comments_dropoff?: string | null | undefined;
@@ -737,6 +756,7 @@ export type Database = {
           status?: 'active' | 'pending' | 'former' | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
+          uses_home_drop_off?: boolean | undefined;
         };
         Update: {
           comments_dropoff?: string | null | undefined;
@@ -757,6 +777,7 @@ export type Database = {
           status?: 'active' | 'pending' | 'former' | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
+          uses_home_drop_off?: boolean | undefined;
         };
         Relationships: [
           { foreignKeyName: 'asp_students_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
@@ -930,6 +951,11 @@ export type Database = {
     Views: {
     };
     Functions: {
+      asp_clear_attendance_override: { Args: { p_student_id: string | null; p_date: string | null }; Returns: undefined };
+      asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
+      asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
+      asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };
+      asp_sync_plan: { Args: { p_date: string | null }; Returns: undefined };
       assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
       assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       auth_role: { Args: Record<PropertyKey, never>; Returns: string };

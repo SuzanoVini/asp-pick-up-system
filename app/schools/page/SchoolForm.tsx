@@ -1,35 +1,29 @@
 'use client';
 
 import { createSchoolAction, updateSchoolAction } from '@/actions/schools';
+import { FormField } from '@/components/ui/FormField';
 import { RecordForm } from '@/components/ui/RecordForm';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/RecordForm/fields';
 import { initialValues, useRecordForm } from '@/hooks/useRecordForm';
+import type { Row } from '@/lib/supabase/types';
+import { WeekdayTimes, type WeekdayTimeValues } from './WeekdayTimes';
 
 interface SchoolFormProps {
-  school?:
-    | {
-        id: string;
-        name: string;
-        address: string | null;
-        standard_dismissal_time: string | null;
-        early_dismissal_time: string | null;
-        status: string;
-      }
-    | undefined;
+  school?: Row<'asp_schools'> | undefined;
+  defaultTimes: { standard_dismissal_time: string; early_dismissal_time: string };
   onClose: () => void;
 }
 
 const DEFAULTS = {
   name: '',
   address: '',
-  standard_dismissal_time: '15:00',
-  early_dismissal_time: '14:00',
+  weekday_dismissal_times: {} as WeekdayTimeValues,
   status: 'active',
 };
 
-export function SchoolForm({ school, onClose }: SchoolFormProps) {
+export function SchoolForm({ school, defaultTimes, onClose }: SchoolFormProps) {
   const form = useRecordForm({
-    initial: initialValues(DEFAULTS, school),
+    initial: initialValues({ ...DEFAULTS, ...defaultTimes }, school),
     onClose,
     save: (values) => {
       const data = { ...values, address: values.address || null };
@@ -56,6 +50,13 @@ export function SchoolForm({ school, onClose }: SchoolFormProps) {
           {...form.field('early_dismissal_time')}
         />
       </div>
+      <FormField label="Days with a different time" error={form.errors.weekday_dismissal_times}>
+        <WeekdayTimes
+          schoolName={form.values.name}
+          value={form.values.weekday_dismissal_times}
+          onChange={(times) => form.set('weekday_dismissal_times', times)}
+        />
+      </FormField>
       {school && (
         <SelectField
           label="Status"

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/settings/PageTitle';
 import { loadAttendancePage } from '@/lib/services/attendance/loadAttendancePage';
 import { categorizeStudents } from './page/categorize';
 import { KidsAndSchoolsView } from './page/KidsAndSchoolsView';
@@ -14,8 +15,8 @@ export default async function KidsAndSchoolsPage({ searchParams }: PageProps) {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Kids & Schools</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle title="Kids & Schools" scope="attendance" />
         <form className="flex items-center gap-2">
           <label htmlFor="date" className="text-sm font-medium text-gray-700">
             Date:

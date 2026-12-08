@@ -1,28 +1,27 @@
 import type { Db } from '@/lib/supabase/db';
+import { todayInTimeZone } from '@/lib/utils/dates';
 import type { AttendanceResult } from '../engine/types';
 import { loadAttendanceDay } from '../services/attendance/loadAttendanceDay';
 
+/** Calculates a day's attendance, and saves it unless the day is over. */
 export async function materializeAttendanceForDate(
   supabase: Db,
   date: string
 ): Promise<AttendanceResult[]> {
-  const { results } = await loadAttendanceDay(supabase, date);
+  const { results, settings } = await loadAttendanceDay(supabase, date);
+  if (date < todayInTimeZone(settings.timezone)) {
+    return results;
+  }
 
-  const now = new Date().toISOString();
-  const rows = results.map((result) => ({
-    student_id: result.studentId,
-    date,
-    status: result.status,
-    original_status: result.status,
-    effective_dismissal_time: result.effectiveDismissalTime,
-    is_manual_override: result.isManualOverride,
-    applied_rule_ids: result.appliedRules,
-    modified_by: result.isManualOverride ? 'manual' : 'system',
-    materialized_at: now,
-  }));
-  const { error } = await supabase.rpc('persist_materialized_attendance_and_sync_plan', {
+  const { error } = await supabase.rpc('asp_save_attendance', {
     p_date: date,
-    p_rows: rows,
+    p_rows: results.map((result) => ({
+      student_id: result.studentId,
+      status: result.status,
+      dismissal_time: result.dismissalTime,
+      needs_booster: result.needsBooster,
+      applied_rule_ids: result.appliedRules,
+    })),
   });
   if (error) {
     throw error;

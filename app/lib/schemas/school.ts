@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
-export const schoolStatusEnum = z.enum(['active', 'inactive']);
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:\d{2})?$/, 'Enter a time');
 
-export const createSchoolSchema = z.object({
+const schoolFields = z.object({
   name: z.string().trim().min(1).max(500),
-  address: z.string().trim().max(2000).nullable().optional(),
-  standard_dismissal_time: z.string().default('15:00'),
-  early_dismissal_time: z.string().default('14:00'),
-  status: schoolStatusEnum.default('active'),
+  address: z.string().trim().max(2000).nullable(),
+  standard_dismissal_time: time,
+  early_dismissal_time: time,
+  weekday_dismissal_times: z.partialRecord(z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']), time),
+  status: z.enum(['active', 'inactive']),
 });
 
-export const updateSchoolSchema = createSchoolSchema.partial();
-
-export type CreateSchoolInput = z.infer<typeof createSchoolSchema>;
-export type UpdateSchoolInput = z.infer<typeof updateSchoolSchema>;
+// No defaults here: a default in a partial update would overwrite what was not sent.
+export const updateSchoolSchema = schoolFields.partial();
+export const createSchoolSchema = updateSchoolSchema.required({ name: true });

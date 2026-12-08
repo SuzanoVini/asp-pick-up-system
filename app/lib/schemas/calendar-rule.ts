@@ -1,116 +1,79 @@
 import { z } from 'zod';
+import { parseSwitch } from '@/lib/engine/rules';
 import { isoDateSchema } from './route-management-schemas';
 
-export const ruleTypeEnum = z.enum([
+export const RULE_TYPES = [
   'District-Wide Break',
   'District Pro-D Day',
   'School-Specific Holiday',
   'School Pro-D Day',
   'Early Dismissal',
   'Student Temporary Absence',
+  'Student Recurring Schedule',
   'Attends Every Other Week',
   'Temporary Day Switch',
   'Extra Pickup Day',
-]);
+] as const;
 
-export const targetTypeEnum = z.enum(['all', 'school', 'student']);
+/** These move or add one child's days, so a school or everyone makes no sense. */
+export const STUDENT_ONLY_TYPES: readonly string[] = ['Temporary Day Switch', 'Extra Pickup Day'];
 
-const dayOfWeek = z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const optionalId = z.preprocess((value) => value || null, z.guid().nullable());
 
-function optionalUuid(message: string) {
-  return z.preprocess(
-    (value) => (value === '' ? null : value),
-    z
-      .string()
-      .refine((value) => uuidPattern.test(value), message)
-      .nullable()
-      .optional()
-  );
+const fields = z.object({
+  rule_type: z.enum(RULE_TYPES),
+  target_type: z.enum(['all', 'school', 'student']),
+  target_student_id: optionalId,
+  target_school_id: optionalId,
+  target_name: z.string().trim().max(500).nullable().optional(),
+  start_date: isoDateSchema,
+  end_date: isoDateSchema,
+  days_of_week: z
+    .array(z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']))
+    .nullable()
+    .optional(),
+  switch_from_to: z.string().nullable().optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  start_week: z.enum(['Absent', 'Present']).nullable().optional(),
+  early_dismissal_time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d(:\d{2})?$/, 'Enter a time')
+    .nullable()
+    .optional(),
+});
+
+type RuleFields = z.infer<typeof fields>;
+
+/** What each rule still needs before it would do anything, as [field, message]. */
+function problems(rule: RuleFields): [keyof RuleFields, string][] {
+  const { rule_type: type, target_type: target } = rule;
+  const isSwitch = type === 'Temporary Day Switch';
+  const checks: [boolean, keyof RuleFields, string][] = [
+    [rule.end_date < rule.start_date, 'end_date', 'End date must be on or after start date'],
+    [target === 'school' && !rule.target_school_id, 'target_school_id', 'Select a school'],
+    [target === 'student' && !rule.target_student_id, 'target_student_id', 'Select a student'],
+    [
+      STUDENT_ONLY_TYPES.includes(type) && target !== 'student',
+      'target_type',
+      'This rule is for one student',
+    ],
+    [
+      isSwitch && !parseSwitch(rule.switch_from_to ?? null),
+      'switch_from_to',
+      'Choose two different days',
+    ],
+    [
+      type === 'Attends Every Other Week' && !rule.start_week,
+      'start_week',
+      'Choose whether the first week is absent or present',
+    ],
+  ];
+  return checks.filter(([failed]) => failed).map(([, field, message]) => [field, message]);
 }
 
-export const createCalendarRuleSchema = z
-  .object({
-    rule_type: ruleTypeEnum,
-    target_type: targetTypeEnum,
-    target_student_id: optionalUuid('Select a student'),
-    target_school_id: optionalUuid('Select a school'),
-    target_name: z.string().trim().max(500).nullable().optional(),
-    start_date: isoDateSchema,
-    end_date: isoDateSchema,
-    days_of_week: z.array(dayOfWeek).nullable().optional(),
-    switch_from_to: z.string().trim().max(20).nullable().optional(),
-    description: z.string().trim().max(2000).nullable().optional(),
-    start_week: z.enum(['Absent', 'Present']).nullable().optional(),
-    early_dismissal_time: z.string().nullable().optional(),
-    is_active: z.boolean().default(true),
-  })
-  .refine((data) => data.end_date >= data.start_date, {
-    message: 'End date must be on or after start date',
-    path: ['end_date'],
-  })
-  .refine(
-    (data) => {
-      if (data.target_type !== 'school') {
-        return true;
-      }
-      return !!data.target_school_id;
-    },
-    { message: 'Select a school', path: ['target_school_id'] }
-  )
-  .refine(
-    (data) => {
-      if (data.target_type !== 'student') {
-        return true;
-      }
-      return !!data.target_student_id;
-    },
-    { message: 'Select a student', path: ['target_student_id'] }
-  )
-  .refine(
-    (data) => {
-      if (data.rule_type === 'Temporary Day Switch') {
-        return !!data.switch_from_to;
-      }
-      return true;
-    },
-    { message: 'Switch days required for day switch rules', path: ['switch_from_to'] }
-  )
-  .refine(
-    (data) => {
-      if (data.rule_type === 'Attends Every Other Week') {
-        return !!data.start_week;
-      }
-      return true;
-    },
-    { message: 'Start week required for alternating week rules', path: ['start_week'] }
-  );
-
-export const updateCalendarRuleSchema = z
-  .object({
-    rule_type: ruleTypeEnum.optional(),
-    target_type: targetTypeEnum.optional(),
-    target_student_id: optionalUuid('Select a student'),
-    target_school_id: optionalUuid('Select a school'),
-    target_name: z.string().trim().max(500).nullable().optional(),
-    start_date: isoDateSchema.optional(),
-    end_date: isoDateSchema.optional(),
-    days_of_week: z.array(dayOfWeek).nullable().optional(),
-    switch_from_to: z.string().trim().max(20).nullable().optional(),
-    description: z.string().trim().max(2000).nullable().optional(),
-    start_week: z.enum(['Absent', 'Present']).nullable().optional(),
-    early_dismissal_time: z.string().nullable().optional(),
-    is_active: z.boolean().optional(),
-  })
-  .refine(
-    (data) => {
-      if (data.end_date && data.start_date) {
-        return data.end_date >= data.start_date;
-      }
-      return true;
-    },
-    { message: 'End date must be on or after start date', path: ['end_date'] }
-  );
-
-export type CreateCalendarRuleInput = z.infer<typeof createCalendarRuleSchema>;
-export type UpdateCalendarRuleInput = z.infer<typeof updateCalendarRuleSchema>;
+/** A complete rule, for both creating and editing. */
+export const calendarRuleSchema = fields.superRefine((rule, context) => {
+  for (const [field, message] of problems(rule)) {
+    context.addIssue({ code: 'custom', path: [field], message });
+  }
+});

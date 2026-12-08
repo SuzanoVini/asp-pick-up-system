@@ -1,34 +1,6 @@
-import type { DayOfWeek } from '../engine/types';
 import type { ManagedRouteRow, ManagedStopRow, RoutePlanStudentRow } from './management-types';
 import { validateReadiness } from './readiness';
 import type { RouteStop, VehicleRoute } from './types';
-
-const weekdays: Array<DayOfWeek | null> = [null, 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', null];
-
-export function dateToWeekday(date: string): DayOfWeek | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!match) {
-    return null;
-  }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (year < 1) {
-    return null;
-  }
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  parsed.setUTCFullYear(year);
-  if (
-    parsed.getUTCFullYear() !== year ||
-    parsed.getUTCMonth() !== month - 1 ||
-    parsed.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  return weekdays[parsed.getUTCDay()] ?? null;
-}
 
 export function isRoutablePlanStudent(student: RoutePlanStudentRow): boolean {
   return (

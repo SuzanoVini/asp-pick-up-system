@@ -3,18 +3,6 @@ interface NamedRecord {
   name: string;
 }
 
-export const RULE_TYPES = [
-  'District-Wide Break',
-  'District Pro-D Day',
-  'School-Specific Holiday',
-  'School Pro-D Day',
-  'Early Dismissal',
-  'Student Temporary Absence',
-  'Attends Every Other Week',
-  'Temporary Day Switch',
-  'Extra Pickup Day',
-] as const;
-
 export const RULE_DEFAULTS = {
   rule_type: 'District-Wide Break',
   target_type: 'all',
@@ -23,7 +11,7 @@ export const RULE_DEFAULTS = {
   start_date: '',
   end_date: '',
   days_of_week: [] as string[],
-  switch_from_to: '',
+  switch_from_to: 'Mon>Tue',
   description: '',
   start_week: '',
   early_dismissal_time: '',
@@ -85,6 +73,5 @@ export function toRulePayload(
     start_week: when(uses.startWeek, values.start_week),
     early_dismissal_time: when(uses.earlyTime, values.early_dismissal_time),
     description: values.description || null,
-    is_active: true,
   };
 }

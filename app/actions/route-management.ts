@@ -31,7 +31,12 @@ import {
 } from '../lib/schemas/route-management-schemas';
 import { getAuthorizedUser, requireOwner } from '../lib/security/authorization';
 import { getPlanStudents } from '../lib/supabase/route-plan-students';
-import { getPlanById, getPlanForDate, replacePlanSnapshot } from '../lib/supabase/route-plans';
+import {
+  getPlanById,
+  getPlanForDate,
+  replacePlanSnapshot,
+  syncPlan,
+} from '../lib/supabase/route-plans';
 import {
   assignRouteSchoolGroup,
   assignRouteStudent,
@@ -162,10 +167,7 @@ export async function createOrRefreshRoutePlan(input: CreateOrRefreshRoutePlanIn
 
   if (!existingPlan || (existingPlan.status === 'draft' && routes.length === 0)) {
     const [studentsResult, schoolsResult] = await Promise.all([
-      supabase
-        .from('asp_students')
-        .select('id, name, school_id, drop_off_only')
-        .eq('status', 'active'),
+      supabase.from('asp_students').select('id, name, school_id').eq('status', 'active'),
       supabase.from('asp_schools').select('id, name'),
     ]);
     if (studentsResult.error) {
@@ -190,7 +192,7 @@ export async function createOrRefreshRoutePlan(input: CreateOrRefreshRoutePlanIn
         student_id: result.studentId,
         school_id: school?.id ?? null,
         attendance_status: result.status,
-        drop_off_only: student.drop_off_only ?? false,
+        drop_off_only: result.status === 'D',
         needs_booster: result.needsBooster,
         student_name_snapshot: student.name,
         school_name_snapshot: school?.name ?? 'Unassigned school',
@@ -198,6 +200,7 @@ export async function createOrRefreshRoutePlan(input: CreateOrRefreshRoutePlanIn
     });
 
     plan = await replacePlanSnapshot(supabase, date, snapshots);
+    await syncPlan(supabase, date);
   }
 
   if (plan && plan.status === 'draft' && routes.length === 0) {

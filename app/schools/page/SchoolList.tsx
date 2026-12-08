@@ -6,19 +6,17 @@ import { deleteSchoolAction } from '@/actions/schools';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import type { Row } from '@/lib/supabase/types';
 import { SchoolForm } from './SchoolForm';
 
-interface School {
-  id: string;
-  name: string;
-  address: string | null;
-  standard_dismissal_time: string | null;
-  early_dismissal_time: string | null;
-  status: string;
-  student_count?: number;
+type School = Row<'asp_schools'>;
+
+interface SchoolListProps {
+  schools: School[];
+  defaultTimes: { standard_dismissal_time: string; early_dismissal_time: string };
 }
 
-export function SchoolList({ schools }: { schools: School[] }) {
+export function SchoolList({ schools, defaultTimes }: SchoolListProps) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<School | null>(null);
   const [deleting, setDeleting] = useState<School | null>(null);
@@ -100,6 +98,7 @@ export function SchoolList({ schools }: { schools: School[] }) {
     return (
       <SchoolForm
         school={editing ?? undefined}
+        defaultTimes={defaultTimes}
         onClose={() => {
           setShowForm(false);
           setEditing(null);

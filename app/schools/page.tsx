@@ -1,13 +1,24 @@
+import { PageTitle } from '@/components/settings/PageTitle';
+import { loadSettings } from '@/lib/settings/load';
 import { loadSchools } from './page/page-data';
 import { SchoolList } from './page/SchoolList';
+import { SchoolTimes } from './page/SchoolTimes';
 
 export default async function SchoolsPage() {
-  const schools = await loadSchools();
+  const [schools, settings] = await Promise.all([loadSchools(), loadSettings()]);
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Schools</h1>
-      <SchoolList schools={schools} />
+      <PageTitle title="Schools" scope="schools">
+        <SchoolTimes schools={schools} />
+      </PageTitle>
+      <SchoolList
+        schools={schools}
+        defaultTimes={{
+          standard_dismissal_time: settings.defaultDismissalTime,
+          early_dismissal_time: settings.defaultEarlyDismissalTime,
+        }}
+      />
     </div>
   );
 }

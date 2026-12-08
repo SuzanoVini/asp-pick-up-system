@@ -11,6 +11,7 @@ export const createEnrollmentSchema = z
     start_date: isoDateSchema,
     end_date: isoDateSchema.nullable().optional(),
     contract_days: z.array(dayOfWeek).min(1).max(5),
+    drop_off_days: z.array(dayOfWeek).default([]),
     status: enrollmentStatusEnum.default('pending'),
     notes: z.string().trim().max(2000).nullable().optional(),
   })
@@ -29,6 +30,7 @@ export const updateEnrollmentSchema = z
     start_date: isoDateSchema.optional(),
     end_date: isoDateSchema.nullable().optional(),
     contract_days: z.array(dayOfWeek).min(1).max(5).optional(),
+    drop_off_days: z.array(dayOfWeek).optional(),
     status: enrollmentStatusEnum.optional(),
     notes: z.string().trim().max(2000).nullable().optional(),
   })

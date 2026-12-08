@@ -1,5 +1,6 @@
 import { computeAttendance } from '@/lib/engine/compute-attendance';
 import type { AttendanceResult } from '@/lib/engine/types';
+import type { Settings } from '@/lib/settings/definitions';
 import { getManualOverrides } from '@/lib/supabase/attendance';
 import { getCalendarRules } from '@/lib/supabase/calendar-rules';
 import type { Db } from '@/lib/supabase/db';
@@ -23,28 +24,36 @@ export interface AttendanceDay {
   students: StudentRow[];
   schools: SchoolRow[];
   rules: RuleRow[];
+  settings: Settings;
 }
 
-/** Loads everything that decides attendance on a date and calculates it. */
-export async function loadAttendanceDay(supabase: Db, date: string): Promise<AttendanceDay> {
-  const [students, enrollments, rules, schools, overrides, settings] = await Promise.all([
+/** Everything that decides attendance, apart from the date and what was set by hand. */
+export async function loadAttendanceInput(supabase: Db) {
+  const [students, enrollments, rules, schools, settings] = await Promise.all([
     getStudents(supabase, { status: 'active' }),
     getEnrollments(supabase, { status: 'active' }),
     getCalendarRules(supabase, { isActive: true }),
     getSchools(supabase),
-    getManualOverrides(supabase, date),
     getSystemSettings(supabase),
   ]);
+  return {
+    rows: { students, rules, schools, settings },
+    input: {
+      students: students.map(toStudent),
+      enrollments: enrollments.map(toEnrollment),
+      rules: rules.map(toRule),
+      schools: schools.map(toSchool),
+      settings,
+    },
+  };
+}
 
-  const results = computeAttendance({
-    date: new Date(`${date}T00:00:00`),
-    students: students.map(toStudent),
-    enrollments: enrollments.map(toEnrollment),
-    rules: rules.map(toRule),
-    schools: schools.map(toSchool),
-    settings,
-    existingOverrides: overrides.map(toOverride),
-  });
-
-  return { results, students, schools, rules };
+/** Loads everything that decides attendance on a date and calculates it. */
+export async function loadAttendanceDay(supabase: Db, date: string): Promise<AttendanceDay> {
+  const [{ rows, input }, overrides] = await Promise.all([
+    loadAttendanceInput(supabase),
+    getManualOverrides(supabase, date),
+  ]);
+  const results = computeAttendance({ ...input, date, overrides: overrides.map(toOverride) });
+  return { results, ...rows };
 }

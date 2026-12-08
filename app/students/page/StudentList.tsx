@@ -20,7 +20,7 @@ interface Student {
   school_id: string | null;
   date_of_birth: string | null;
   home_address: string | null;
-  drop_off_only: boolean;
+  uses_home_drop_off: boolean;
   dismissal_time: string | null;
   early_dismissal_time: string | null;
   first_pickup_date: string | null;
@@ -30,6 +30,7 @@ interface Student {
 }
 
 interface Props {
+  boosterAge: number;
   students: Student[];
   schools: School[];
   guardiansByStudent: Record<
@@ -43,12 +44,13 @@ interface Props {
       start_date: string;
       end_date: string | null;
       contract_days: string[];
+      drop_off_days: string[];
       status: string;
     }[]
   >;
 }
 
-function AgeCell({ dateOfBirth }: { dateOfBirth: string | null }) {
+function AgeCell({ dateOfBirth, boosterAge }: { dateOfBirth: string | null; boosterAge: number }) {
   if (!dateOfBirth) {
     return '-';
   }
@@ -56,7 +58,7 @@ function AgeCell({ dateOfBirth }: { dateOfBirth: string | null }) {
   return (
     <span>
       {age}
-      {age < 9 && (
+      {age < boosterAge && (
         <span className="ml-1 inline-flex items-center rounded-full bg-orange-100 px-1.5 py-0.5 text-xs text-orange-800">
           B
         </span>
@@ -70,6 +72,7 @@ export function StudentList({
   schools,
   guardiansByStudent,
   enrollmentsByStudent,
+  boosterAge,
 }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Student | null>(null);
@@ -102,12 +105,12 @@ export function StudentList({
     {
       key: 'date_of_birth',
       label: 'Age',
-      render: (r) => <AgeCell dateOfBirth={r.date_of_birth} />,
+      render: (r) => <AgeCell dateOfBirth={r.date_of_birth} boosterAge={boosterAge} />,
     },
     {
-      key: 'drop_off_only',
-      label: 'Type',
-      render: (r) => (r.drop_off_only ? <StatusBadge status="D" type="attendance" /> : null),
+      key: 'uses_home_drop_off',
+      label: 'Home drop-off',
+      render: (r) => (r.uses_home_drop_off ? 'Yes' : ''),
     },
     {
       key: 'status',
@@ -154,6 +157,7 @@ export function StudentList({
         student={viewing}
         school={viewing.school_id ? { name: schoolMap.get(viewing.school_id) ?? '' } : null}
         guardians={guardiansByStudent[viewing.id] ?? []}
+        boosterAge={boosterAge}
         enrollments={enrollmentsByStudent[viewing.id] ?? []}
         onBack={() => setViewing(null)}
       />

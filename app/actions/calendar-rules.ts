@@ -1,12 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createCalendarRuleSchema, updateCalendarRuleSchema } from '@/lib/schemas/calendar-rule';
+import { calendarRuleSchema } from '@/lib/schemas/calendar-rule';
+import { previewRule } from '@/lib/services/attendance/previewRule';
 import * as rulesDb from '@/lib/supabase/calendar-rules';
 import { createClient } from '@/lib/supabase/server';
 
 export async function createCalendarRuleAction(formData: Record<string, unknown>) {
-  const parsed = createCalendarRuleSchema.safeParse(formData);
+  const parsed = calendarRuleSchema.safeParse(formData);
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
   }
@@ -23,7 +24,7 @@ export async function createCalendarRuleAction(formData: Record<string, unknown>
 }
 
 export async function updateCalendarRuleAction(id: string, formData: Record<string, unknown>) {
-  const parsed = updateCalendarRuleSchema.safeParse(formData);
+  const parsed = calendarRuleSchema.safeParse(formData);
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
   }
@@ -54,4 +55,16 @@ export async function deleteCalendarRuleAction(id: string) {
 
   revalidatePath('/calendar-rules');
   revalidatePath('/attendance');
+}
+
+/** Who a rule would affect, before it is saved. */
+export async function previewCalendarRuleAction(
+  id: string | undefined,
+  formData: Record<string, unknown>
+) {
+  const parsed = calendarRuleSchema.safeParse(formData);
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors };
+  }
+  return { affected: await previewRule(await createClient(), parsed.data, id) };
 }

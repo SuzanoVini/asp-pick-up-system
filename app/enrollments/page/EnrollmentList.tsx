@@ -8,6 +8,7 @@ import { type Column, DataTable } from '@/components/ui/DataTable';
 import { FilterTabs } from '@/components/ui/FilterTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { EnrollmentForm } from './EnrollmentForm';
+import { describeWeek } from './EnrollmentForm/WeekSchedule';
 
 interface Enrollment {
   id: string;
@@ -15,6 +16,7 @@ interface Enrollment {
   start_date: string;
   end_date: string | null;
   contract_days: string[];
+  drop_off_days: string[];
   status: string;
   notes: string | null;
 }
@@ -58,7 +60,7 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
     {
       key: 'contract_days',
       label: 'Days',
-      render: (r) => r.contract_days.join(', '),
+      render: (r) => describeWeek(r),
     },
     { key: 'start_date', label: 'Start', sortable: true },
     {

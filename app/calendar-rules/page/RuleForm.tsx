@@ -10,15 +10,11 @@ import {
   TextField,
 } from '@/components/ui/RecordForm/fields';
 import { initialValues, useRecordForm } from '@/hooks/useRecordForm';
+import { RULE_TYPES, STUDENT_ONLY_TYPES } from '@/lib/schemas/calendar-rule';
 import { WEEKDAYS } from '@/lib/utils/weekdays';
 import type { CalendarRuleRecord } from '@/types/calendar-rule';
-import {
-  RULE_DEFAULTS,
-  RULE_TYPES,
-  ruleFields,
-  targetTypeFor,
-  toRulePayload,
-} from './RuleForm/rule-values';
+import { RulePreview } from './RuleForm/RulePreview';
+import { RULE_DEFAULTS, ruleFields, targetTypeFor, toRulePayload } from './RuleForm/rule-values';
 
 interface NamedRecord {
   id: string;
@@ -59,6 +55,35 @@ function DayButtons({ selected, onToggle }: DayButtonsProps) {
   );
 }
 
+interface SwitchDaysProps {
+  value: string;
+  onChange: (value: string) => void;
+  error: string[] | undefined;
+}
+
+function SwitchDays({ value, onChange, error }: SwitchDaysProps) {
+  const [from = '', to = ''] = value.split('>');
+  const days = WEEKDAYS.map((day) => ({ value: day, label: day }));
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <SelectField
+        label="Instead of"
+        options={days}
+        value={from}
+        onChange={(day) => onChange(`${day}>${to}`)}
+        error={error}
+      />
+      <SelectField
+        label="Comes on"
+        options={days}
+        value={to}
+        onChange={(day) => onChange(`${from}>${day}`)}
+        error={undefined}
+      />
+    </div>
+  );
+}
+
 export function RuleForm({ rule, schools, students, onClose }: RuleFormProps) {
   const form = useRecordForm({
     initial: initialValues(RULE_DEFAULTS, rule),
@@ -91,12 +116,13 @@ export function RuleForm({ rule, schools, students, onClose }: RuleFormProps) {
         {...form.field('rule_type')}
         onChange={changeRuleType}
       />
-      {values.target_type !== 'all' && (
+      {!STUDENT_ONLY_TYPES.includes(values.rule_type) && (
         <SelectField
-          label="Target Type"
+          label="Applies to"
           options={[
-            { value: 'school', label: 'School' },
-            { value: 'student', label: 'Student' },
+            { value: 'all', label: 'Everyone' },
+            { value: 'school', label: 'One school' },
+            { value: 'student', label: 'One student' },
           ]}
           {...form.field('target_type')}
         />
@@ -130,10 +156,10 @@ export function RuleForm({ rule, schools, students, onClose }: RuleFormProps) {
         </FormField>
       )}
       {shows.switchDays && (
-        <TextField
-          label="Switch From > To (e.g. Mon>Wed)"
-          placeholder="Mon>Wed"
-          {...form.field('switch_from_to')}
+        <SwitchDays
+          value={values.switch_from_to}
+          onChange={(value) => form.set('switch_from_to', value)}
+          error={form.errors.switch_from_to}
         />
       )}
       {shows.startWeek && (
@@ -154,6 +180,7 @@ export function RuleForm({ rule, schools, students, onClose }: RuleFormProps) {
           {...form.field('early_dismissal_time')}
         />
       )}
+      <RulePreview ruleId={rule?.id} payload={() => toRulePayload(values, { schools, students })} />
       <TextAreaField
         label="Description"
         placeholder="Optional notes about this rule"

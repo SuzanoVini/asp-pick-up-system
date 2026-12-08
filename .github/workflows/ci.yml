@@ -33,3 +33,9 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      # Dates must not depend on the server's time zone.
+      - name: Test in the program's time zone
+        run: npm run test
+        env:
+          TZ: America/Vancouver

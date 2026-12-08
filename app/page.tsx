@@ -14,11 +14,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const date = new Date(`${dateStr}T00:00:00`);
   const studentMap = new Map(students.map((s) => [s.id, s]));
 
-  const presentStudents = results.filter((r) => {
-    const student = studentMap.get(r.studentId);
-    const isDropOff = student?.drop_off_only ?? false;
-    return ['P', 'E', 'ED'].includes(r.status) && !isDropOff;
-  });
+  const presentStudents = results.filter((r) => ['P', 'E', 'ED'].includes(r.status));
 
   const schoolsServed = new Set(
     presentStudents
@@ -32,7 +28,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const presentCount = presentStudents.length;
   const absentCount = results.filter((r) => r.status === 'A').length;
   const dropOffCount = results.filter((r) => r.status === 'D').length;
-  const totalExpected = results.length;
+  const totalExpected = results.filter((r) => r.status !== 'N').length;
 
   return (
     <div>

@@ -1,74 +1,66 @@
-import type { AttendanceResult } from '@/lib/engine/types';
+import type { AttendanceResult, AttendanceStatus } from '@/lib/engine/types';
 import type { AttendanceDay } from '@/lib/services/attendance/loadAttendanceDay';
 import type { SchoolRow, StudentRow } from '@/lib/services/attendance/rows';
 
-export interface SectionedStudent {
+export interface DailyStudent {
   studentId: string;
   studentName: string;
   schoolName: string;
-  schoolId: string;
-  status: string;
+  status: AttendanceStatus;
   dismissalTime: string | null;
+  isUnusualTime: boolean;
   needsBooster: boolean;
+  usesHomeDropOff: boolean;
   isOnRoute: boolean;
-  isDropOffOnly: boolean;
-  standardDismissalTime: string;
+  reason: string | null;
 }
 
-function toItem(
+type Section = 'present' | 'dropOff' | 'absent' | 'notScheduled';
+
+// The status alone decides, so every child is on exactly one list.
+const SECTION_BY_STATUS: Record<AttendanceStatus, Section> = {
+  P: 'present',
+  E: 'present',
+  ED: 'present',
+  D: 'dropOff',
+  A: 'absent',
+  N: 'notScheduled',
+};
+
+function toDailyStudent(
   result: AttendanceResult,
-  student: StudentRow,
-  school: SchoolRow | undefined
-): SectionedStudent {
-  const schoolTime = school?.standard_dismissal_time ?? null;
+  student: StudentRow | undefined,
+  school: SchoolRow | undefined,
+  plainTime: string
+): DailyStudent {
   return {
     studentId: result.studentId,
-    studentName: student.name,
-    schoolName: school?.name ?? 'Unknown',
-    schoolId: student.school_id ?? '',
+    studentName: student?.name ?? 'Unknown',
+    schoolName: school?.name ?? 'No school',
     status: result.status,
-    dismissalTime: result.effectiveDismissalTime ?? student.dismissal_time ?? schoolTime,
+    dismissalTime: result.dismissalTime,
+    isUnusualTime: result.dismissalTime !== null && result.dismissalTime !== plainTime,
     needsBooster: result.needsBooster,
+    usesHomeDropOff: student?.uses_home_drop_off ?? false,
     isOnRoute: false,
-    isDropOffOnly: student.drop_off_only ?? false,
-    standardDismissalTime: schoolTime ?? '15:00',
+    reason: result.reason,
   };
 }
 
-function sectionFor(item: SectionedStudent) {
-  if (item.isDropOffOnly && ['P', 'E', 'ED', 'D'].includes(item.status)) {
-    return 'dropOff';
-  }
-  if (item.status === 'A') {
-    return 'absent';
-  }
-  if (item.status === 'N') {
-    return 'notScheduled';
-  }
-  return ['P', 'E', 'ED'].includes(item.status) ? 'present' : null;
-}
-
-export function categorizeStudents({ results, students, schools }: AttendanceDay) {
+export function categorizeStudents({ results, students, schools, settings }: AttendanceDay) {
   const studentMap = new Map(students.map((student) => [student.id, student]));
   const schoolMap = new Map(schools.map((school) => [school.id, school]));
-  const sections: Record<'present' | 'dropOff' | 'absent' | 'notScheduled', SectionedStudent[]> = {
+  const sections: Record<Section, DailyStudent[]> = {
     present: [],
     dropOff: [],
     absent: [],
     notScheduled: [],
   };
-
   for (const result of results) {
     const student = studentMap.get(result.studentId);
-    if (!student) {
-      continue;
-    }
-    const item = toItem(result, student, schoolMap.get(student.school_id ?? ''));
-    const section = sectionFor(item);
-    if (section) {
-      sections[section].push(item);
-    }
+    const school = schoolMap.get(student?.school_id ?? '');
+    const item = toDailyStudent(result, student, school, settings.plainTime);
+    sections[SECTION_BY_STATUS[result.status]].push(item);
   }
-
   return sections;
 }

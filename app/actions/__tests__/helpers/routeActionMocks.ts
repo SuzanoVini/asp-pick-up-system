@@ -17,6 +17,7 @@ jest.mock('@/lib/supabase/route-plans', () => ({
   getPlanById: jest.fn(),
   getPlanForDate: jest.fn(),
   replacePlanSnapshot: jest.fn(),
+  syncPlan: jest.fn(),
 }));
 jest.mock('@/lib/supabase/route-plan-students', () => ({ getPlanStudents: jest.fn() }));
 jest.mock('@/lib/supabase/route-stops', () => ({
@@ -175,19 +176,21 @@ export const attendanceRows = [
   {
     studentId: '11111111-1111-4111-8111-111111111111',
     status: 'A' as const,
-    effectiveDismissalTime: null,
+    dismissalTime: null,
     needsBooster: false,
     appliedRules: [],
-    conflicts: [],
+    reason: null,
+    warnings: [],
     isManualOverride: false,
   },
   {
     studentId: '22222222-2222-4222-8222-222222222222',
     status: 'P' as const,
-    effectiveDismissalTime: '15:00',
+    dismissalTime: '15:00',
     needsBooster: true,
     appliedRules: ['rule-1'],
-    conflicts: [],
+    reason: null,
+    warnings: [],
     isManualOverride: false,
   },
 ];

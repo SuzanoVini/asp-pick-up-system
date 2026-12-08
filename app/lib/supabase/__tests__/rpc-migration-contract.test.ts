@@ -43,7 +43,7 @@ describe('Supabase RPC migration contract', () => {
 
     for (const [name, parameters] of contracts) {
       const pattern = new RegExp(
-        `create\\s+or\\s+replace\\s+function\\s+(?:public\\.)?${name}\\s*\\(([^)]*)\\)`,
+        `create\\s+(?:or\\s+replace\\s+)?function\\s+(?:public\\.)?${name}\\s*\\(([^)]*)\\)`,
         'gi'
       );
       const matches = [...migrations.matchAll(pattern)];

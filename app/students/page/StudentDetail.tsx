@@ -3,6 +3,7 @@
 import { differenceInYears } from 'date-fns';
 import { ArrowLeft } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { describeWeek } from '@/enrollments/page/EnrollmentForm/WeekSchedule';
 
 interface StudentDetailProps {
   student: {
@@ -11,7 +12,7 @@ interface StudentDetailProps {
     school_id: string | null;
     date_of_birth: string | null;
     home_address: string | null;
-    drop_off_only: boolean;
+    uses_home_drop_off: boolean;
     dismissal_time: string | null;
     early_dismissal_time: string | null;
     first_pickup_date: string | null;
@@ -32,8 +33,10 @@ interface StudentDetailProps {
     start_date: string;
     end_date: string | null;
     contract_days: string[];
+    drop_off_days: string[];
     status: string;
   }[];
+  boosterAge: number;
   onBack: () => void;
 }
 
@@ -42,12 +45,13 @@ export function StudentDetail({
   school,
   guardians,
   enrollments,
+  boosterAge,
   onBack,
 }: StudentDetailProps) {
   const age = student.date_of_birth
     ? differenceInYears(new Date(), new Date(student.date_of_birth))
     : null;
-  const needsBooster = age !== null && age < 9;
+  const needsBooster = age !== null && age < boosterAge;
 
   return (
     <div>
@@ -63,7 +67,9 @@ export function StudentDetail({
           <h2 className="text-xl font-bold">{student.name}</h2>
           <div className="flex items-center gap-2">
             <StatusBadge status={student.status} />
-            {student.drop_off_only && <StatusBadge status="D" type="attendance" />}
+            {student.uses_home_drop_off && (
+              <span className="text-xs text-gray-500">Uses home drop-off</span>
+            )}
             {needsBooster && (
               <span className="inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-medium text-orange-800">
                 Booster Required
@@ -169,7 +175,7 @@ function Contacts({
           {enrollments.map((e) => (
             <li key={e.id} className="rounded border border-gray-100 p-2 text-sm">
               <div className="flex items-center justify-between">
-                <span className="font-medium">{e.contract_days.join(', ')}</span>
+                <span className="font-medium">{describeWeek(e)}</span>
                 <StatusBadge status={e.status} />
               </div>
               <div className="text-xs text-gray-500">

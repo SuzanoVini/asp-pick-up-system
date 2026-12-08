@@ -4,163 +4,190 @@ import {
   attendanceRows,
   createClient,
   fakeSupabase,
-  getAuthorizedUser,
   getSystemSettings,
+  materializeAttendanceForDate,
+  requireOwner,
 } from './helpers/routeActionMocks';
 
 // biome-ignore-end assist/source/organizeImports: see above.
-import { revalidatePath } from 'next/cache';
-import { saveManualOverrideAction } from '../attendance';
+import { clearManualOverrideAction, saveManualOverrideAction } from '../attendance';
 
-describe('attendance synchronization RPCs', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    jest.mocked(getSystemSettings).mockResolvedValue({
-      defaultDismissalTime: '15:00',
-      defaultEarlyDismissalTime: '14:00',
-      timezone: 'America/Vancouver',
-      routeOriginLat: null,
-      routeOriginLng: null,
-    });
-  });
+const { materializeAttendanceForDate: materialize } = jest.requireActual<
+  typeof import('@/lib/routes/materialize-attendance')
+>('@/lib/routes/materialize-attendance');
 
-  it('persists all computed candidate rows in one synchronization RPC', async () => {
-    const { materializeAttendanceForDate: actualMaterialize } = jest.requireActual<
-      typeof import('@/lib/routes/materialize-attendance')
-    >('@/lib/routes/materialize-attendance');
-    const { client, calls } = fakeSupabase(
+const studentId = attendanceRows[1]?.studentId;
+const monday = '2099-01-05';
+
+const tables = {
+  asp_students: {
+    data: [
       {
-        asp_students: {
-          data: [
-            {
-              id: attendanceRows[1]?.studentId,
-              name: 'Present Student',
-              school_id: 'school-1',
-              date_of_birth: null,
-              drop_off_only: false,
-              dismissal_time: null,
-              early_dismissal_time: null,
-              status: 'active',
-            },
-          ],
-          error: null,
-        },
-        asp_enrollments: {
-          data: [
-            {
-              id: 'enrollment-1',
-              student_id: attendanceRows[1]?.studentId,
-              start_date: '2026-01-01',
-              end_date: null,
-              contract_days: ['Mon'],
-              status: 'active',
-            },
-          ],
-          error: null,
-        },
-        asp_calendar_rules: { data: [], error: null },
-        asp_schools: {
-          data: [
-            {
-              id: 'school-1',
-              name: 'School One',
-              standard_dismissal_time: '15:00',
-              early_dismissal_time: '14:00',
-            },
-          ],
-          error: null,
-        },
-        asp_daily_attendance: { data: [], error: null },
-        asp_settings: { data: [], error: null },
+        id: studentId,
+        name: 'Student Alpha',
+        school_id: 'school-1',
+        date_of_birth: '2089-06-01',
+        dismissal_time: null,
+        early_dismissal_time: null,
+        first_pickup_date: null,
+        status: 'active',
       },
-      { data: [{ student_id: attendanceRows[1]?.studentId }], error: null }
-    );
+    ],
+    error: null,
+  },
+  asp_enrollments: {
+    data: [
+      {
+        id: 'enrollment-1',
+        student_id: studentId,
+        start_date: '2026-01-01',
+        end_date: null,
+        contract_days: ['Mon'],
+        drop_off_days: [],
+        status: 'active',
+      },
+    ],
+    error: null,
+  },
+  asp_schools: {
+    data: [
+      {
+        id: 'school-1',
+        name: 'School One',
+        standard_dismissal_time: null,
+        early_dismissal_time: null,
+        weekday_dismissal_times: {},
+      },
+    ],
+    error: null,
+  },
+};
 
-    const result = await actualMaterialize(client, '2026-07-06');
+function useSettings(settings: Record<string, unknown> = {}) {
+  jest.mocked(getSystemSettings).mockResolvedValue({
+    defaultDismissalTime: '15:00',
+    defaultEarlyDismissalTime: '14:00',
+    boosterAge: 9,
+    specialTimeWins: 'school',
+    timezone: 'America/Vancouver',
+    ...settings,
+  });
+}
 
-    expect(result).toHaveLength(1);
-    const rpc = calls.find((call) => call.method === 'rpc');
-    expect(rpc?.args[0]).toBe('persist_materialized_attendance_and_sync_plan');
-    expect(rpc?.args[1]).toEqual({
-      p_date: '2026-07-06',
-      p_rows: [
-        expect.objectContaining({
-          student_id: attendanceRows[1]?.studentId,
-          date: '2026-07-06',
-          status: 'P',
-          original_status: 'P',
-          is_manual_override: false,
-          modified_by: 'system',
-        }),
+beforeEach(() => {
+  jest.clearAllMocks();
+  useSettings();
+});
+
+describe('saving a calculated day', () => {
+  async function savedRows() {
+    const { client, calls } = fakeSupabase(tables);
+    await materialize(client, monday);
+    return calls.filter((call) => call.method === 'rpc').map((call) => call.args);
+  }
+
+  it('saves every child in one call', async () => {
+    expect(await savedRows()).toEqual([
+      [
+        'asp_save_attendance',
+        {
+          p_date: monday,
+          p_rows: [
+            {
+              student_id: studentId,
+              status: 'P',
+              dismissal_time: '15:00',
+              needs_booster: false,
+              applied_rule_ids: [],
+            },
+          ],
+        },
       ],
-    });
-    expect(calls.filter((call) => call.method === 'rpc')).toHaveLength(1);
-    expect(calls.some((call) => call.method === 'insert' || call.method === 'update')).toBe(false);
+    ]);
   });
 
-  it('propagates source query and persistence RPC errors', async () => {
-    const { materializeAttendanceForDate: actualMaterialize } = jest.requireActual<
-      typeof import('@/lib/routes/materialize-attendance')
-    >('@/lib/routes/materialize-attendance');
-    const sourceError = new Error('students failed');
-    const source = fakeSupabase({
-      asp_students: { data: null, error: sourceError },
-      asp_settings: { data: [], error: null },
-    });
-    await expect(actualMaterialize(source.client, '2026-07-06')).rejects.toBe(sourceError);
-
-    const rpcError = new Error('sync failed');
-    const rpc = fakeSupabase(
-      { asp_settings: { data: [], error: null } },
-      { data: null, error: rpcError }
-    );
-    await expect(actualMaterialize(rpc.client, '2026-07-06')).rejects.toBe(rpcError);
+  it('follows the dismissal time and booster age settings', async () => {
+    useSettings({ defaultDismissalTime: '15:10', boosterAge: 12 });
+    const rows = await savedRows();
+    expect(rows).toMatchObject([
+      ['asp_save_attendance', { p_rows: [{ dismissal_time: '15:10', needs_booster: true }] }],
+    ]);
   });
 
-  it('saves an override through the audited synchronization RPC', async () => {
-    const { client, calls } = fakeSupabase({}, { data: { id: 'attendance-1' }, error: null });
-    jest.mocked(createClient).mockResolvedValue(client as never);
-    jest.mocked(getAuthorizedUser).mockResolvedValue({ id: 'staff-1', role: 'staff' });
+  it('calculates a past day without saving it', async () => {
+    const { client, calls } = fakeSupabase(tables);
+    const results = await materialize(client, '2026-07-06');
+    expect(results).toHaveLength(1);
+    expect(calls.some((call) => call.method === 'rpc')).toBe(false);
+  });
 
-    await expect(
-      saveManualOverrideAction({
-        student_id: attendanceRows[1]?.studentId,
-        date: '2026-07-06',
-        status: 'ED',
-        effective_dismissal_time: '13:30',
-      })
-    ).resolves.toEqual({ data: { id: 'attendance-1' } });
+  it('reports a failed query or save', async () => {
+    const error = new Error('failed');
+    const source = fakeSupabase({ asp_students: { data: null, error } });
+    await expect(materialize(source.client, monday)).rejects.toBe(error);
+    const save = fakeSupabase(tables, { data: null, error });
+    await expect(materialize(save.client, monday)).rejects.toBe(error);
+  });
+});
 
-    expect(getAuthorizedUser).toHaveBeenCalledWith(client);
+describe('changing a status by hand', () => {
+  function useClient(error: Error | null = null) {
+    const fake = fakeSupabase({}, { data: null, error });
+    jest.mocked(createClient).mockResolvedValue(fake.client as never);
+    return fake;
+  }
+  const form = { student_id: studentId, date: monday, status: 'ED' };
+
+  it('saves it, then recalculates the day', async () => {
+    const { client, calls } = useClient();
+    const result = await saveManualOverrideAction({ ...form, effective_dismissal_time: '13:30' });
+
+    expect(result).toEqual({});
     expect(calls).toContainEqual({
       method: 'rpc',
       args: [
         'save_attendance_override_and_sync_plan',
         {
-          p_student_id: attendanceRows[1]?.studentId,
-          p_date: '2026-07-06',
+          p_student_id: studentId,
+          p_date: monday,
           p_status: 'ED',
           p_effective_dismissal_time: '13:30',
         },
       ],
     });
-    for (const path of ['/attendance', '/route-management', '/route-history']) {
-      expect(revalidatePath).toHaveBeenCalledWith(path);
-    }
+    expect(materializeAttendanceForDate).toHaveBeenCalledWith(client, monday);
   });
 
-  it('propagates an override synchronization error', async () => {
-    const rpcError = new Error('override failed');
-    const { client } = fakeSupabase({}, { data: null, error: rpcError });
-    jest.mocked(createClient).mockResolvedValue(client as never);
-    jest.mocked(getAuthorizedUser).mockResolvedValue({ id: 'owner-1', role: 'owner' });
+  it('goes back to automatic, then recalculates the day', async () => {
+    const { client, calls } = useClient();
+    expect(await clearManualOverrideAction({ student_id: studentId, date: monday })).toEqual({});
+    expect(calls).toContainEqual({
+      method: 'rpc',
+      args: ['asp_clear_attendance_override', { p_student_id: studentId, p_date: monday }],
+    });
+    expect(materializeAttendanceForDate).toHaveBeenCalledWith(client, monday);
+  });
 
-    await expect(
-      saveManualOverrideAction({
-        student_id: attendanceRows[0]?.studentId,
-        date: '2026-07-06',
-        status: 'A',
-      })
-    ).rejects.toBe(rpcError);
+  it.each(['X', '', null])('rejects the status %p', async (status) => {
+    const { calls } = useClient();
+    const result = await saveManualOverrideAction({ ...form, status });
+    expect(result.error).toBeTruthy();
+    expect(calls).toEqual([]);
+  });
+
+  it('is for owners only', async () => {
+    const { calls } = useClient();
+    jest.mocked(requireOwner).mockImplementationOnce(() => {
+      throw new Error('Owner access required');
+    });
+    await expect(saveManualOverrideAction(form)).rejects.toThrow('Owner access required');
+    expect(calls).toEqual([]);
+  });
+
+  it('reports a failed save', async () => {
+    const error = new Error('failed');
+    useClient(error);
+    await expect(saveManualOverrideAction(form)).rejects.toBe(error);
+    expect(materializeAttendanceForDate).not.toHaveBeenCalled();
   });
 });

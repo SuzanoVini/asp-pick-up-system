@@ -1,37 +1,59 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { manualOverrideSchema } from '../lib/schemas/attendance';
+import { materializeAttendanceForDate } from '../lib/routes/materialize-attendance';
+import { clearOverrideSchema, manualOverrideSchema } from '../lib/schemas/attendance';
 import { getAuthorizedUser, requireOwner } from '../lib/security/authorization';
+import type { Db } from '../lib/supabase/db';
 import { createClient } from '../lib/supabase/server';
 
-export async function saveManualOverrideAction(formData: Record<string, unknown>) {
-  const parsed = manualOverrideSchema.safeParse(formData);
-  if (!parsed.success) {
-    return { error: parsed.error.flatten().fieldErrors };
-  }
-
+async function ownerClient() {
   const supabase = await createClient();
   requireOwner(await getAuthorizedUser(supabase));
-  const dateStr = parsed.data.date;
+  return supabase;
+}
 
-  const { data, error } = await supabase.rpc('save_attendance_override_and_sync_plan', {
-    p_student_id: parsed.data.student_id,
-    p_date: dateStr,
-    p_status: parsed.data.status,
-    p_effective_dismissal_time: parsed.data.effective_dismissal_time ?? null,
+/** Recalculates the day, so times and seats follow the change. */
+async function finish(supabase: Db, date: string) {
+  await materializeAttendanceForDate(supabase, date);
+  revalidatePath('/', 'layout');
+  return {};
+}
+
+export async function saveManualOverrideAction(
+  form: Record<string, unknown>
+): Promise<{ error?: string }> {
+  const parsed = manualOverrideSchema.safeParse(form);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid status' };
+  }
+  const { student_id, date, status, effective_dismissal_time } = parsed.data;
+
+  const supabase = await ownerClient();
+  const { error } = await supabase.rpc('save_attendance_override_and_sync_plan', {
+    p_student_id: student_id,
+    p_date: date,
+    p_status: status,
+    p_effective_dismissal_time: effective_dismissal_time ?? null,
   });
   if (error) {
     throw error;
   }
+  return finish(supabase, date);
+}
 
-  revalidatePath('/attendance');
-  revalidatePath(`/attendance?date=${dateStr}`);
-  revalidatePath('/route-management');
-  revalidatePath(`/route-management?date=${dateStr}`);
-  revalidatePath('/route-history');
-  revalidatePath(`/route-history?date=${dateStr}`);
-  revalidatePath('/kids-and-schools');
-  revalidatePath('/');
-  return { data };
+/** Returns a child to the status calculated from the schedule and rules. */
+export async function clearManualOverrideAction(
+  form: Record<string, unknown>
+): Promise<{ error?: string }> {
+  const { student_id, date } = clearOverrideSchema.parse(form);
+  const supabase = await ownerClient();
+  const { error } = await supabase.rpc('asp_clear_attendance_override', {
+    p_student_id: student_id,
+    p_date: date,
+  });
+  if (error) {
+    throw error;
+  }
+  return finish(supabase, date);
 }

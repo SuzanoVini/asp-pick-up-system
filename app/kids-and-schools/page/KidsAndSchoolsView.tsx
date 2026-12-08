@@ -2,18 +2,18 @@
 
 import { CalendarOff, Users, UserX } from 'lucide-react';
 import { useState } from 'react';
-import type { SectionedStudent } from './categorize';
+import type { DailyStudent } from './categorize';
 import { SchoolGroup } from './SchoolGroup';
 
 interface KidsAndSchoolsViewProps {
-  present: SectionedStudent[];
-  dropOff: SectionedStudent[];
-  absent: SectionedStudent[];
-  notScheduled: SectionedStudent[];
+  present: DailyStudent[];
+  dropOff: DailyStudent[];
+  absent: DailyStudent[];
+  notScheduled: DailyStudent[];
 }
 
-function groupBySchool(students: SectionedStudent[]): Record<string, SectionedStudent[]> {
-  const groups: Record<string, SectionedStudent[]> = {};
+function groupBySchool(students: DailyStudent[]): Record<string, DailyStudent[]> {
+  const groups: Record<string, DailyStudent[]> = {};
   for (const s of students) {
     if (!groups[s.schoolName]) {
       groups[s.schoolName] = [];
@@ -23,7 +23,7 @@ function groupBySchool(students: SectionedStudent[]): Record<string, SectionedSt
   return groups;
 }
 
-function sortStudents(students: SectionedStudent[], by: 'name' | 'school'): SectionedStudent[] {
+function sortStudents(students: DailyStudent[], by: 'name' | 'school'): DailyStudent[] {
   return [...students].sort((a, b) =>
     by === 'name'
       ? a.studentName.localeCompare(b.studentName)
@@ -148,7 +148,7 @@ export function KidsAndSchoolsView({
           </div>
           <div className="rounded-lg border border-gray-200 bg-white p-4">
             <div className="space-y-1">
-              {notScheduled
+              {[...notScheduled]
                 .sort((a, b) => a.studentName.localeCompare(b.studentName))
                 .map((s) => (
                   <div
@@ -156,7 +156,7 @@ export function KidsAndSchoolsView({
                     className="flex items-center justify-between text-sm text-blue-700"
                   >
                     <span>{s.studentName}</span>
-                    <span className="text-gray-500">{s.schoolName}</span>
+                    <span className="text-gray-500">{s.reason ?? s.schoolName}</span>
                   </div>
                 ))}
             </div>

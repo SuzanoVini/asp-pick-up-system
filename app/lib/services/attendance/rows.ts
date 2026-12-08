@@ -20,9 +20,9 @@ export function toStudent(row: StudentRow): Student {
     name: row.name,
     schoolId: row.school_id ?? '',
     dateOfBirth: row.date_of_birth,
-    dropOffOnly: row.drop_off_only,
     dismissalTime: row.dismissal_time,
     earlyDismissalTime: row.early_dismissal_time,
+    firstPickupDate: row.first_pickup_date,
     status: row.status,
   };
 }
@@ -34,6 +34,7 @@ export function toEnrollment(row: EnrollmentRow): Enrollment {
     startDate: row.start_date,
     endDate: row.end_date,
     contractDays: row.contract_days as DayOfWeek[],
+    dropOffDays: row.drop_off_days as DayOfWeek[],
     status: row.status,
   };
 }
@@ -59,8 +60,9 @@ export function toSchool(row: SchoolRow): School {
   return {
     id: row.id,
     name: row.name,
-    standardDismissalTime: row.standard_dismissal_time ?? '15:00',
-    earlyDismissalTime: row.early_dismissal_time ?? '14:00',
+    standardDismissalTime: row.standard_dismissal_time,
+    earlyDismissalTime: row.early_dismissal_time,
+    weekdayDismissalTimes: row.weekday_dismissal_times as School['weekdayDismissalTimes'],
   };
 }
 
@@ -68,6 +70,6 @@ export function toOverride(row: OverrideRow): ManualOverride {
   return {
     studentId: row.student_id,
     status: row.status,
-    effectiveDismissalTime: row.effective_dismissal_time,
+    dismissalTime: row.effective_dismissal_time,
   };
 }

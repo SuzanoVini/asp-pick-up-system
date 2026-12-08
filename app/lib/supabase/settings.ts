@@ -1,32 +1,31 @@
+import { parseSettings } from '@/lib/settings/definitions';
 import type { Db } from '@/lib/supabase/db';
+import type { Json } from './types';
 
 export async function getSystemSettings(supabase: Db) {
   const { data, error } = await supabase.from('asp_settings').select('key, value');
   if (error) {
     throw error;
   }
-
-  const settings: Record<string, unknown> = {};
-  for (const row of data ?? []) {
-    settings[row.key] = row.value;
-  }
-
+  const saved = new Map(data.map((row) => [row.key, row.value]));
   return {
-    defaultDismissalTime: (settings.default_dismissal_time as string) ?? '15:00',
-    defaultEarlyDismissalTime: (settings.default_early_dismissal_time as string) ?? '14:00',
-    timezone: (settings.timezone as string) ?? 'America/Vancouver',
-    appName: (settings.app_name as string) ?? 'ASP Manager',
-    routeOriginAddress: (settings.route_origin_address as string) ?? null,
-    routeOriginLat: (settings.route_origin_lat as number) ?? null,
-    routeOriginLng: (settings.route_origin_lng as number) ?? null,
+    ...parseSettings(data),
+    routeOriginAddress: (saved.get('route_origin_address') as string | null) ?? null,
+    routeOriginLat: (saved.get('route_origin_lat') as number | null) ?? null,
+    routeOriginLng: (saved.get('route_origin_lng') as number | null) ?? null,
   };
 }
 
-export async function updateSetting(supabase: Db, key: string, value: unknown) {
-  const { error } = await supabase
-    .from('asp_settings')
-    .upsert({ key, value: JSON.stringify(value) }, { onConflict: 'key' });
+/** Saves values by key, and logs each one that changed. */
+export async function saveSettings(supabase: Db, values: { [key: string]: Json }) {
+  const { error } = await supabase.rpc('asp_save_settings', { p_values: values });
+  if (error) {
+    throw error;
+  }
+}
 
+export async function resetSetting(supabase: Db, key: string) {
+  const { error } = await supabase.rpc('asp_reset_setting', { p_key: key });
   if (error) {
     throw error;
   }

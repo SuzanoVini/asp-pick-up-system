@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { saveManualOverrideAction } from '@/actions/attendance';
+import { clearManualOverrideAction, saveManualOverrideAction } from '@/actions/attendance';
+import { Modal } from '@/components/ui/Modal';
 
 const STATUSES = [
   { value: 'P', label: 'Present' },
@@ -9,119 +10,112 @@ const STATUSES = [
   { value: 'N', label: 'Not Scheduled' },
   { value: 'E', label: 'Extra' },
   { value: 'ED', label: 'Early Dismissal' },
-  { value: 'D', label: 'Drop-off' },
+  { value: 'D', label: 'Drop-off only' },
 ] as const;
 
+const PICKED_UP = ['P', 'E', 'ED'];
+
 interface OverrideDialogProps {
-  open: boolean;
   studentId: string;
   studentName: string;
   currentStatus: string;
+  isManual: boolean;
   date: string;
   onClose: () => void;
 }
 
-export function OverrideDialog({
-  open,
-  studentId,
-  studentName,
-  currentStatus,
-  date,
-  onClose,
-}: OverrideDialogProps) {
-  const [status, setStatus] = useState(currentStatus);
+const buttonClass =
+  'rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+
+export function OverrideDialog(props: OverrideDialogProps) {
+  const { studentId, date, onClose } = props;
+  const [status, setStatus] = useState(props.currentStatus);
   const [dismissalTime, setDismissalTime] = useState('');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  if (!open) {
-    return null;
+  /** Closes only once the change is saved. */
+  async function run(work: Promise<{ error?: string }>) {
+    setSaving(true);
+    const result = await work.catch(() => ({ error: 'Could not save. Please try again.' }));
+    setSaving(false);
+    if (result.error) {
+      setError(result.error);
+    } else {
+      onClose();
+    }
   }
 
-  const handleSave = async () => {
-    setSaving(true);
-    await saveManualOverrideAction({
-      student_id: studentId,
-      date,
-      status,
-      effective_dismissal_time: status === 'ED' ? dismissalTime || null : null,
-    });
-    setSaving(false);
-    onClose();
-  };
+  function save() {
+    const time = PICKED_UP.includes(status) ? dismissalTime || null : null;
+    return run(
+      saveManualOverrideAction({
+        student_id: studentId,
+        date,
+        status,
+        effective_dismissal_time: time,
+      })
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <button
-        type="button"
-        className="fixed inset-0 bg-black/50"
-        onClick={onClose}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            onClose();
-          }
-        }}
-        aria-label="Close"
-      />
-      <div className="relative z-10 w-full max-w-sm rounded-lg bg-white p-6 shadow-xl">
-        <h3 className="text-lg font-semibold">Override Attendance</h3>
-        <p className="mt-1 text-sm text-gray-600">
-          {studentName} -- {date}
+    <Modal title="Change attendance" onClose={onClose}>
+      <p className="text-sm text-gray-600">
+        {props.studentName}, {date}
+      </p>
+      <label className="mt-4 block text-sm font-medium text-gray-700">
+        Status
+        <select
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+          className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+        >
+          {STATUSES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {PICKED_UP.includes(status) && (
+        <label className="mt-3 block text-sm font-medium text-gray-700">
+          Pickup time (leave empty for the usual one)
+          <input
+            type="time"
+            value={dismissalTime}
+            onChange={(event) => setDismissalTime(event.target.value)}
+            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+          />
+        </label>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {error}
         </p>
-
-        <div className="mt-4">
-          <label htmlFor="override-status" className="mb-1 block text-sm font-medium text-gray-700">
-            Status
-          </label>
-          <select
-            id="override-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-          >
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {status === 'ED' && (
-          <div className="mt-3">
-            <label
-              htmlFor="override-dismissal-time"
-              className="mb-1 block text-sm font-medium text-gray-700"
-            >
-              Dismissal Time
-            </label>
-            <input
-              id="override-dismissal-time"
-              type="time"
-              value={dismissalTime}
-              onChange={(e) => setDismissalTime(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-            />
-          </div>
-        )}
-
-        <div className="mt-6 flex justify-end gap-3">
+      )}
+      <div className="mt-6 flex justify-end gap-3">
+        {props.isManual && (
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSave()}
             disabled={saving}
-            className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+            onClick={() => void run(clearManualOverrideAction({ student_id: studentId, date }))}
+            className={`${buttonClass} mr-auto`}
           >
-            {saving ? 'Saving...' : 'Save Override'}
+            Back to automatic
           </button>
-        </div>
+        )}
+        <button type="button" onClick={onClose} className={buttonClass}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={saving}
+          className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+        >
+          {saving ? 'Saving...' : 'Save'}
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

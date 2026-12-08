@@ -97,3 +97,11 @@ export async function getHistoryPlans(supabase: Db, options: { date?: string; li
   }
   return data;
 }
+
+/** Brings a day's draft plan in line with its saved attendance. */
+export async function syncPlan(supabase: Db, date: string) {
+  const { error } = await supabase.rpc('asp_sync_plan', { p_date: date });
+  if (error) {
+    throw error;
+  }
+}

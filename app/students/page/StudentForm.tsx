@@ -20,7 +20,7 @@ interface StudentFormProps {
         school_id: string | null;
         date_of_birth: string | null;
         home_address: string | null;
-        drop_off_only: boolean;
+        uses_home_drop_off: boolean;
         dismissal_time: string | null;
         early_dismissal_time: string | null;
         first_pickup_date: string | null;
@@ -38,7 +38,7 @@ const DEFAULTS = {
   school_id: '',
   date_of_birth: '',
   home_address: '',
-  drop_off_only: false,
+  uses_home_drop_off: false,
   dismissal_time: '',
   early_dismissal_time: '',
   first_pickup_date: '',
@@ -111,10 +111,10 @@ export function StudentForm({ student, schools, onClose }: StudentFormProps) {
       <div className="mt-2 flex gap-6">
         <FormField label="">
           <Checkbox
-            checked={form.values.drop_off_only}
-            onChange={(checked) => form.set('drop_off_only', checked)}
+            checked={form.values.uses_home_drop_off}
+            onChange={(checked) => form.set('uses_home_drop_off', checked)}
           >
-            Drop-off only
+            Uses home drop-off
           </Checkbox>
         </FormField>
         {student && (

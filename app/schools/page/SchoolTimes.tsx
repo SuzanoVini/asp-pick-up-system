@@ -1,0 +1,85 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { updateSchoolAction } from '@/actions/schools';
+import type { Row } from '@/lib/supabase/types';
+import { WeekdayTimes, type WeekdayTimeValues } from './WeekdayTimes';
+
+type School = Row<'asp_schools'>;
+
+interface TimeInputProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function TimeInput({ label, value, onChange }: TimeInputProps) {
+  return (
+    <label className="text-xs text-gray-600">
+      {label}
+      <input
+        type="time"
+        required
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="block rounded-md border border-gray-300 px-2 py-1 text-sm"
+      />
+    </label>
+  );
+}
+
+function SchoolTimesRow({ school }: { school: School }) {
+  const router = useRouter();
+  const [normal, setNormal] = useState(school.standard_dismissal_time?.slice(0, 5) ?? '');
+  const [early, setEarly] = useState(school.early_dismissal_time?.slice(0, 5) ?? '');
+  const [weekdays, setWeekdays] = useState(school.weekday_dismissal_times as WeekdayTimeValues);
+  const [message, setMessage] = useState('');
+
+  async function save() {
+    const result = await updateSchoolAction(school.id, {
+      standard_dismissal_time: normal,
+      early_dismissal_time: early,
+      weekday_dismissal_times: weekdays,
+    });
+    const problem = result.error && Object.values(result.error).flat()[0];
+    setMessage(problem ?? 'Saved');
+    router.refresh();
+  }
+
+  return (
+    <form action={save} className="space-y-2 border-t border-gray-100 py-3">
+      <p className="text-sm font-medium">{school.name}</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <TimeInput label="Normal" value={normal} onChange={setNormal} />
+        <TimeInput label="Early dismissal" value={early} onChange={setEarly} />
+        <WeekdayTimes schoolName={school.name} value={weekdays} onChange={setWeekdays} />
+        <button
+          type="submit"
+          className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+        >
+          Save
+        </button>
+        <span role="status" className="text-xs text-gray-500">
+          {message}
+        </span>
+      </div>
+    </form>
+  );
+}
+
+/** Every school's pickup times in one place. */
+export function SchoolTimes({ schools }: { schools: School[] }) {
+  const active = schools.filter((school) => school.status === 'active');
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white p-6">
+      <h3 className="text-lg font-semibold">School times</h3>
+      <p className="mb-3 text-xs text-gray-500">
+        Fill in a weekday only if the school always finishes at a different time that day.
+      </p>
+      {active.map((school) => (
+        <SchoolTimesRow key={school.id} school={school} />
+      ))}
+    </section>
+  );
+}

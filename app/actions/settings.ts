@@ -3,8 +3,41 @@
 import { revalidatePath } from 'next/cache';
 import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
 import { createDistanceService } from '@/lib/services/distance';
+import {
+  SETTINGS,
+  type SettingName,
+  type SettingScope,
+  validateSettings,
+} from '@/lib/settings/definitions';
 import { createClient } from '@/lib/supabase/server';
-import { getSystemSettings, updateSetting } from '@/lib/supabase/settings';
+import { getSystemSettings, resetSetting, saveSettings } from '@/lib/supabase/settings';
+import type { Json } from '@/lib/supabase/types';
+
+async function ownerClient() {
+  const supabase = await createClient();
+  requireOwner(await getAuthorizedUser(supabase));
+  return supabase;
+}
+
+export async function saveSettingsAction(scope: SettingScope, form: Record<string, unknown>) {
+  const supabase = await ownerClient();
+  const { values, errors } = validateSettings(scope, form);
+  if (errors) {
+    return { error: errors };
+  }
+  await saveSettings(supabase, values as { [key: string]: Json });
+  revalidatePath('/', 'layout');
+  return {};
+}
+
+export async function resetSettingAction(name: SettingName) {
+  const supabase = await ownerClient();
+  if (!Object.hasOwn(SETTINGS, name)) {
+    throw new Error('Unknown setting');
+  }
+  await resetSetting(supabase, SETTINGS[name].key);
+  revalidatePath('/', 'layout');
+}
 
 interface RouteOrigin {
   routeOriginAddress: string | null;
@@ -28,44 +61,21 @@ async function resolveOrigin(address: string, current: RouteOrigin): Promise<Rou
     : null;
 }
 
-export async function updateSettingsAction(formData: {
-  appName: string;
-  timezone: string;
-  defaultDismissalTime: string;
-  defaultEarlyDismissalTime: string;
-  routeOriginAddress: string;
-}) {
-  const supabase = await createClient();
-  const user = await getAuthorizedUser(supabase);
-  requireOwner(user);
-
-  const currentSettings = await getSystemSettings(supabase);
-  const address = formData.routeOriginAddress.trim();
-  const origin = await resolveOrigin(address, currentSettings);
+export async function saveRouteOriginAction(address: string) {
+  const supabase = await ownerClient();
+  const origin = await resolveOrigin(address.trim(), await getSystemSettings(supabase));
   if (!origin) {
     return {
-      error: {
-        routeOriginAddress: [
-          process.env.GOOGLE_MAPS_API_KEY
-            ? 'Google Maps could not find coordinates for that address.'
-            : 'Google Maps API key is not configured. Add GOOGLE_MAPS_API_KEY to geocode addresses.',
-        ],
-      },
+      error: process.env.GOOGLE_MAPS_API_KEY
+        ? 'Google Maps could not find coordinates for that address.'
+        : 'Google Maps API key is not configured. Add GOOGLE_MAPS_API_KEY to geocode addresses.',
     };
   }
-
-  await updateSetting(supabase, 'app_name', formData.appName.trim());
-  await updateSetting(supabase, 'timezone', formData.timezone);
-  await updateSetting(supabase, 'default_dismissal_time', formData.defaultDismissalTime);
-  await updateSetting(supabase, 'default_early_dismissal_time', formData.defaultEarlyDismissalTime);
-  await updateSetting(supabase, 'route_origin_address', origin.routeOriginAddress);
-  await updateSetting(supabase, 'route_origin_lat', origin.routeOriginLat);
-  await updateSetting(supabase, 'route_origin_lng', origin.routeOriginLng);
-
-  revalidatePath('/settings');
-  revalidatePath('/route-management');
-  return {
-    success: true,
-    settings: origin,
-  };
+  await saveSettings(supabase, {
+    route_origin_address: origin.routeOriginAddress,
+    route_origin_lat: origin.routeOriginLat,
+    route_origin_lng: origin.routeOriginLng,
+  });
+  revalidatePath('/', 'layout');
+  return {};
 }

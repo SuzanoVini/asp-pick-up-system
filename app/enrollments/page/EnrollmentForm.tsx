@@ -3,14 +3,13 @@
 import { createEnrollmentAction, updateEnrollmentAction } from '@/actions/enrollments';
 import { RecordForm } from '@/components/ui/RecordForm';
 import {
-  CheckboxList,
   nameOptions,
   SelectField,
   TextAreaField,
   TextField,
 } from '@/components/ui/RecordForm/fields';
 import { initialValues, useRecordForm } from '@/hooks/useRecordForm';
-import { WEEKDAYS } from '@/lib/utils/weekdays';
+import { WeekSchedule } from './EnrollmentForm/WeekSchedule';
 
 interface EnrollmentFormProps {
   enrollment?:
@@ -20,6 +19,7 @@ interface EnrollmentFormProps {
         start_date: string;
         end_date: string | null;
         contract_days: string[];
+        drop_off_days: string[];
         status: string;
         notes: string | null;
       }
@@ -33,6 +33,7 @@ const DEFAULTS = {
   start_date: '',
   end_date: '',
   contract_days: [] as string[],
+  drop_off_days: [] as string[],
   notes: '',
 };
 
@@ -72,12 +73,12 @@ export function EnrollmentForm({ enrollment, students, onClose }: EnrollmentForm
         <TextField label="Start Date" required type="date" {...form.field('start_date')} />
         <TextField label="End Date" type="date" {...form.field('end_date')} />
       </div>
-      <CheckboxList
-        label="Contract Days"
-        required
-        items={WEEKDAYS}
-        selected={form.values.contract_days}
-        onToggle={(day) => form.toggleItem('contract_days', day)}
+      <WeekSchedule
+        value={form.values}
+        onChange={(week) => {
+          form.set('contract_days', week.contract_days);
+          form.set('drop_off_days', week.drop_off_days);
+        }}
         error={form.errors.contract_days}
       />
       <TextAreaField label="Notes" {...form.field('notes')} />

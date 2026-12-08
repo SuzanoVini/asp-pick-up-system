@@ -3,6 +3,7 @@
 import { AlertTriangle, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatTime } from '@/lib/utils/times';
 import { OverrideDialog } from './OverrideDialog';
 
 interface AttendanceRow {
@@ -10,10 +11,11 @@ interface AttendanceRow {
   studentName: string;
   schoolName: string;
   status: string;
-  effectiveDismissalTime: string | null;
+  dismissalTime: string | null;
+  reason: string | null;
   needsBooster: boolean;
   appliedRules: string[];
-  conflicts: { description: string }[];
+  warnings: string[];
   isManualOverride: boolean;
 }
 
@@ -74,7 +76,7 @@ export function AttendanceView({ rows, date, ruleNames }: AttendanceViewProps) {
                 key={row.studentId}
                 className={`${
                   row.isManualOverride ? 'bg-amber-50' : ''
-                } ${row.conflicts.length > 0 ? 'bg-yellow-50' : ''}`}
+                } ${row.warnings.length > 0 ? 'bg-yellow-50' : ''}`}
               >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
@@ -95,19 +97,19 @@ export function AttendanceView({ rows, date, ruleNames }: AttendanceViewProps) {
                 <td className="px-4 py-3">
                   <StatusBadge status={row.status} type="attendance" />
                 </td>
-                <td className="px-4 py-3 text-gray-600">{row.effectiveDismissalTime ?? '-'}</td>
+                <td className="px-4 py-3 text-gray-600">{formatTime(row.dismissalTime) || '-'}</td>
                 <td className="px-4 py-3">
-                  {row.conflicts.length > 0 ? (
+                  {row.warnings.length > 0 ? (
                     <div className="flex items-center gap-1 text-yellow-700">
                       <AlertTriangle size={14} />
-                      <span className="text-xs">{row.conflicts[0]?.description}</span>
+                      <span className="text-xs">{row.warnings.join(', ')}</span>
                     </div>
                   ) : row.appliedRules.length > 0 ? (
                     <span className="text-xs text-gray-500">
                       {row.appliedRules.map((id) => ruleNames[id] ?? id.slice(0, 8)).join(', ')}
                     </span>
                   ) : (
-                    <span className="text-xs text-gray-400">Base schedule</span>
+                    <span className="text-xs text-gray-400">{row.reason ?? 'Normal week'}</span>
                   )}
                 </td>
                 <td className="px-4 py-3">
@@ -133,10 +135,10 @@ export function AttendanceView({ rows, date, ruleNames }: AttendanceViewProps) {
 
       {overrideTarget && (
         <OverrideDialog
-          open
           studentId={overrideTarget.studentId}
           studentName={overrideTarget.studentName}
           currentStatus={overrideTarget.status}
+          isManual={overrideTarget.isManualOverride}
           date={date}
           onClose={() => setOverrideTarget(null)}
         />

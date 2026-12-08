@@ -1,42 +1,4 @@
-import type { AttendanceResult } from '../engine/types';
-
 export type RouteStatus = 'draft' | 'active' | 'completed' | 'stale';
-
-export interface RouteGenerationInput {
-  date: string;
-  attendanceResults: AttendanceResult[];
-  students: Array<{
-    id: string;
-    name: string;
-    schoolId: string;
-    dropOffOnly: boolean;
-    dateOfBirth: string | null;
-    dismissalTime: string | null;
-  }>;
-  schools: Array<{
-    id: string;
-    name: string;
-    address: string | null;
-    standardDismissalTime: string;
-    lat: number | null;
-    lng: number | null;
-  }>;
-  vehicles: Array<{
-    id: string;
-    name: string;
-    kidsSeats: number;
-    boosterSeats: number;
-    isActive: boolean;
-  }>;
-  availableStaff: Array<{
-    id: string;
-    name: string;
-    capabilities: string[];
-  }>;
-  originLat: number | null;
-  originLng: number | null;
-  orderedSchoolIds?: string[];
-}
 
 export interface RouteStop {
   id: string;

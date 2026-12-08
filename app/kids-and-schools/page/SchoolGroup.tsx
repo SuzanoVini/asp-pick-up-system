@@ -1,24 +1,12 @@
 'use client';
 
 import { School as SchoolIcon } from 'lucide-react';
+import type { DailyStudent } from './categorize';
 import { StudentRow } from './StudentRow';
-
-interface StudentData {
-  studentId: string;
-  studentName: string;
-  schoolName: string;
-  schoolId: string;
-  status: string;
-  dismissalTime: string | null;
-  needsBooster: boolean;
-  isOnRoute: boolean;
-  isDropOffOnly: boolean;
-  standardDismissalTime: string;
-}
 
 interface SchoolGroupProps {
   schoolName: string;
-  students: StudentData[];
+  students: DailyStudent[];
 }
 
 export function SchoolGroup({ schoolName, students }: SchoolGroupProps) {
@@ -37,17 +25,7 @@ export function SchoolGroup({ schoolName, students }: SchoolGroupProps) {
       </div>
       <div className="space-y-1.5">
         {students.map((s) => (
-          <StudentRow
-            key={s.studentId}
-            name={s.studentName}
-            status={s.status}
-            dismissalTime={s.dismissalTime}
-            needsBooster={s.needsBooster}
-            isOnRoute={s.isOnRoute}
-            isNonStandardDismissal={
-              s.dismissalTime != null && s.dismissalTime !== s.standardDismissalTime
-            }
-          />
+          <StudentRow key={s.studentId} student={s} />
         ))}
       </div>
     </div>

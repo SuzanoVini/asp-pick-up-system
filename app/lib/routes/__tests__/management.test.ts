@@ -10,7 +10,6 @@ import {
 import {
   buildReadinessInput,
   buildRouteManagementView,
-  dateToWeekday,
   isRoutablePlanStudent,
   nextAvailableSeat,
   toVehicleRoute,
@@ -78,15 +77,6 @@ const stop = (overrides: Partial<ManagedStopRow> = {}): ManagedStopRow => ({
 });
 
 describe('route management helpers', () => {
-  it('derives weekdays in UTC and rejects weekends or invalid dates', () => {
-    expect(dateToWeekday('2026-10-05')).toBe('Mon');
-    expect(dateToWeekday('0001-01-01')).toBe('Mon');
-    expect(dateToWeekday('0000-01-03')).toBeNull();
-    expect(dateToWeekday('2026-10-11')).toBeNull();
-    expect(dateToWeekday('2026-02-31')).toBeNull();
-    expect(dateToWeekday('not-a-date')).toBeNull();
-  });
-
   it('only treats present pickup students with a school as routable', () => {
     for (const attendance_status of ['P', 'E', 'ED'] as const) {
       expect(isRoutablePlanStudent(student({ attendance_status }))).toBe(true);
