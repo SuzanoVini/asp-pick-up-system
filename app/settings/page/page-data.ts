@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { getUserRole } from '@/lib/supabase/profiles';
 import { createClient } from '@/lib/supabase/server';
 import { getSystemSettings } from '@/lib/supabase/settings';
 
@@ -12,17 +13,7 @@ export async function loadSettings() {
     redirect('/login');
   }
 
-  const { data: profile, error } = await supabase
-    .from('user_profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  if (profile?.role !== 'owner') {
+  if ((await getUserRole(supabase, user.id)) !== 'owner') {
     redirect('/');
   }
 

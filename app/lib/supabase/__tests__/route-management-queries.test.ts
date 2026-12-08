@@ -119,7 +119,7 @@ describe('route management Supabase queries', () => {
     });
   });
 
-  it('chooses the role-safe route source and leaves run numbering to the RPC', async () => {
+  it('reads plan routes in run order and creates lanes through the RPC', async () => {
     const { client, calls } = fakeSupabase();
 
     await getRoutesForPlan(client, 'plan-1');

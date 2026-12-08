@@ -1,10 +1,13 @@
 import { computeAttendance } from '@/lib/engine/compute-attendance';
 import type { AttendanceResult } from '@/lib/engine/types';
+import { getManualOverrides } from '@/lib/supabase/attendance';
+import { getCalendarRules } from '@/lib/supabase/calendar-rules';
 import type { Db } from '@/lib/supabase/db';
+import { getEnrollments } from '@/lib/supabase/enrollments';
+import { getSchools } from '@/lib/supabase/schools';
 import { getSystemSettings } from '@/lib/supabase/settings';
+import { getStudents } from '@/lib/supabase/students';
 import {
-  type EnrollmentRow,
-  type OverrideRow,
   type RuleRow,
   type SchoolRow,
   type StudentRow,
@@ -22,28 +25,14 @@ export interface AttendanceDay {
   rules: RuleRow[];
 }
 
-async function rows<T>(query: PromiseLike<{ data: unknown; error: Error | null }>): Promise<T[]> {
-  const { data, error } = await query;
-  if (error) {
-    throw error;
-  }
-  return (data ?? []) as T[];
-}
-
 /** Loads everything that decides attendance on a date and calculates it. */
 export async function loadAttendanceDay(supabase: Db, date: string): Promise<AttendanceDay> {
   const [students, enrollments, rules, schools, overrides, settings] = await Promise.all([
-    rows<StudentRow>(supabase.from('asp_students').select('*').eq('status', 'active')),
-    rows<EnrollmentRow>(supabase.from('asp_enrollments').select('*').eq('status', 'active')),
-    rows<RuleRow>(supabase.from('asp_calendar_rules').select('*').eq('is_active', true)),
-    rows<SchoolRow>(supabase.from('asp_schools').select('*')),
-    rows<OverrideRow>(
-      supabase
-        .from('asp_daily_attendance')
-        .select('*')
-        .eq('date', date)
-        .eq('is_manual_override', true)
-    ),
+    getStudents(supabase, { status: 'active' }),
+    getEnrollments(supabase, { status: 'active' }),
+    getCalendarRules(supabase, { isActive: true }),
+    getSchools(supabase),
+    getManualOverrides(supabase, date),
     getSystemSettings(supabase),
   ]);
 
