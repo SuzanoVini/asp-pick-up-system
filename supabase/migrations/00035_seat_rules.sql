@@ -248,6 +248,12 @@ BEGIN
     helper_staff_id = COALESCE(route.helper_staff_id, (SELECT staff_id FROM asp_staff_assignments
       WHERE date = route.date AND vehicle_id = route.vehicle_id AND role = 'helper'))
   WHERE route.id = p_route_id RETURNING * INTO v_route;
+  UPDATE asp_routes route SET
+    driver_name_snapshot = COALESCE(route.driver_name_snapshot,
+      (SELECT name FROM asp_staff WHERE id = route.driver_staff_id)),
+    helper_name_snapshot = COALESCE(route.helper_name_snapshot,
+      (SELECT name FROM asp_staff WHERE id = route.helper_staff_id))
+  WHERE route.id = p_route_id RETURNING * INTO v_route;
 
   FOR v_stop IN
     SELECT * FROM asp_route_stops

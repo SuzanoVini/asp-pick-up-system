@@ -67,8 +67,9 @@ describe('the route board', () => {
       );
       expect(await list(db, driver)).toEqual(['-', ids.driver]);
       const other = await addTrip(db, WEEK_1, SMALL_CAR);
-      const sql = `SELECT driver_staff_id::text AS text FROM asp_routes WHERE id = '${other}'`;
-      expect(await list(db, sql)).toEqual([ids.driver]);
+      const sql = `SELECT driver_staff_id || ' ' || driver_name_snapshot AS text
+        FROM asp_routes WHERE id = '${other}'`;
+      expect(await list(db, sql)).toEqual([`${ids.driver} Driver One`]);
     });
 
     it('refuses a driver who is not working', async () => {
