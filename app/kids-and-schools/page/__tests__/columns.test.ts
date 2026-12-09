@@ -4,6 +4,8 @@ import { TodaySummary } from '@/components/dashboard/TodaySummary';
 import type { DailyStudent } from '../categorize';
 import { StudentRow } from '../StudentRow';
 
+jest.mock('@/actions/calendar-rules', () => ({}));
+
 const student: DailyStudent = {
   studentId: 'student-1',
   studentName: 'Student One',
@@ -21,8 +23,13 @@ const student: DailyStudent = {
 
 describe('display settings', () => {
   it('shows only the chosen columns on Kids & Schools', () => {
-    const row = (columns: Parameters<typeof StudentRow>[0]['columns']) =>
-      renderToStaticMarkup(createElement(StudentRow, { student, columns }));
+    const row = (columns: Parameters<typeof StudentRow>[0]['options']['columns']) =>
+      renderToStaticMarkup(
+        createElement(StudentRow, {
+          student,
+          options: { columns, date: '2026-12-07', siblings: {} },
+        })
+      );
     expect(row(['Responsible', 'Pickup time'])).toContain('Driver One');
     expect(row(['Responsible', 'Pickup time'])).toContain('2:00 PM');
     expect(row(['Address'])).not.toContain('Driver One');

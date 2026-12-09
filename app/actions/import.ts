@@ -1,0 +1,104 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { parseTable } from '@/lib/import/parse';
+import { planRuleImport, type RuleImport } from '@/lib/import/rules';
+import { planStudentImport, type StudentImport } from '@/lib/import/students';
+import { recalculatePlans } from '@/lib/routes/open-plan';
+import { defaultStartDate } from '@/lib/schemas/add-child';
+import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
+import { createCalendarRules } from '@/lib/supabase/calendar-rules';
+import type { Db } from '@/lib/supabase/db';
+import { createSchool, getSchoolNames } from '@/lib/supabase/schools';
+import { createClient } from '@/lib/supabase/server';
+import { getSystemSettings } from '@/lib/supabase/settings';
+import { addChild, getStudentNames } from '@/lib/supabase/students';
+import { todayInTimeZone } from '@/lib/utils/dates';
+
+const importSchema = z.object({
+  kind: z.enum(['students', 'rules']),
+  text: z.string().max(500_000),
+});
+type ImportRequest = z.infer<typeof importSchema>;
+
+export type ImportPlan = ({ kind: 'students' } & StudentImport) | ({ kind: 'rules' } & RuleImport);
+
+async function ownerClient() {
+  const supabase = await createClient();
+  requireOwner(await getAuthorizedUser(supabase));
+  return supabase;
+}
+
+async function plan(supabase: Db, request: ImportRequest): Promise<ImportPlan> {
+  const { kind, text } = importSchema.parse(request);
+  const [students, schools] = await Promise.all([
+    getStudentNames(supabase),
+    getSchoolNames(supabase),
+  ]);
+  const rows = parseTable(text);
+  if (kind === 'rules') {
+    return { kind, ...planRuleImport(rows, { students, schools }) };
+  }
+  const names = {
+    students: students.map(({ name }) => name),
+    schools: schools.map(({ name }) => name),
+  };
+  return { kind, ...planStudentImport(rows, names) };
+}
+
+/** What an import would do. Nothing is saved. */
+export async function checkImport(request: ImportRequest) {
+  return plan(await ownerClient(), request);
+}
+
+async function importStudents(supabase: Db, students: StudentImport) {
+  const schools = await getSchoolNames(supabase);
+  const ids = new Map(schools.map((school) => [school.name.trim().toLowerCase(), school.id]));
+  for (const school of students.newSchools) {
+    const created = await createSchool(supabase, {
+      name: school.name,
+      address: school.address || null,
+    });
+    ids.set(school.name.trim().toLowerCase(), created.id);
+  }
+  const settings = await getSystemSettings(supabase);
+  const start = defaultStartDate(todayInTimeZone(settings.timezone), settings.programStart);
+  for (const child of students.children) {
+    await addChild(supabase, {
+      student: {
+        ...child.student,
+        name: child.name,
+        school_id: ids.get(child.schoolName.trim().toLowerCase()),
+      },
+      enrollment: {
+        start_date: child.student.first_pickup_date ?? start,
+        end_date: settings.programEnd || null,
+        contract_days: child.contractDays,
+        drop_off_days: child.dropOffDays,
+      },
+      parents: child.parents,
+    });
+  }
+  return students.children.length;
+}
+
+/**
+ * Imports what the check showed, worked out again from the same text. A child already in the app is
+ * skipped, so running it twice after a failure is safe.
+ */
+export async function runImport(request: ImportRequest) {
+  const supabase = await ownerClient();
+  const checked = await plan(supabase, request);
+  try {
+    const imported =
+      checked.kind === 'rules'
+        ? await createCalendarRules(supabase, checked.rules)
+        : await importStudents(supabase, checked);
+    await recalculatePlans(supabase);
+    revalidatePath('/', 'layout');
+    return { imported };
+  } catch {
+    return { error: 'The import stopped part way. Check the lists, then run it again.' };
+  }
+}

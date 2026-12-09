@@ -9,10 +9,11 @@ export type SettingScope =
   | 'routes'
   | 'rules'
   | 'schools'
+  | 'students'
   | 'staff';
 
 export type SettingInput =
-  | { type: 'text' | 'time' }
+  | { type: 'text' | 'time' | 'date' }
   | { type: 'number'; min: number; max: number }
   | { type: 'select'; options: readonly { value: string; label: string }[] }
   | { type: 'checkboxes'; items: readonly string[] }

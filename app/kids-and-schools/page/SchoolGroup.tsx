@@ -2,15 +2,15 @@
 
 import { School as SchoolIcon } from 'lucide-react';
 import type { DailyStudent } from './categorize';
-import { type DailyListColumn, StudentRow } from './StudentRow';
+import { type RowOptions, StudentRow } from './StudentRow';
 
 interface SchoolGroupProps {
   schoolName: string;
   students: DailyStudent[];
-  columns: DailyListColumn[];
+  options: RowOptions;
 }
 
-export function SchoolGroup({ schoolName, students, columns }: SchoolGroupProps) {
+export function SchoolGroup({ schoolName, students, options }: SchoolGroupProps) {
   if (students.length === 0) {
     return null;
   }
@@ -26,7 +26,7 @@ export function SchoolGroup({ schoolName, students, columns }: SchoolGroupProps)
       </div>
       <div className="space-y-1.5">
         {students.map((s) => (
-          <StudentRow key={s.studentId} student={s} columns={columns} />
+          <StudentRow key={s.studentId} student={s} options={options} />
         ))}
       </div>
     </div>

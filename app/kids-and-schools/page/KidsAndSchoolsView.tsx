@@ -4,10 +4,10 @@ import { CalendarOff, Users, UserX } from 'lucide-react';
 import { useState } from 'react';
 import type { DailyStudent } from './categorize';
 import { SchoolGroup } from './SchoolGroup';
-import type { DailyListColumn } from './StudentRow';
+import type { RowOptions } from './StudentRow';
 
 interface KidsAndSchoolsViewProps {
-  columns: DailyListColumn[];
+  options: RowOptions;
   present: DailyStudent[];
   dropOff: DailyStudent[];
   absent: DailyStudent[];
@@ -34,7 +34,7 @@ function sortStudents(students: DailyStudent[], by: 'name' | 'school'): DailyStu
 }
 
 export function KidsAndSchoolsView({
-  columns,
+  options,
   present,
   dropOff,
   absent,
@@ -96,7 +96,7 @@ export function KidsAndSchoolsView({
                   key={schoolName}
                   schoolName={schoolName}
                   students={students}
-                  columns={columns}
+                  options={options}
                 />
               ))}
           </div>
@@ -120,7 +120,7 @@ export function KidsAndSchoolsView({
                   key={schoolName}
                   schoolName={schoolName}
                   students={students}
-                  columns={columns}
+                  options={options}
                 />
               ))}
           </div>

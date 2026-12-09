@@ -2,6 +2,7 @@ import { PageTitle } from '@/components/settings/PageTitle';
 import { loadAttendancePage } from '@/lib/services/attendance/loadAttendancePage';
 import { categorizeStudents } from './page/categorize';
 import { KidsAndSchoolsView } from './page/KidsAndSchoolsView';
+import { findSiblings } from './page/siblings';
 
 interface PageProps {
   searchParams: Promise<{ date?: string; sort?: string }>;
@@ -12,6 +13,13 @@ export default async function KidsAndSchoolsPage({ searchParams }: PageProps) {
   const day = await loadAttendancePage(params.date);
   const { date: dateStr } = day;
   const sections = categorizeStudents(day, day.seats);
+  const names = new Map(day.students.map((student) => [student.id, student.name]));
+  const siblings = Object.fromEntries(
+    [...findSiblings(day.parents)].map(([child, others]) => [
+      child,
+      others.flatMap((id) => (names.has(id) ? [{ id, name: names.get(id) ?? '' }] : [])),
+    ])
+  );
 
   return (
     <div>
@@ -38,7 +46,7 @@ export default async function KidsAndSchoolsPage({ searchParams }: PageProps) {
       </div>
 
       <KidsAndSchoolsView
-        columns={day.settings.dailyListColumns}
+        options={{ columns: day.settings.dailyListColumns, date: dateStr, siblings }}
         present={sections.present}
         dropOff={sections.dropOff}
         absent={sections.absent}

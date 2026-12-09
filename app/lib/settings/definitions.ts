@@ -3,6 +3,7 @@ import type { RuleType } from '@/lib/engine/types';
 import { RULE_TYPES } from '@/lib/schemas/calendar-rule';
 import { define, type SettingDefinition, type SettingScope } from './define';
 import { EXPORT_SETTINGS } from './export-settings';
+import { STUDENT_SETTINGS } from './student-settings';
 
 export type { SettingInput, SettingScope } from './define';
 export { BLOCKABLE_WARNINGS, EXPORT_COLUMNS, type ExportColumn } from './export-settings';
@@ -147,6 +148,16 @@ export const SETTINGS = {
     fallback: '',
   }),
   ...EXPORT_SETTINGS,
+  ...STUDENT_SETTINGS,
+  expiredRulesShownFor: define({
+    key: 'expired_rules_shown_for',
+    scope: 'rules',
+    label: 'Days an ended rule stays in the list',
+    help: 'After that it moves to Ended.',
+    input: { type: 'number', min: 0, max: 365 },
+    schema: z.coerce.number().int().min(0).max(365),
+    fallback: 7,
+  }),
   ruleTypesOffered: define<RuleType[]>({
     key: 'rule_types_offered',
     scope: 'rules',

@@ -1,5 +1,6 @@
 import { PageTitle } from '@/components/settings/PageTitle';
 import { loadSettings } from '@/lib/settings/load';
+import { addDays, todayInTimeZone } from '@/lib/utils/dates';
 import { loadCalendarRules } from './page/page-data';
 import { RuleList } from './page/RuleList';
 
@@ -13,6 +14,7 @@ export default async function CalendarRulesPage() {
         {...data}
         offeredTypes={settings.ruleTypesOffered}
         typeNames={settings.ruleTypeNames}
+        endedBefore={addDays(todayInTimeZone(settings.timezone), -settings.expiredRulesShownFor)}
       />
     </div>
   );

@@ -146,7 +146,9 @@ export async function setResponsible(
 export async function getSeatsForDate(supabase: Db, date: string) {
   const { data, error } = await supabase
     .from('asp_route_stops')
-    .select('student_id, responsible_staff_name_snapshot, asp_routes!inner(date)')
+    .select(
+      'student_id, seat_number, responsible_staff_name_snapshot, asp_routes!inner(date, run_number, vehicle_name_snapshot, trip_label)'
+    )
     .eq('asp_routes.date', date);
   if (error) {
     throw error;

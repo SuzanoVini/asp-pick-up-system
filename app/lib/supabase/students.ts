@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/supabase/db';
-import type { Insert, Row, Update } from './types';
+import type { Insert, Json, Row, Update } from './types';
 
 export async function getStudents(
   supabase: Db,
@@ -60,6 +60,22 @@ export async function getMissingBirthDates(supabase: Db, ids: string[]) {
     throw error;
   }
   return data.map((student) => student.name);
+}
+
+/** Saves a child, their schedule and their parents in one transaction. */
+export async function addChild(
+  supabase: Db,
+  child: { student: object; enrollment: object; parents: object[] }
+) {
+  const { data, error } = await supabase.rpc('asp_add_child', {
+    p_student: child.student as Json,
+    p_enrollment: child.enrollment as Json,
+    p_guardians: child.parents as Json,
+  });
+  if (error) {
+    throw error;
+  }
+  return data;
 }
 
 export async function getStudentNames(supabase: Db, status?: 'active') {

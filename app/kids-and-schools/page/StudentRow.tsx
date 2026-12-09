@@ -1,6 +1,7 @@
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { Settings } from '@/lib/settings/definitions';
 import { formatTime } from '@/lib/utils/times';
+import { AbsenceButton } from './AbsenceButton';
 import type { DailyStudent } from './categorize';
 
 export type DailyListColumn = Settings['dailyListColumns'][number];
@@ -14,13 +15,49 @@ function Tag({ label, color }: TagProps) {
   return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${color}`}>{label}</span>;
 }
 
+export interface RowOptions {
+  columns: DailyListColumn[];
+  date: string;
+  /** Each child's siblings, to mark absent with them. */
+  siblings: Record<string, { id: string; name: string }[]>;
+}
+
 interface StudentRowProps {
   student: DailyStudent;
-  columns: DailyListColumn[];
+  options: RowOptions;
+}
+
+/** Responsible, address, time and status, as chosen in settings, and the absence button. */
+function RowDetails({ student, options }: StudentRowProps) {
+  const shows = (column: DailyListColumn) => options.columns.includes(column);
+  return (
+    <div className="flex items-center gap-3 text-sm text-gray-500">
+      {shows('Responsible') && <span>{student.responsible}</span>}
+      {shows('Address') && <span>{student.schoolAddress}</span>}
+      {shows('Pickup time') && (
+        <span
+          className={
+            student.isUnusualTime ? 'rounded bg-yellow-200 px-1 font-medium text-gray-900' : ''
+          }
+        >
+          {formatTime(student.dismissalTime) || '-'}
+        </span>
+      )}
+      <StatusBadge status={student.status} type="attendance" />
+      {student.status !== 'A' && student.status !== 'N' && (
+        <AbsenceButton
+          date={options.date}
+          student={{ id: student.studentId, name: student.studentName }}
+          siblings={options.siblings[student.studentId] ?? []}
+        />
+      )}
+    </div>
+  );
 }
 
 /** Blue once the child has a seat. Yellow time when it is not the usual one. */
-export function StudentRow({ student, columns }: StudentRowProps) {
+export function StudentRow({ student, options }: StudentRowProps) {
+  const { columns } = options;
   const shows = (column: DailyListColumn) => columns.includes(column);
   return (
     <div
@@ -41,20 +78,7 @@ export function StudentRow({ student, columns }: StudentRowProps) {
           <Tag label="Home drop-off" color="bg-gray-100 text-gray-700" />
         )}
       </div>
-      <div className="flex items-center gap-3 text-sm text-gray-500">
-        {shows('Responsible') && <span>{student.responsible}</span>}
-        {shows('Address') && <span>{student.schoolAddress}</span>}
-        {shows('Pickup time') && (
-          <span
-            className={
-              student.isUnusualTime ? 'rounded bg-yellow-200 px-1 font-medium text-gray-900' : ''
-            }
-          >
-            {formatTime(student.dismissalTime) || '-'}
-          </span>
-        )}
-        <StatusBadge status={student.status} type="attendance" />
-      </div>
+      <RowDetails student={student} options={options} />
     </div>
   );
 }

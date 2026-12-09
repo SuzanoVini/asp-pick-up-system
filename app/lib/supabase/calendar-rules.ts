@@ -33,6 +33,47 @@ export async function createCalendarRule(supabase: Db, input: Insert<'asp_calend
   return data;
 }
 
+/** Several rules, all saved or none. Returns how many. */
+export async function createCalendarRules(supabase: Db, rules: Insert<'asp_calendar_rules'>[]) {
+  if (rules.length === 0) {
+    return 0;
+  }
+  const { error } = await supabase.from('asp_calendar_rules').insert(rules);
+  if (error) {
+    throw error;
+  }
+  return rules.length;
+}
+
+/** One absence rule per child, saved together. */
+export async function createAbsences(
+  supabase: Db,
+  studentIds: string[],
+  days: { startDate: string; endDate: string }
+) {
+  const { data: students, error: lookup } = await supabase
+    .from('asp_students')
+    .select('id, name')
+    .in('id', studentIds);
+  if (lookup) {
+    throw lookup;
+  }
+  const { error } = await supabase.from('asp_calendar_rules').insert(
+    students.map((student) => ({
+      rule_type: 'Student Temporary Absence' as const,
+      target_type: 'student' as const,
+      target_student_id: student.id,
+      target_name: student.name,
+      start_date: days.startDate,
+      end_date: days.endDate,
+      description: 'Marked absent from Kids & Schools',
+    }))
+  );
+  if (error) {
+    throw error;
+  }
+}
+
 export async function updateCalendarRule(
   supabase: Db,
   id: string,

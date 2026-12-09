@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/RecordForm/fields';
 import type { BoardTrip } from '@/lib/routes/load-board';
 import type { UnroutedStudent } from '@/lib/routes/management';
 import type { ManagedVehicleRow, StaffOnDate } from '@/lib/routes/management-types';
+import { suggestSeats } from '@/lib/routes/suggest-seats';
 import {
   type AssignmentSource,
   type AssignmentTarget,
@@ -14,6 +15,7 @@ import {
 } from './assignment-resolver';
 import { ExportButton } from './RouteExportButton';
 import { Palette } from './RouteManagementBoard/Palette';
+import { Suggestions } from './RouteManagementBoard/Suggestions';
 import { TripCard } from './RouteManagementBoard/TripCard';
 import { useEdit } from './useEdit';
 
@@ -74,6 +76,7 @@ export function RouteManagementBoard({ planId, trips, unroutedStudents, ...props
         </div>
       </div>
 
+      <Suggestions suggestions={suggestSeats(trips, unroutedStudents)} run={run} />
       <Palette
         students={unroutedStudents}
         staff={props.staff.filter((member) => member.isWorking)}

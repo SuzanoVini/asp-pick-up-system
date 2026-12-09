@@ -11,7 +11,19 @@ import { RuleForm } from './RuleForm';
 import { type RuleTypeNames, ruleTypeName } from './RuleForm/rule-values';
 import { RuleCard } from './RuleList/RuleCard';
 
+const FILTERS = {
+  current: (rule: CalendarRuleRecord, endedBefore: string) => rule.end_date >= endedBefore,
+  active: (rule: CalendarRuleRecord, endedBefore: string) =>
+    rule.is_active && rule.end_date >= endedBefore,
+  inactive: (rule: CalendarRuleRecord) => !rule.is_active,
+  ended: (rule: CalendarRuleRecord, endedBefore: string) => rule.end_date < endedBefore,
+};
+type Filter = keyof typeof FILTERS;
+const FILTER_NAMES = Object.keys(FILTERS) as Filter[];
+
 interface RuleListProps {
+  /** Rules that ended before this date move to Ended. */
+  endedBefore: string;
   offeredTypes: RuleType[];
   typeNames: RuleTypeNames;
   rules: CalendarRuleRecord[];
@@ -19,18 +31,13 @@ interface RuleListProps {
   students: { id: string; name: string }[];
 }
 
-export function RuleList({ rules, schools, students, offeredTypes, typeNames }: RuleListProps) {
+export function RuleList(props: RuleListProps) {
+  const { rules, schools, students, offeredTypes, typeNames, endedBefore } = props;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<CalendarRuleRecord | null>(null);
   const [deleting, setDeleting] = useState<CalendarRuleRecord | null>(null);
-  const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
-
-  const filtered =
-    filter === 'all'
-      ? rules
-      : filter === 'active'
-        ? rules.filter((r) => r.is_active)
-        : rules.filter((r) => !r.is_active);
+  const [filter, setFilter] = useState<Filter>('current');
+  const filtered = rules.filter((rule) => FILTERS[filter](rule, endedBefore));
 
   const handleToggle = async (rule: CalendarRuleRecord) => {
     await toggleRuleActiveAction(rule.id, !rule.is_active);
@@ -64,7 +71,7 @@ export function RuleList({ rules, schools, students, offeredTypes, typeNames }: 
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
-          <FilterTabs options={['all', 'active', 'inactive']} value={filter} onChange={setFilter} />
+          <FilterTabs options={FILTER_NAMES} value={filter} onChange={setFilter} />
         </div>
         <button
           type="button"

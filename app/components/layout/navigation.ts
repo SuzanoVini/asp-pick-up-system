@@ -9,11 +9,13 @@ import {
   HardHat,
   History,
   LayoutDashboard,
+  ListChecks,
   ListOrdered,
   Route,
   School,
   ScrollText,
   Settings,
+  Upload,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -66,6 +68,8 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Admin',
     items: [
       { href: '/settings', label: 'Settings', icon: Settings },
+      { href: '/import', label: 'Import', icon: Upload },
+      { href: '/daily-check', label: 'Daily Check', icon: ListChecks },
       { href: '/audit', label: 'Audit Log', icon: ScrollText },
       { href: '/route-history', label: 'Route History', icon: History },
     ],

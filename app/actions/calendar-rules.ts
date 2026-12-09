@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { recalculatePlans } from '@/lib/routes/open-plan';
+import { type AbsenceInput, absenceSchema } from '@/lib/schemas/absence';
 import { calendarRuleSchema } from '@/lib/schemas/calendar-rule';
+import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
 import { previewRule } from '@/lib/services/attendance/previewRule';
 import * as rulesDb from '@/lib/supabase/calendar-rules';
 import { createClient } from '@/lib/supabase/server';
@@ -72,4 +74,23 @@ export async function previewCalendarRuleAction(
     return { error: parsed.error.flatten().fieldErrors };
   }
   return { affected: await previewRule(await createClient(), parsed.data, id) };
+}
+
+/** Marks children absent from one day to another, as one rule each. */
+export async function markAbsentAction(input: AbsenceInput) {
+  const parsed = absenceSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'That is not a valid absence' };
+  }
+  const supabase = await createClient();
+  requireOwner(await getAuthorizedUser(supabase));
+  const { studentIds, startDate, endDate } = parsed.data;
+  try {
+    await rulesDb.createAbsences(supabase, studentIds, { startDate, endDate });
+  } catch {
+    return { error: 'Could not mark the absence. Please try again.' };
+  }
+  await recalculatePlans(supabase);
+  revalidatePath('/', 'layout');
+  return {};
 }

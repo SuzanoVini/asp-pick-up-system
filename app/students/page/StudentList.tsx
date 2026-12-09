@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { type Column, DataTable } from '@/components/ui/DataTable';
 import { FilterTabs } from '@/components/ui/FilterTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { AddChildForm, type NewChildDefaults } from './AddChildForm';
 import { StudentDetail } from './StudentDetail';
 import { StudentForm } from './StudentForm';
 
@@ -31,6 +32,7 @@ interface Student {
 
 interface Props {
   boosterAge: number;
+  newChild: NewChildDefaults;
   students: Student[];
   schools: School[];
   guardiansByStudent: Record<
@@ -73,6 +75,7 @@ export function StudentList({
   guardiansByStudent,
   enrollmentsByStudent,
   boosterAge,
+  newChild,
 }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Student | null>(null);
@@ -84,15 +87,11 @@ export function StudentList({
 
   const schoolMap = new Map(schools.map((s) => [s.id, s.name]));
 
-  const filtered = students.filter((s) => {
-    if (statusFilter !== 'all' && s.status !== statusFilter) {
-      return false;
-    }
-    if (schoolFilter !== 'all' && s.school_id !== schoolFilter) {
-      return false;
-    }
-    return true;
-  });
+  const filtered = students.filter(
+    (s) =>
+      (statusFilter === 'all' || s.status === statusFilter) &&
+      (schoolFilter === 'all' || s.school_id === schoolFilter)
+  );
 
   const columns: Column<Student>[] = [
     { key: 'name', label: 'Name', sortable: true },
@@ -164,6 +163,12 @@ export function StudentList({
     );
   }
 
+  if (showForm && !editing) {
+    return (
+      <AddChildForm schools={schools} defaults={newChild} onClose={() => setShowForm(false)} />
+    );
+  }
+
   if (showForm) {
     return (
       <StudentForm
@@ -208,7 +213,7 @@ export function StudentList({
           className="inline-flex items-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           <Plus size={16} />
-          Add Student
+          Add child
         </button>
       </div>
       <DataTable

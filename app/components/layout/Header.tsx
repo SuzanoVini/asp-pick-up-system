@@ -14,6 +14,8 @@ const pageTitles: Record<string, string> = {
   '/route-management': 'Route Management',
   '/route-history': 'Route History',
   '/settings': 'Settings',
+  '/import': 'Import',
+  '/daily-check': 'Daily Check',
   '/vehicles': 'Vehicles',
   '/staff': 'Staff',
   '/staff-schedule': 'Staff Schedule',
