@@ -167,6 +167,7 @@ export default defineConfig([
     '.worktrees/**',
     '.features/**',
     '.superpowers/**',
+    'supabase/.temp/**', // Local database files the Supabase CLI writes.
     'playwright-report/**',
     'test-results/**',
     'next-env.d.ts',

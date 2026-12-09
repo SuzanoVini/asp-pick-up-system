@@ -71,13 +71,30 @@ describe('planStudentImport', () => {
     schools: ['School One'],
   });
 
-  it('turns P and D into usual days, and asks about anything else', () => {
-    const [alpha] = plan.children;
+  it('holds back a child with a day that may be temporary, until the sheet is fixed', () => {
+    expect(plan.toCheck).toEqual([
+      { name: 'Student Alpha', questions: ['Friday is A: is it one of their usual days?'] },
+      {
+        name: 'Student Gamma',
+        questions: [
+          'Tuesday is blank: is it one of their usual days?',
+          'Pickup time "soon" could not be read',
+        ],
+      },
+    ]);
+  });
+
+  it('turns P and D into usual days', () => {
+    const fixed = planStudentImport(parseTable(MASTER.replace('\tA\t', '\tN\t')), {
+      students: [],
+      schools: [],
+    });
+    const [alpha] = fixed.children;
     expect(alpha).toMatchObject({
       name: 'Student Alpha',
       contractDays: ['Mon', 'Tue', 'Wed'],
       dropOffDays: ['Wed'],
-      review: ['Friday is A: is it one of their usual days?'],
+      review: [],
       student: {
         uses_home_drop_off: true,
         dismissal_time: '15:00',
@@ -91,19 +108,12 @@ describe('planStudentImport', () => {
     ]);
   });
 
-  it('lists what it cannot read instead of guessing', () => {
-    expect(plan.children[1]?.review).toEqual([
-      'Tuesday is blank: is it one of their usual days?',
-      'Pickup time "soon" could not be read',
-    ]);
-  });
-
   it('leaves out children already in the app or with no usual day, and adds new schools once', () => {
     expect(plan.skipped).toEqual([
       { name: 'Student Beta', reason: 'No school or no usual day' },
       { name: 'Student Delta', reason: 'Already in the app' },
     ]);
-    expect(plan.newSchools).toEqual([{ name: 'School New', address: '2 Example Street' }]);
+    expect(plan.newSchools).toEqual([]);
   });
 });
 
@@ -119,6 +129,7 @@ describe('planRuleImport', () => {
       'Temporary Day Switch,Student, student alpha ,10/5/2026,10/9/2026,Mon>Wed,,,FALSE',
       'School Pro-D Day,School,Unknown School,11/20/2026,11/20/2026,Fri,,,TRUE',
       'Attends Every Other Week,Student,Student Alpha,9/1/2026,6/30/2027,"Tue,Thu",,,TRUE',
+      'Student Temporary Absence,Student,ALL,10/1/2026,10/1/2026,,,,TRUE',
     ].join('\n')
   );
   const plan = planRuleImport(rows, known);
@@ -135,6 +146,7 @@ describe('planRuleImport', () => {
     expect(plan.skipped.map((skip) => skip.reason)).toEqual([
       '"Unknown School" was not found',
       'Choose whether the first week is absent or present',
+      '"ALL" was not found',
     ]);
   });
 });

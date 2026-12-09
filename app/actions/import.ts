@@ -6,7 +6,6 @@ import { parseTable } from '@/lib/import/parse';
 import { planRuleImport, type RuleImport } from '@/lib/import/rules';
 import { planStudentImport, type StudentImport } from '@/lib/import/students';
 import { recalculatePlans } from '@/lib/routes/open-plan';
-import { defaultStartDate } from '@/lib/schemas/add-child';
 import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
 import { createCalendarRules } from '@/lib/supabase/calendar-rules';
 import type { Db } from '@/lib/supabase/db';
@@ -24,7 +23,15 @@ type ImportRequest = z.infer<typeof importSchema>;
 
 export type ImportPlan = ({ kind: 'students' } & StudentImport) | ({ kind: 'rules' } & RuleImport);
 
+/** Real families' data goes in only when the owner turns this on, for the move to the gym's database. */
+function isImportOn() {
+  return process.env.SHEET_IMPORT === 'on';
+}
+
 async function ownerClient() {
+  if (!isImportOn()) {
+    throw new Error('Importing is turned off');
+  }
   const supabase = await createClient();
   requireOwner(await getAuthorizedUser(supabase));
   return supabase;
@@ -63,7 +70,8 @@ async function importStudents(supabase: Db, students: StudentImport) {
     ids.set(school.name.trim().toLowerCase(), created.id);
   }
   const settings = await getSystemSettings(supabase);
-  const start = defaultStartDate(todayInTimeZone(settings.timezone), settings.programStart);
+  // From the program's start, so earlier days of this year match the sheet too.
+  const start = settings.programStart || todayInTimeZone(settings.timezone);
   for (const child of students.children) {
     await addChild(supabase, {
       student: {

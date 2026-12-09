@@ -20,19 +20,28 @@ function findId(records: readonly Named[], name: string) {
   return records.find((record) => sameName(record.name) === sameName(name))?.id ?? null;
 }
 
-/** Applies to, name and days, from the sheet's columns B, C and F. */
+/** Days (column F): a list such as Mon,Wed, or a switch such as Mon>Wed. */
+function readDays(days: string) {
+  const isSwitch = days.includes('>');
+  return {
+    days_of_week: isSwitch || !days ? null : days.split(',').map((day) => day.trim()),
+    switch_from_to: isSwitch ? days.replace(/\s/g, '') : null,
+  };
+}
+
+/** Who a rule is for, from the sheet's columns B and C. */
 function readTarget(cells: string[], known: { students: Named[]; schools: Named[] }) {
   const [, appliesTo = '', name = '', , , days = ''] = cells;
   const isStudent = sameName(appliesTo) === 'student';
-  const isAll = name.trim() === 'ALL';
-  const isSwitch = days.includes('>');
+  // As on the sheet, ALL means every school, and only for a rule that applies to schools.
+  const isAll = !isStudent && name.trim() === 'ALL';
+  const school = isAll ? ('all' as const) : ('school' as const);
   return {
-    target_type: isAll ? ('all' as const) : isStudent ? ('student' as const) : ('school' as const),
+    target_type: isStudent ? ('student' as const) : school,
     target_student_id: isStudent ? findId(known.students, name) : null,
-    target_school_id: !isStudent && !isAll ? findId(known.schools, name) : null,
+    target_school_id: isStudent || isAll ? null : findId(known.schools, name),
     target_name: name.trim(),
-    days_of_week: isSwitch || !days ? null : days.split(',').map((day) => day.trim()),
-    switch_from_to: isSwitch ? days.replace(/\s/g, '') : null,
+    ...readDays(days),
   };
 }
 

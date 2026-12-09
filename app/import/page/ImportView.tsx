@@ -13,28 +13,40 @@ const HELP = {
 function Summary({ plan }: { plan: ImportPlan }) {
   const ready =
     plan.kind === 'students'
-      ? plan.children.map((child) => ({ name: child.name, notes: child.review }))
-      : plan.rules.map((rule) => ({ name: `${rule.rule_type}: ${rule.target_name}`, notes: [] }));
+      ? plan.children.map((child) => child.name)
+      : plan.rules.map((rule) => `${rule.rule_type}: ${rule.target_name}`);
   const skipped = plan.skipped.map(
     (item) => `${'name' in item ? item.name : item.row}: ${item.reason}`
   );
   return (
     <div className="space-y-4 text-sm">
+      {plan.kind === 'students' && plan.toCheck.length > 0 && (
+        <section>
+          <h2 className="font-semibold text-amber-800">
+            Fix in the sheet first ({plan.toCheck.length})
+          </h2>
+          <ul className="mt-1 space-y-1">
+            {plan.toCheck.map((child) => (
+              <li key={child.name}>
+                {child.name}
+                {child.questions.map((question) => (
+                  <p key={question} className="ml-4 text-amber-700">
+                    {question}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {plan.kind === 'students' && plan.newSchools.length > 0 && (
         <p>New schools: {plan.newSchools.map((school) => school.name).join(', ')}</p>
       )}
       <section>
         <h2 className="font-semibold">Will be imported ({ready.length})</h2>
         <ul className="mt-1 space-y-1">
-          {ready.map((item) => (
-            <li key={item.name}>
-              {item.name}
-              {item.notes.map((note) => (
-                <p key={note} className="ml-4 text-amber-700">
-                  Check: {note}
-                </p>
-              ))}
-            </li>
+          {ready.map((name) => (
+            <li key={name}>{name}</li>
           ))}
         </ul>
       </section>

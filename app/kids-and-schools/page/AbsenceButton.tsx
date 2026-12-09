@@ -15,7 +15,7 @@ interface AbsenceButtonProps {
 export function AbsenceButton({ date, student, siblings }: AbsenceButtonProps) {
   const [open, setOpen] = useState(false);
   const [endDate, setEndDate] = useState(date);
-  const [chosen, setChosen] = useState<string[]>(siblings.map((sibling) => sibling.id));
+  const [chosen, setChosen] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
 

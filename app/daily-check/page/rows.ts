@@ -2,13 +2,12 @@ import type { loadAttendancePage } from '@/lib/services/attendance/loadAttendanc
 
 type Day = Awaited<ReturnType<typeof loadAttendancePage>>;
 
-/** Each child not off that day, by school then name, with their seat if they have one. */
+/** Each child, by school then name, with their seat if they have one. */
 export function dailyCheckRows(day: Pick<Day, 'results' | 'students' | 'schools' | 'seats'>) {
   const students = new Map(day.students.map((student) => [student.id, student]));
   const schools = new Map(day.schools.map((school) => [school.id, school.name]));
   const seats = new Map(day.seats.map((seat) => [seat.student_id, seat]));
   return day.results
-    .filter((result) => result.status !== 'N')
     .map((result) => {
       const student = students.get(result.studentId);
       const seat = seats.get(result.studentId);

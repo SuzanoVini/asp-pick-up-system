@@ -29,6 +29,8 @@ export interface StudentImport {
   newSchools: { name: string; address: string }[];
   /** Rows left out, and why. */
   skipped: { name: string; reason: string }[];
+  /** Children left out until the sheet answers these questions. */
+  toCheck: { name: string; questions: string[] }[];
 }
 
 // The master list's columns, from column A (B1 in the replication spec).
@@ -122,8 +124,9 @@ function readChild(cells: string[]): ChildToImport {
 }
 
 /**
- * What importing the master list would do. Nothing is saved here. A child already in the app, or
- * with no usual day at all, is left out and listed.
+ * What importing the master list would do. Nothing is saved here. A child already in the app, with
+ * no usual day, or with a day that may be temporary (A, E, ED or blank), is left out and listed:
+ * once the sheet shows their usual week, importing again adds them.
  */
 export function planStudentImport(
   rows: string[][],
@@ -131,7 +134,7 @@ export function planStudentImport(
 ): StudentImport {
   const known = new Set(existing.students.map(sameName));
   const schools = new Set(existing.schools.map(sameName));
-  const plan: StudentImport = { children: [], newSchools: [], skipped: [] };
+  const plan: StudentImport = { children: [], newSchools: [], skipped: [], toCheck: [] };
   for (const cells of rows) {
     const child = readChild(cells);
     if (!child.name || sameName(child.name) === 'name') {
@@ -139,6 +142,8 @@ export function planStudentImport(
     }
     if (known.has(sameName(child.name))) {
       plan.skipped.push({ name: child.name, reason: 'Already in the app' });
+    } else if (child.review.length > 0) {
+      plan.toCheck.push({ name: child.name, questions: child.review });
     } else if (!child.schoolName || child.contractDays.length === 0) {
       plan.skipped.push({ name: child.name, reason: 'No school or no usual day' });
     } else {

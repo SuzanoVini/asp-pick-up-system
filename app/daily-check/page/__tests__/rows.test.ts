@@ -4,7 +4,7 @@ const result = (studentId: string, status: string) =>
   ({ studentId, status, dismissalTime: '15:00' }) as never;
 
 describe('dailyCheckRows', () => {
-  it('lists everyone not off that day by school, with their seat', () => {
+  it('lists everyone by school, with their seat', () => {
     const rows = dailyCheckRows({
       results: [result('b', 'P'), result('a', 'A'), result('c', 'N')],
       students: [
@@ -27,6 +27,7 @@ describe('dailyCheckRows', () => {
     });
     expect(rows.map((row) => [row.name, row.trip, row.seat, row.responsible])).toEqual([
       ['Student B', 'Van One 2nd Group', 2, 'Staff One'],
+      ['Student C', '', '', ''],
       ['Student A', '', '', ''],
     ]);
   });
