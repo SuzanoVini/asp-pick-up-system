@@ -1,169 +1,104 @@
-import PDFDocument from 'pdfkit';
-import type { RouteStop } from '@/lib/routes/types';
-import { buildRoutePdf, buildRoutePdfFilename } from '../route-pdf';
+import { buildFileName, buildRouteDocument, fingerprint } from '@/lib/routes/route-document';
+import type { Seat } from '@/lib/routes/seat-template';
+import { SETTINGS } from '@/lib/settings/definitions';
+import { renderRoutePdf } from '../route-pdf';
 
-const stop: RouteStop = {
-  id: 'stop-1',
-  routeId: 'route-1',
-  studentId: 'student-1',
-  schoolId: 'school-1',
-  seatNumber: 1,
-  orderIndex: 1,
-  distanceFromPrevKm: 2.5,
-  durationFromPrevMin: 8,
+const child: NonNullable<Seat['occupant']> = {
+  stopId: 'stop-1',
+  name: 'Student One',
+  schoolName: 'School One',
+  schoolAddress: '1 School Way',
   needsBooster: true,
-  studentNameSnapshot: 'Sam Student',
-  schoolNameSnapshot: 'Example School',
-  schoolAddressSnapshot: '123 Main Street',
-  dismissalTimeSnapshot: '3:00 PM',
+  stopOrder: '1',
+  responsibleId: 'staff-1',
+  responsibleName: 'Helper One',
+  dismissalTime: '14:00:00',
 };
 
-const baseInput = {
-  vehicleName: 'Van 1',
-  driverName: 'Dana Driver',
+const trip = {
+  date: '2026-12-07',
+  vehicle: 'Van One',
+  plate: 'TEST-1',
+  isWalking: false,
+  label: '2nd Group',
+  tripCount: 2,
+  driverName: 'Driver One',
   helperName: null,
-  date: '2026-06-26',
-  dayOfWeek: 'Friday',
-  totalDistanceKm: 2.5,
+  boosterSeats: 2,
+  seats: [
+    { seatNumber: 1, occupant: null },
+    { seatNumber: 2, occupant: child },
+  ],
 };
 
-describe('route PDF', () => {
-  it('builds PDF buffers with and without plate and responsible staff', async () => {
-    const legacyPdf = await buildRoutePdf({ ...baseInput, stops: [stop] });
-    const enrichedPdf = await buildRoutePdf({
-      ...baseInput,
-      plateNumber: 'ABC 123',
-      runNumber: 2,
-      stops: [
-        {
-          ...stop,
-          responsibleStaffId: 'staff-1',
-          responsibleStaffNameSnapshot: 'Alex Staff',
-        },
-      ],
-    });
+const settings = {
+  exportTitle: SETTINGS.exportTitle.fallback,
+  exportFileName: SETTINGS.exportFileName.fallback,
+  exportColumns: SETTINGS.exportColumns.fallback,
+  exportEmptySeats: SETTINGS.exportEmptySeats.fallback,
+  paperSize: SETTINGS.paperSize.fallback,
+};
 
-    for (const pdf of [legacyPdf, enrichedPdf]) {
-      expect(pdf.length).toBeGreaterThan(100);
-      expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
-    }
+describe('the route PDF', () => {
+  it('lays out a trip as on the sheet', () => {
+    const document = buildRouteDocument(trip, settings);
+    expect(document.title).toBe('2nd Group MONDAY 2026-12-07');
+    expect(document.vehicleRow).toEqual([
+      'Boosters required: 1',
+      'Van One',
+      'TEST-1',
+      'Boosters in vehicle: 2',
+    ]);
+    expect(document.rows).toEqual([
+      ['1', '', '', '', '', '', '', ''],
+      ['2', 'Yes', 'Student One', 'School One', '1', 'Helper One', '2:00 PM', '1 School Way'],
+      ['HELPER', '', '', '', '', '', '', ''],
+      ['DRIVER', '', 'Driver One', '', '', '', '', ''],
+    ]);
   });
 
-  it('keeps the legacy run-one filename and distinguishes later runs', () => {
-    const input = {
-      driverName: 'Dana Driver',
-      vehicleName: 'Van 1',
-      date: '2026-06-26',
-      dayOfWeek: 'Friday',
+  it('follows the column and empty seat settings', () => {
+    const chosen = {
+      ...settings,
+      exportColumns: ['Child', 'Seat'] as const,
+      exportEmptySeats: 'no' as const,
     };
-
-    const runOne = buildRoutePdfFilename({ ...input, runNumber: 1 });
-    const runTwo = buildRoutePdfFilename({ ...input, runNumber: 2 });
-
-    expect(runOne).toBe('Route (Dana Driver) - Van 1 - 2026-06-26 - Friday.pdf');
-    expect(runTwo).toBe('Route (Dana Driver) - Van 1 - 2026-06-26 - Friday - Run 2.pdf');
-    expect(runTwo).not.toBe(runOne);
+    const document = buildRouteDocument(trip, {
+      ...chosen,
+      exportColumns: [...chosen.exportColumns],
+    });
+    expect(document.header).toEqual(['Child', 'Seat']);
+    expect(document.rows).toEqual([
+      ['Student One', '2'],
+      ['HELPER', ''],
+      ['DRIVER', 'Driver One'],
+    ]);
   });
 
-  it('measures wrapped rows and repeats the table header after page breaks', async () => {
-    const heightSpy = jest.spyOn(PDFDocument.prototype, 'heightOfString');
-    const textSpy = jest.spyOn(PDFDocument.prototype, 'text');
-    const longText = 'A long value that wraps within a narrow PDF table column. '.repeat(3);
-
-    try {
-      await buildRoutePdf({
-        ...baseInput,
-        stops: Array.from({ length: 24 }, (_, index) => ({
-          ...stop,
-          id: `stop-${index}`,
-          orderIndex: index + 1,
-          studentNameSnapshot: longText,
-          schoolAddressSnapshot: longText,
-          responsibleStaffNameSnapshot: longText,
-        })),
-      });
-
-      expect(heightSpy).toHaveBeenCalled();
-      expect(textSpy.mock.calls.filter(([text]) => text === '#').length).toBeGreaterThan(1);
-    } finally {
-      heightSpy.mockRestore();
-      textSpy.mockRestore();
-    }
+  it('shows no plate or boosters for a walk', () => {
+    const walk = buildRouteDocument({ ...trip, isWalking: true, vehicle: 'Walking' }, settings);
+    expect(walk.vehicleRow).toEqual(['Walking']);
   });
 
-  it('caps a maximum-length row so its cells cannot spill onto separate pages', async () => {
-    const textSpy = jest.spyOn(PDFDocument.prototype, 'text');
-    const addPageSpy = jest.spyOn(PDFDocument.prototype, 'addPage');
-    const longAddress = '123 Very Long Street '.repeat(100).slice(0, 2000);
-
-    try {
-      await buildRoutePdf({
-        ...baseInput,
-        totalDistanceKm: null,
-        stops: [{ ...stop, schoolAddressSnapshot: longAddress }],
-      });
-
-      const addressCall = textSpy.mock.calls.find(([text]) => text === longAddress);
-      expect(addressCall).toBeDefined();
-      const rowY = addressCall?.[2];
-      const rowCalls = textSpy.mock.calls.filter(([, , y]) => y === rowY);
-      expect(rowCalls).toHaveLength(8);
-      for (const call of rowCalls) {
-        expect(call[3]).toEqual(expect.objectContaining({ height: 120, ellipsis: true }));
-      }
-      expect(addPageSpy).toHaveBeenCalledTimes(1);
-    } finally {
-      textSpy.mockRestore();
-      addPageSpy.mockRestore();
-    }
-  });
-
-  it('moves the total distance and repeated header to a new page when needed', async () => {
-    const heightSpy = jest.spyOn(PDFDocument.prototype, 'heightOfString').mockReturnValue(100);
-    const textSpy = jest.spyOn(PDFDocument.prototype, 'text');
-    const addPageSpy = jest.spyOn(PDFDocument.prototype, 'addPage');
-
-    try {
-      await buildRoutePdf({
-        ...baseInput,
-        stops: Array.from({ length: 5 }, (_, index) => ({
-          ...stop,
-          id: `stop-${index}`,
-          orderIndex: index + 1,
-        })),
-      });
-
-      expect(addPageSpy).toHaveBeenCalledTimes(2);
-      expect(textSpy.mock.calls.filter(([text]) => text === '#')).toHaveLength(2);
-    } finally {
-      heightSpy.mockRestore();
-      textSpy.mockRestore();
-      addPageSpy.mockRestore();
-    }
-  });
-
-  it.each([
-    0,
-    -1,
-    1.5,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    Number.MAX_SAFE_INTEGER + 1,
-  ])('rejects invalid run number %s', (runNumber) => {
-    expect(() =>
-      buildRoutePdfFilename({
-        driverName: baseInput.driverName,
-        vehicleName: baseInput.vehicleName,
-        date: baseInput.date,
-        dayOfWeek: baseInput.dayOfWeek,
-        runNumber,
-      })
-    ).toThrow('Run number must be a positive safe integer');
-  });
-
-  it('rejects an invalid run number when building the PDF', async () => {
-    await expect(buildRoutePdf({ ...baseInput, runNumber: 0, stops: [stop] })).rejects.toThrow(
-      'Run number must be a positive safe integer'
+  it('names the file as the sheet does, with the trip only when there are several', () => {
+    expect(buildFileName(trip, settings.exportFileName)).toBe(
+      'Route (Driver One) - Van One - 2026-12-07 - MONDAY - 2nd Group.pdf'
     );
+    const only = { ...trip, tripCount: 1, driverName: null };
+    expect(buildFileName(only, settings.exportFileName)).toBe(
+      'Route (Unknown) - Van One - 2026-12-07 - MONDAY.pdf'
+    );
+  });
+
+  it('recognizes the same content whatever its version', () => {
+    const document = buildRouteDocument(trip, settings);
+    expect(fingerprint({ ...document, version: 3 })).toBe(fingerprint(document));
+    const moved = buildRouteDocument({ ...trip, driverName: 'Driver Two' }, settings);
+    expect(fingerprint(moved)).not.toBe(fingerprint(document));
+  });
+
+  it('renders a PDF', async () => {
+    const pdf = await renderRoutePdf({ ...buildRouteDocument(trip, settings), version: 2 });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   });
 });

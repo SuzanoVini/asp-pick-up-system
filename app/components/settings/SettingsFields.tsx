@@ -14,7 +14,7 @@ import {
 import { SettingField } from './SettingsFields/SettingField';
 
 interface SettingsFieldsProps {
-  scope: SettingScope;
+  scope: SettingScope | SettingScope[];
   settings: Settings & { invalidSettings: SettingName[] };
   onClose: () => void;
 }

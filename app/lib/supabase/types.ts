@@ -318,6 +318,44 @@ export type Database = {
           { foreignKeyName: 'asp_plan_changes_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'asp_route_plans'; referencedColumns: ['id'] },
         ];
       };
+      asp_route_exports: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          document: Json;
+          filename: string;
+          fingerprint: string;
+          id: string;
+          override_reason: string | null;
+          route_id: string;
+          version: number;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          document: Json;
+          filename: string;
+          fingerprint: string;
+          id?: string | undefined;
+          override_reason?: string | null | undefined;
+          route_id: string;
+          version: number;
+        };
+        Update: {
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          document?: Json | undefined;
+          filename?: string | undefined;
+          fingerprint?: string | undefined;
+          id?: string | undefined;
+          override_reason?: string | null | undefined;
+          route_id?: string | undefined;
+          version?: number | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_route_exports_route_id_fkey'; columns: ['route_id']; isOneToOne: false; referencedRelation: 'asp_routes'; referencedColumns: ['id'] },
+        ];
+      };
       asp_route_plan_students: {
         Row: {
           attendance_status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
@@ -1021,6 +1059,7 @@ export type Database = {
       asp_create_plan: { Args: { p_date: string | null; p_rows: Json | null; p_copy_last_week: boolean | null }; Returns: string };
       asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
       asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
+      asp_save_export: { Args: { p_route_id: string | null; p_fingerprint: string | null; p_filename: string | null; p_document: Json | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_exports']['Row'] };
       asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };
       asp_set_responsible: { Args: { p_stop_id: string | null; p_staff_id: string | null; p_whole_school: boolean | null }; Returns: undefined };
       asp_set_stop_order: { Args: { p_stop_id: string | null; p_order: string | null; p_whole_school: boolean | null }; Returns: undefined };

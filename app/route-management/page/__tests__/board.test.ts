@@ -15,7 +15,7 @@ import { RouteManagementBoard } from '../RouteManagementBoard';
 jest.mock('@/actions/route-plan', () => ({}));
 jest.mock('@/actions/route-seats', () => ({}));
 jest.mock('@/actions/route-trips', () => ({}));
-jest.mock('../RouteExportButton', () => ({ PlanExportButton: () => null }));
+jest.mock('../RouteExportButton', () => ({ ExportButton: () => null }));
 
 const staff = [
   makeStaff(),
@@ -39,7 +39,13 @@ function render(route: Partial<ManagedRouteRow> = {}) {
     tripLabels: '',
   });
   return renderToStaticMarkup(
-    createElement(RouteManagementBoard, { planId: 'plan-1', ...view, vehicles, staff })
+    createElement(RouteManagementBoard, {
+      planId: 'plan-1',
+      ...view,
+      trips: view.trips.map((trip) => ({ ...trip, exported: null })),
+      vehicles,
+      staff,
+    })
   );
 }
 

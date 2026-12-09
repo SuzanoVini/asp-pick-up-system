@@ -9,6 +9,7 @@ const stop = {
   needs_booster: true,
   stop_order: '1',
   responsible_staff_id: null,
+  responsible_staff_name_snapshot: null,
   dismissal_time_snapshot: '15:00:00',
 };
 

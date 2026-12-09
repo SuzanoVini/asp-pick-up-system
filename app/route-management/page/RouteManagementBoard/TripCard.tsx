@@ -2,7 +2,8 @@
 
 import { assignSchoolGroup } from '@/actions/route-seats';
 import { setTripStaff } from '@/actions/route-trips';
-import type { TripView, UnroutedStudent } from '@/lib/routes/management';
+import type { BoardTrip } from '@/lib/routes/load-board';
+import type { UnroutedStudent } from '@/lib/routes/management';
 import type { ManagedVehicleRow, StaffOnDate } from '@/lib/routes/management-types';
 import type { AssignmentSource, AssignmentTarget } from '../assignment-resolver';
 import { SeatRow } from '../SeatRow';
@@ -11,7 +12,7 @@ import { StaffSeat } from './StaffSeat';
 import { TripHeader } from './TripHeader';
 
 interface TripCardProps {
-  trip: TripView;
+  trip: BoardTrip;
   planId: string;
   vehicles: ManagedVehicleRow[];
   staff: StaffOnDate[];
@@ -23,7 +24,7 @@ interface TripCardProps {
 }
 
 /** As on the sheet: green with some to spare, yellow with exactly enough, red with too few. */
-function BoosterCount({ trip }: { trip: TripView }) {
+function BoosterCount({ trip }: { trip: BoardTrip }) {
   const spare = trip.boosterSeats - trip.boosterRequiredCount;
   const enough = spare > 0 ? 'text-green-700' : 'text-yellow-700';
   return (
@@ -43,6 +44,15 @@ export function TripCard(props: TripCardProps) {
     <article className="rounded-lg border border-gray-200 bg-white p-4">
       <TripHeader trip={trip} planId={props.planId} vehicles={props.vehicles} run={run} />
       {hasVehicle && !trip.isWalking && <BoosterCount trip={trip} />}
+      {trip.exported && (
+        <p
+          className={`mb-2 text-xs ${trip.exported.isCurrent ? 'text-gray-500' : 'text-amber-700'}`}
+        >
+          {trip.exported.isCurrent
+            ? `Exported (version ${trip.exported.version})`
+            : `Changed since version ${trip.exported.version} was exported`}
+        </p>
+      )}
       {!hasVehicle && <p className="text-xs text-gray-500">Choose a vehicle to see its seats.</p>}
       <div className="divide-y divide-gray-100">
         {trip.seats.map((seat) => (

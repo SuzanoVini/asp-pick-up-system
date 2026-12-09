@@ -19,7 +19,12 @@ export function nameTrips<T extends TripRow>(trips: readonly T[], defaultLabels:
       const automatic = group.length > 1 ? labels[index] || `Trip ${index + 1}` : null;
       const label = trip.trip_label ?? automatic;
       const vehicle = (trip.vehicle_id && trip.vehicle_name_snapshot) || 'No vehicle';
-      return { ...trip, label, name: label ? `${vehicle} (${label})` : vehicle };
+      return {
+        ...trip,
+        label,
+        tripCount: group.length,
+        name: label ? `${vehicle} (${label})` : vehicle,
+      };
     })
   );
 }

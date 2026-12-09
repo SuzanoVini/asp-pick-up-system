@@ -8,7 +8,7 @@ import type {
 import { validateReadiness } from './readiness';
 import { buildSeatTemplate } from './seat-template';
 import { nameTrips } from './trip-names';
-import type { RouteStop, VehicleRoute } from './types';
+import type { ReadinessCheckName, RouteStop, VehicleRoute } from './types';
 
 export function isRoutablePlanStudent(student: RoutePlanStudentRow): boolean {
   return (
@@ -110,6 +110,8 @@ interface RouteManagementInput {
   staff: readonly StaffOnDate[];
   /** Comma-separated names for a vehicle's first trip, second trip and so on. */
   tripLabels: string;
+  missingBirthDates?: string[];
+  blockingWarnings?: readonly ReadinessCheckName[];
 }
 
 export function buildRouteManagementView(input: RouteManagementInput) {
@@ -130,6 +132,10 @@ export function buildRouteManagementView(input: RouteManagementInput) {
       ...summary,
       ...findAbsent(route, stops, staff),
       vehicleName: route.name,
+      vehicle: route.vehicle_id ? route.vehicle_name_snapshot : null,
+      plate: vehicle?.license_plate ?? null,
+      label: route.label,
+      tripCount: route.tripCount,
       typedLabel: route.trip_label,
       driverId: route.driver_staff_id,
       helperId: route.helper_staff_id,
@@ -155,7 +161,11 @@ export function buildRouteManagementView(input: RouteManagementInput) {
     trips,
     unroutedStudents,
     routableCount: routable.length,
-    readiness: validateReadiness(buildReadinessInput(input.date, trips, input.students)),
+    readiness: validateReadiness({
+      ...buildReadinessInput(input.date, trips, input.students),
+      missingBirthDates: input.missingBirthDates ?? [],
+      blockingWarnings: input.blockingWarnings ?? [],
+    }),
   };
 }
 

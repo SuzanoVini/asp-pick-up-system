@@ -51,7 +51,7 @@ describe('validateReadiness', () => {
     expect(result.blockerCount).toBe(0);
   });
 
-  it('unrouted students is a warning', () => {
+  it('unrouted students is a blocker', () => {
     const result = validateReadiness({
       routes: [makeRoute()],
       allRoutableStudentIds: ['student-1', 'student-2'],
@@ -59,8 +59,32 @@ describe('validateReadiness', () => {
     });
     const check = result.checks.find((c) => c.name === 'unrouted_students');
     expect(check?.passed).toBe(false);
-    expect(check?.severity).toBe('warning');
-    expect(result.canExport).toBe(true);
+    expect(check?.severity).toBe('blocker');
+    expect(result.canExport).toBe(false);
+  });
+
+  it('blocks a seated child who is not coming', () => {
+    const result = validateReadiness({
+      routes: [makeRoute()],
+      allRoutableStudentIds: [],
+      date: '2026-10-05',
+    });
+    const check = result.checks.find((c) => c.name === 'absent_seated');
+    expect(check).toMatchObject({ passed: false, severity: 'blocker' });
+    expect(check?.message).toContain('Test Student');
+  });
+
+  it('warns about a missing birth date, and blocks when the owner chose so', () => {
+    const input = {
+      routes: [makeRoute()],
+      allRoutableStudentIds: ['student-1'],
+      date: '2026-10-05',
+      missingBirthDates: ['Test Student'],
+    };
+    expect(validateReadiness(input).canExport).toBe(true);
+    expect(validateReadiness(input).warningCount).toBe(1);
+    const strict = validateReadiness({ ...input, blockingWarnings: ['missing_birth_date'] });
+    expect(strict.canExport).toBe(false);
   });
 
   it('missing driver is a blocker', () => {
@@ -141,6 +165,8 @@ describe('validateReadiness', () => {
       allRoutableStudentIds: ['student-1'],
       date: '2026-10-05',
     });
-    expect(result.checks.map((check) => check.name)).toEqual([...READINESS_CHECK_NAMES]);
+    expect(result.checks.map((check) => check.name).sort()).toEqual(
+      [...READINESS_CHECK_NAMES].sort()
+    );
   });
 });

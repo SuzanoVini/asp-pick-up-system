@@ -20,7 +20,10 @@ async function ownerClient() {
   return supabase;
 }
 
-export async function saveSettingsAction(scope: SettingScope, form: Record<string, unknown>) {
+export async function saveSettingsAction(
+  scope: SettingScope | SettingScope[],
+  form: Record<string, unknown>
+) {
   const supabase = await ownerClient();
   const { values, errors } = validateSettings(scope, form);
   if (errors) {

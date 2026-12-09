@@ -5,7 +5,7 @@ import { SettingsButton } from './SettingsButton';
 
 interface PageTitleProps {
   title: string;
-  scope: SettingScope;
+  scope: SettingScope | SettingScope[];
   /** Extra controls in the settings window. */
   children?: ReactNode;
 }

@@ -14,12 +14,13 @@ export default async function RouteManagementPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const { date, planId, canStart, view, vehicles, staff, changes } =
     await loadRouteManagementPageData(params.date);
+  const active = vehicles.filter((vehicle) => vehicle.is_active);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle title="Route Management" scope="routes">
-          <VehicleDefaults vehicles={vehicles} staff={staff} />
+        <PageTitle title="Route Management" scope={['routes', 'export']}>
+          <VehicleDefaults vehicles={active} staff={staff} />
         </PageTitle>
         <form className="flex items-center gap-2">
           <input
@@ -38,7 +39,7 @@ export default async function RouteManagementPage({ searchParams }: PageProps) {
         </form>
       </div>
 
-      {planId ? (
+      {planId && view ? (
         <>
           <PlanChanges
             changes={changes}
@@ -51,7 +52,7 @@ export default async function RouteManagementPage({ searchParams }: PageProps) {
                 planId={planId}
                 trips={view.trips}
                 unroutedStudents={view.unroutedStudents}
-                vehicles={vehicles}
+                vehicles={active}
                 staff={staff}
               />
             </div>

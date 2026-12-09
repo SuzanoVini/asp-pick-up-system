@@ -1,105 +1,79 @@
-import { revalidatePath } from 'next/cache';
-import { exportRoutePdf } from '../route-export';
+import { exportTrips } from '../route-export';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
-jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
-jest.mock('@/lib/supabase/routes', () => ({
-  getRouteById: jest.fn(),
-  markRouteExported: jest.fn(),
-}));
-jest.mock('@/lib/supabase/route-stops', () => ({ getStopsForRoute: jest.fn() }));
-jest.mock('@/lib/services/pdf/route-pdf', () => ({
-  buildRoutePdf: jest.fn().mockResolvedValue(Buffer.from('pdf')),
-  buildRoutePdfFilename: jest.fn().mockReturnValue('route.pdf'),
-}));
-jest.mock('@/lib/routes/audit', () => ({ writeRouteAuditEvent: jest.fn() }));
 jest.mock('@/lib/security/authorization', () => ({
   getAuthorizedUser: jest.fn(),
   requireOwner: jest.fn(),
 }));
+jest.mock('@/lib/supabase/server', () => ({ createClient: jest.fn() }));
+jest.mock('@/lib/supabase/route-plans', () => ({
+  getPlanById: () => Promise.resolve({ id: 'plan-1', plan_date: '2026-12-07' }),
+}));
+jest.mock('@/lib/routes/open-plan', () => ({ openPlan: jest.fn() }));
+jest.mock('@/lib/settings/load', () => ({ loadSettings: jest.fn() }));
+jest.mock('@/lib/routes/load-board', () => ({ loadBoard: jest.fn() }));
+jest.mock('@/lib/routes/route-document', () => ({
+  buildRouteDocument: () => ({ version: 0 }),
+  buildFileName: () => 'Route.pdf',
+  fingerprint: () => 'print',
+}));
+jest.mock('@/lib/supabase/route-exports', () => ({ saveExport: jest.fn() }));
+jest.mock('@/lib/services/pdf/route-pdf', () => ({
+  renderRoutePdf: () => Promise.resolve(Buffer.from('%PDF-')),
+}));
 
-const { createClient } = jest.requireMock('../../lib/supabase/server') as {
-  createClient: jest.Mock;
-};
-const { getRouteById, markRouteExported } = jest.requireMock('../../lib/supabase/routes') as {
-  getRouteById: jest.Mock;
-  markRouteExported: jest.Mock;
-};
-const { getStopsForRoute } = jest.requireMock('../../lib/supabase/route-stops') as {
-  getStopsForRoute: jest.Mock;
-};
-const { buildRoutePdf, buildRoutePdfFilename } = jest.requireMock(
-  '../../lib/services/pdf/route-pdf'
-) as {
-  buildRoutePdf: jest.Mock;
-  buildRoutePdfFilename: jest.Mock;
-};
+const { openPlan } = jest.requireMock<{ openPlan: jest.Mock }>('@/lib/routes/open-plan');
+const { loadSettings } = jest.requireMock<{ loadSettings: jest.Mock }>('@/lib/settings/load');
+const { loadBoard } = jest.requireMock<{ loadBoard: jest.Mock }>('@/lib/routes/load-board');
+const { saveExport } = jest.requireMock<{
+  saveExport: jest.Mock<Promise<object>, [unknown, string, { reason: string | null }]>;
+}>('@/lib/supabase/route-exports');
 
-const { getAuthorizedUser } = jest.requireMock('../../lib/security/authorization') as {
-  getAuthorizedUser: jest.Mock;
+const unseated = {
+  name: 'unrouted_students',
+  severity: 'blocker',
+  passed: false,
+  message: '1 not seated',
 };
+const trip = (id: string, children: number) => ({ id, stops: Array(children).fill({}) });
 
-describe('exportRoutePdf', () => {
-  const client = {};
+function board(checks: object[], trips = [trip('route-1', 2), trip('route-2', 0)]) {
+  loadBoard.mockResolvedValue({ view: { readiness: { checks }, trips } });
+}
 
+const request = { planId: '10000000-0000-4000-8000-000000000001', routeIds: null };
+
+describe('exportTrips', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(createClient).mockResolvedValue(client);
-    jest.mocked(getAuthorizedUser).mockResolvedValue({ id: 'owner-1', role: 'owner' });
-    jest.mocked(getRouteById).mockResolvedValue({
-      id: 'route-1',
-      date: '2026-07-06',
-      run_number: 2,
-      vehicle_name_snapshot: 'Van 1',
-      plate_number_snapshot: 'ABC 123',
-      driver_name_snapshot: 'Driver One',
-      helper_name_snapshot: 'Helper One',
-      total_distance_km: 12.5,
-    });
-    jest.mocked(getStopsForRoute).mockResolvedValue([
-      {
-        id: 'stop-1',
-        route_id: 'route-1',
-        student_id: 'student-1',
-        school_id: 'school-1',
-        seat_number: 1,
-        order_index: 1,
-        distance_from_prev_km: 4.5,
-        duration_from_prev_min: 9,
-        needs_booster: true,
-        student_name_snapshot: 'Student One',
-        school_name_snapshot: 'School One',
-        school_address_snapshot: '1 School St',
-        dismissal_time_snapshot: '15:00',
-        responsible_staff_id: 'staff-1',
-        responsible_staff_name_snapshot: 'Responsible One',
-      },
-    ]);
+    loadSettings.mockResolvedValue({ exportFileName: '' });
+    saveExport.mockResolvedValue({ filename: 'Route.pdf', document: {} });
   });
 
-  it('passes route plate, run, and responsible staff snapshots into the PDF builder', async () => {
-    await exportRoutePdf('route-1');
+  it('recalculates the day, then exports each trip with children', async () => {
+    board([]);
+    const result = await exportTrips({ ...request, overrideReason: null });
+    expect(openPlan).toHaveBeenCalledWith(undefined, '2026-12-07');
+    expect(saveExport).toHaveBeenCalledTimes(1);
+    expect(saveExport.mock.calls[0]?.[2]).toMatchObject({ reason: null });
+    expect(result.files).toEqual([{ filename: 'Route.pdf', base64: 'JVBERi0=' }]);
+  });
 
-    expect(buildRoutePdf).toHaveBeenCalledWith(
-      expect.objectContaining({
-        vehicleName: 'Van 1',
-        plateNumber: 'ABC 123',
-        runNumber: 2,
-        stops: [
-          expect.objectContaining({
-            responsibleStaffId: 'staff-1',
-            responsibleStaffNameSnapshot: 'Responsible One',
-          }),
-        ],
-      })
-    );
-    expect(buildRoutePdfFilename).toHaveBeenCalledWith(
-      expect.objectContaining({ vehicleName: 'Van 1', runNumber: 2 })
-    );
-    expect(markRouteExported).toHaveBeenCalledWith(client, 'route-1', 'owner-1');
-    expect(revalidatePath).toHaveBeenCalledWith('/route-management');
-    expect(revalidatePath).toHaveBeenCalledWith('/route-management?date=2026-07-06');
-    expect(revalidatePath).toHaveBeenCalledWith('/route-history');
-    expect(revalidatePath).not.toHaveBeenCalledWith('/routes');
+  it('stops on a failed check, and goes ahead with a reason it saves', async () => {
+    board([unseated]);
+    expect(await exportTrips({ ...request, overrideReason: null })).toEqual({
+      blockers: ['1 not seated'],
+    });
+    expect(saveExport).not.toHaveBeenCalled();
+
+    await exportTrips({ ...request, overrideReason: 'Picked up by a parent' });
+    expect(saveExport.mock.calls[0]?.[2]).toMatchObject({ reason: 'Picked up by a parent' });
+  });
+
+  it('exports nothing on a day without pickups', async () => {
+    board([], [trip('route-1', 0)]);
+    expect(await exportTrips({ ...request, overrideReason: null })).toEqual({
+      error: 'No pickups to export.',
+    });
   });
 });

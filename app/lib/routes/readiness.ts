@@ -1,9 +1,13 @@
-import type { ReadinessCheck, ReadinessResult, VehicleRoute } from './types';
+import type { ReadinessCheck, ReadinessCheckName, ReadinessResult, VehicleRoute } from './types';
 
 interface ReadinessInput {
   routes: VehicleRoute[];
   allRoutableStudentIds: string[];
   date: string;
+  /** Seated children with no birth date, so nobody knows if they need a booster. */
+  missingBirthDates?: string[];
+  /** Warnings the owner made stop an export too. */
+  blockingWarnings?: readonly ReadinessCheckName[];
 }
 
 function checkUnroutedStudents(
@@ -14,12 +18,38 @@ function checkUnroutedStudents(
   const unrouted = allRoutableStudentIds.filter((id) => !routedIds.has(id));
   return {
     name: 'unrouted_students',
-    severity: 'warning',
+    severity: 'blocker',
     passed: unrouted.length === 0,
     message:
       unrouted.length === 0
         ? 'All students assigned'
         : `${unrouted.length} student(s) not assigned to any vehicle`,
+  };
+}
+
+function checkAbsentSeated(routes: VehicleRoute[], routableIds: string[]): ReadinessCheck {
+  const routable = new Set(routableIds);
+  const seated = routes.flatMap((r) => r.stops.filter((s) => !routable.has(s.studentId)));
+  return {
+    name: 'absent_seated',
+    severity: 'blocker',
+    passed: seated.length === 0,
+    message:
+      seated.length === 0
+        ? 'Nobody seated is absent'
+        : `Seated but not coming: ${seated.map((s) => s.studentNameSnapshot).join(', ')}`,
+  };
+}
+
+function checkMissingBirthDate(names: string[]): ReadinessCheck {
+  return {
+    name: 'missing_birth_date',
+    severity: 'warning',
+    passed: names.length === 0,
+    message:
+      names.length === 0
+        ? 'Every seated child has a birth date'
+        : `No birth date, so the booster may be wrong: ${names.join(', ')}`,
   };
 }
 
@@ -149,8 +179,10 @@ function checkDuplicateStudent(routes: VehicleRoute[]): ReadinessCheck {
 }
 
 export function validateReadiness(input: ReadinessInput): ReadinessResult {
+  const blocking = new Set(input.blockingWarnings ?? []);
   const checks: ReadinessCheck[] = [
     checkUnroutedStudents(input.routes, input.allRoutableStudentIds),
+    checkAbsentSeated(input.routes, input.allRoutableStudentIds),
     checkMissingDriver(input.routes),
     checkAbsentDriver(input.routes),
     checkMissingHelper(input.routes),
@@ -158,8 +190,9 @@ export function validateReadiness(input: ReadinessInput): ReadinessResult {
     checkOverCapacity(input.routes),
     checkBoosterShortage(input.routes),
     checkMissingAddress(input.routes),
+    checkMissingBirthDate(input.missingBirthDates ?? []),
     checkDuplicateStudent(input.routes),
-  ];
+  ].map((check) => (blocking.has(check.name) ? { ...check, severity: 'blocker' } : check));
 
   const blockerCount = checks.filter((c) => !c.passed && c.severity === 'blocker').length;
   const warningCount = checks.filter((c) => !c.passed && c.severity === 'warning').length;

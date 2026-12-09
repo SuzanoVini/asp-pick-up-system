@@ -4,21 +4,22 @@ import { useState } from 'react';
 import { assignStudent, changeSeat, moveStudentStop } from '@/actions/route-seats';
 import { addTrip } from '@/actions/route-trips';
 import { Checkbox } from '@/components/ui/RecordForm/fields';
-import type { TripView, UnroutedStudent } from '@/lib/routes/management';
+import type { BoardTrip } from '@/lib/routes/load-board';
+import type { UnroutedStudent } from '@/lib/routes/management';
 import type { ManagedVehicleRow, StaffOnDate } from '@/lib/routes/management-types';
 import {
   type AssignmentSource,
   type AssignmentTarget,
   resolveStudentAssignment,
 } from './assignment-resolver';
-import { PlanExportButton } from './RouteExportButton';
+import { ExportButton } from './RouteExportButton';
 import { Palette } from './RouteManagementBoard/Palette';
 import { TripCard } from './RouteManagementBoard/TripCard';
 import { useEdit } from './useEdit';
 
 interface BoardProps {
   planId: string;
-  trips: TripView[];
+  trips: BoardTrip[];
   unroutedStudents: UnroutedStudent[];
   vehicles: ManagedVehicleRow[];
   staff: StaffOnDate[];
@@ -69,7 +70,7 @@ export function RouteManagementBoard({ planId, trips, unroutedStudents, ...props
         </Checkbox>
         {armed && <span className="text-xs text-gray-500">Pick a seat…</span>}
         <div className="ml-auto">
-          <PlanExportButton planId={planId} />
+          <ExportButton planId={planId} label="Export routes (PDF)" />
         </div>
       </div>
 

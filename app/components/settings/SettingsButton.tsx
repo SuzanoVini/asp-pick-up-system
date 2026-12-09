@@ -8,7 +8,7 @@ import { SettingsFields } from './SettingsFields';
 
 interface SettingsButtonProps {
   title: string;
-  scope: SettingScope;
+  scope: SettingScope | SettingScope[];
   settings: Settings & { invalidSettings: SettingName[] };
   /** Anything else this tab lets the owner change. */
   children?: ReactNode;

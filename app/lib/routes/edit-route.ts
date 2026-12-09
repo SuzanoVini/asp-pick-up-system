@@ -14,7 +14,7 @@ export interface EditResult {
 // What the database functions raise for the owner to read.
 const RAISED = 'P0001';
 
-function explain(error: unknown): string {
+export function explain(error: unknown): string {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
   return (code === RAISED && message) || 'That could not be saved. Please try again.';
 }

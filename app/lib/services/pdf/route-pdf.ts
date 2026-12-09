@@ -1,156 +1,91 @@
 import PDFDocument from 'pdfkit';
-import type { RouteStop } from '@/lib/routes/types';
-
-interface RoutePdfInput {
-  vehicleName: string;
-  plateNumber?: string | null;
-  runNumber?: number;
-  driverName: string | null;
-  helperName: string | null;
-  date: string;
-  dayOfWeek: string;
-  stops: RouteStop[];
-  totalDistanceKm: number | null;
-}
-
-function getRunSuffix(runNumber?: number): string {
-  if (runNumber === undefined || runNumber === 1) {
-    return '';
-  }
-  if (!Number.isSafeInteger(runNumber) || runNumber <= 0) {
-    throw new Error('Run number must be a positive safe integer');
-  }
-  return ` - Run ${runNumber}`;
-}
-
-export function buildRoutePdfFilename(input: {
-  driverName: string | null;
-  vehicleName: string;
-  date: string;
-  dayOfWeek: string;
-  runNumber?: number;
-}): string {
-  const driver = input.driverName ?? 'Unassigned';
-  const run = getRunSuffix(input.runNumber);
-  return `Route (${driver}) - ${input.vehicleName} - ${input.date} - ${input.dayOfWeek}${run}.pdf`;
-}
-
-interface PdfColumn {
-  label: string;
-  x: number;
-  width: number;
-  value: (stop: RouteStop) => string;
-}
+import type { RouteDocument } from '@/lib/routes/route-document';
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
-const START_X = 50;
-const TABLE_WIDTH = 512;
-const MAX_ROW_HEIGHT = 120;
+// As on the sheet: 0.75 inch at the top and bottom, 0.7 inch at the sides.
+const MARGINS = { top: 54, bottom: 54, left: 50.4, right: 50.4 };
+const PADDING = 3;
+const FONT_SIZE = 9;
 
-const COLUMNS: PdfColumn[] = [
-  { label: '#', x: 50, width: 26, value: (stop) => String(stop.orderIndex) },
-  { label: 'Student', x: 76, width: 90, value: (stop) => stop.studentNameSnapshot },
-  { label: 'School', x: 166, width: 78, value: (stop) => stop.schoolNameSnapshot },
-  { label: 'Address', x: 244, width: 105, value: (stop) => stop.schoolAddressSnapshot ?? '' },
-  { label: 'Time', x: 349, width: 48, value: (stop) => stop.dismissalTimeSnapshot ?? '' },
-  { label: 'Boost', x: 397, width: 38, value: (stop) => (stop.needsBooster ? 'Yes' : '') },
-  {
-    label: 'Dist',
-    x: 435,
-    width: 55,
-    value: (stop) => (stop.distanceFromPrevKm === null ? '' : `${stop.distanceFromPrevKm} km`),
-  },
-  {
-    label: 'Responsible',
-    x: 490,
-    width: 72,
-    value: (stop) => stop.responsibleStaffNameSnapshot ?? '',
-  },
-];
+// Relative widths, so the table always fits the page.
+const WEIGHTS: Record<string, number> = {
+  Seat: 1.1,
+  Booster: 1.3,
+  Child: 2,
+  School: 1.7,
+  Order: 1.1,
+  Responsible: 1.9,
+  'Pickup time': 1.1,
+  Address: 2.2,
+};
 
-function renderTitle(doc: PdfDoc, input: RoutePdfInput, run: string) {
-  const plate = input.plateNumber ? ` (${input.plateNumber})` : '';
-  doc.fontSize(16).font('Helvetica-Bold');
-  doc.text(`Route - ${input.vehicleName}${plate}${run}`, { align: 'center' });
-  doc.moveDown(0.3);
-  doc.fontSize(10).font('Helvetica');
-  doc.text(`${input.dayOfWeek}, ${input.date}`, { align: 'center' });
-  doc.moveDown(0.3);
-  const driver = input.driverName ?? 'Unassigned';
-  const helper = input.helperName ?? 'None';
-  doc.text(`Driver: ${driver}  |  Helper: ${helper}`, { align: 'center' });
-  doc.moveDown(1);
+function widthsFor(doc: PdfDoc, header: string[]): number[] {
+  const space = doc.page.width - MARGINS.left - MARGINS.right;
+  const weights = header.map((column) => WEIGHTS[column] ?? 1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  return weights.map((weight) => (space * weight) / total);
 }
 
-function renderTableHeader(doc: PdfDoc, headerY: number): number {
-  doc.fontSize(8).font('Helvetica-Bold');
-  for (const column of COLUMNS) {
-    doc.text(column.label, column.x, headerY, { width: column.width });
-  }
-  const lineY = headerY + 15;
-  doc
-    .moveTo(START_X, lineY)
-    .lineTo(START_X + TABLE_WIDTH, lineY)
-    .stroke();
-  doc.font('Helvetica').fontSize(8);
-  return lineY + 5;
-}
-
-/** Starts a new page with the table header when the next row would not fit. */
-function fitRow(doc: PdfDoc, y: number, height: number): number {
-  if (y + height <= doc.page.height - doc.page.margins.bottom) {
-    return y;
-  }
-  doc.addPage();
-  return renderTableHeader(doc, doc.page.margins.top);
-}
-
-function renderStop(doc: PdfDoc, stop: RouteStop, startY: number): number {
-  const heights = COLUMNS.map((column) =>
-    doc.heightOfString(column.value(stop), { width: column.width })
+/** Draws one row of bordered cells in the current font, and returns where the next starts. */
+function drawRow(doc: PdfDoc, cells: string[], widths: number[], y: number) {
+  const heights = cells.map((text, index) =>
+    doc.heightOfString(text, { width: (widths[index] ?? 0) - 2 * PADDING })
   );
-  const height = Math.min(Math.max(...heights) + 4, MAX_ROW_HEIGHT);
-  const y = fitRow(doc, startY, height);
-  for (const column of COLUMNS) {
-    doc.text(column.value(stop), column.x, y, { width: column.width, height, ellipsis: true });
-  }
-  return y + height;
-}
-
-function renderTotal(doc: PdfDoc, totalKm: number, startY: number) {
-  const text = `Total Distance: ${totalKm} km`;
-  doc.font('Helvetica-Bold').fontSize(9);
-  let y = startY + 10;
-  if (
-    y + doc.heightOfString(text, { width: TABLE_WIDTH }) >
-    doc.page.height - doc.page.margins.bottom
-  ) {
+  const height = Math.max(FONT_SIZE, ...heights) + 2 * PADDING;
+  let top = y;
+  if (top + height > doc.page.height - MARGINS.bottom) {
     doc.addPage();
-    y = renderTableHeader(doc, doc.page.margins.top) + 10;
-    doc.font('Helvetica-Bold').fontSize(9);
+    top = MARGINS.top;
   }
-  doc.text(text, START_X, y, { width: TABLE_WIDTH });
+  let x = MARGINS.left;
+  cells.forEach((text, index) => {
+    const width = widths[index] ?? 0;
+    doc.rect(x, top, width, height).stroke();
+    doc.text(text, x + PADDING, top + PADDING, { width: width - 2 * PADDING });
+    x += width;
+  });
+  return top + height;
 }
 
-export async function buildRoutePdf(input: RoutePdfInput): Promise<Buffer> {
-  const run = getRunSuffix(input.runNumber);
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'LETTER', margin: 50 });
-    const chunks: Buffer[] = [];
+/** The title, vehicle and header rows, then a row per seat and for the helper and driver. */
+function drawDocument(doc: PdfDoc, route: RouteDocument) {
+  const full = [doc.page.width - MARGINS.left - MARGINS.right];
+  const vehicle = widthsFor(
+    doc,
+    route.vehicleRow.map(() => '')
+  );
+  const widths = widthsFor(doc, route.header);
+  const bold = () => doc.font('Helvetica-Bold').fontSize(FONT_SIZE);
+  const plain = () => doc.font('Helvetica').fontSize(FONT_SIZE);
+  bold();
+  let y = drawRow(doc, [route.title], full, MARGINS.top);
+  plain();
+  y = drawRow(doc, route.vehicleRow, vehicle, y);
+  bold();
+  const header = route.header.map((column) => column.toUpperCase());
+  y = drawRow(doc, header, widths, y);
+  plain();
+  for (const row of route.rows) {
+    y = drawRow(doc, row, widths, y);
+  }
+  doc
+    .font('Helvetica')
+    .fontSize(7)
+    .text(`Version ${route.version}`, MARGINS.left, y + 6);
+}
 
+/** Lays out a saved route document as a PDF page. */
+export function renderRoutePdf(route: RouteDocument): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: route.paperSize, margins: MARGINS });
+    const chunks: Buffer[] = [];
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
+    doc.lineWidth(0.5);
 
-    renderTitle(doc, input, run);
-    let y = renderTableHeader(doc, doc.y);
-    for (const stop of input.stops) {
-      y = renderStop(doc, stop, y);
-    }
-    if (input.totalDistanceKm !== null) {
-      renderTotal(doc, input.totalDistanceKm, y);
-    }
+    drawDocument(doc, route);
     doc.end();
   });
 }

@@ -1,38 +1,11 @@
 import { z } from 'zod';
 import type { RuleType } from '@/lib/engine/types';
 import { RULE_TYPES } from '@/lib/schemas/calendar-rule';
+import { define, type SettingDefinition, type SettingScope } from './define';
+import { EXPORT_SETTINGS } from './export-settings';
 
-/** The tab a setting belongs to. */
-export type SettingScope =
-  | 'app'
-  | 'attendance'
-  | 'dashboard'
-  | 'routes'
-  | 'rules'
-  | 'schools'
-  | 'staff';
-
-export type SettingInput =
-  | { type: 'text' | 'time' }
-  | { type: 'number'; min: number; max: number }
-  | { type: 'select'; options: readonly { value: string; label: string }[] }
-  | { type: 'checkboxes'; items: readonly string[] }
-  | { type: 'names'; items: readonly string[] };
-
-interface SettingDefinition<T> {
-  /** Where it is stored in asp_settings. */
-  key: string;
-  scope: SettingScope;
-  label: string;
-  help?: string;
-  input: SettingInput;
-  schema: z.ZodType<T>;
-  fallback: T;
-}
-
-function define<T>(definition: SettingDefinition<T>) {
-  return definition;
-}
+export type { SettingInput, SettingScope } from './define';
+export { BLOCKABLE_WARNINGS, EXPORT_COLUMNS, type ExportColumn } from './export-settings';
 
 export const DAILY_LIST_COLUMNS = [
   'Responsible',
@@ -173,6 +146,7 @@ export const SETTINGS = {
     schema: z.string().trim().max(200),
     fallback: '',
   }),
+  ...EXPORT_SETTINGS,
   ruleTypesOffered: define<RuleType[]>({
     key: 'rule_types_offered',
     scope: 'rules',
@@ -215,8 +189,9 @@ export type Settings = { [Name in SettingName]: (typeof SETTINGS)[Name]['fallbac
 
 const ENTRIES = Object.entries(SETTINGS) as [SettingName, SettingDefinition<unknown>][];
 
-export function settingsIn(scope: SettingScope) {
-  return ENTRIES.filter(([, definition]) => definition.scope === scope);
+export function settingsIn(scope: SettingScope | readonly SettingScope[]) {
+  const scopes: readonly SettingScope[] = typeof scope === 'string' ? [scope] : scope;
+  return ENTRIES.filter(([, definition]) => scopes.includes(definition.scope));
 }
 
 /** Saved values, with the default wherever one is missing or invalid. */
@@ -238,7 +213,10 @@ export function findInvalidSettings(rows: readonly { key: string; value: unknown
 }
 
 /** Checks a tab's form. Returns the values to store by key, or the errors by setting. */
-export function validateSettings(scope: SettingScope, form: Record<string, unknown>) {
+export function validateSettings(
+  scope: SettingScope | readonly SettingScope[],
+  form: Record<string, unknown>
+) {
   const values: Record<string, unknown> = {};
   const errors: Record<string, string[]> = {};
   for (const [name, definition] of settingsIn(scope)) {

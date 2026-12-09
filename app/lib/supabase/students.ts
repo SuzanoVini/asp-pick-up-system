@@ -48,6 +48,20 @@ export async function updateStudent(supabase: Db, id: string, input: Update<'asp
 }
 
 /** Ids and names only, for pickers and lookups. */
+/** Children among these without a birth date. */
+export async function getMissingBirthDates(supabase: Db, ids: string[]) {
+  const { data, error } = await supabase
+    .from('asp_students')
+    .select('name')
+    .in('id', ids)
+    .is('date_of_birth', null)
+    .order('name');
+  if (error) {
+    throw error;
+  }
+  return data.map((student) => student.name);
+}
+
 export async function getStudentNames(supabase: Db, status?: 'active') {
   let query = supabase.from('asp_students').select('id, name').order('name');
   if (status) {

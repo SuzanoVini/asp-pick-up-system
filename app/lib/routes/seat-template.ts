@@ -11,6 +11,7 @@ export interface Seat {
     needsBooster: boolean;
     stopOrder: string;
     responsibleId: string | null;
+    responsibleName: string | null;
     dismissalTime: string | null;
   } | null;
 }
@@ -25,6 +26,7 @@ type SeatedStop = Pick<
   | 'needs_booster'
   | 'stop_order'
   | 'responsible_staff_id'
+  | 'responsible_staff_name_snapshot'
   | 'dismissal_time_snapshot'
 >;
 
@@ -37,6 +39,7 @@ function toOccupant(stop: SeatedStop): Seat['occupant'] {
     needsBooster: stop.needs_booster,
     stopOrder: stop.stop_order ?? '',
     responsibleId: stop.responsible_staff_id,
+    responsibleName: stop.responsible_staff_name_snapshot,
     dismissalTime: stop.dismissal_time_snapshot,
   };
 }

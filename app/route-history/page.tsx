@@ -9,9 +9,10 @@ interface PageProps {
 
 export default async function RouteHistoryPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const { requestedDate, selectedDate, recentPlans, plan, routes, stopsByRoute } =
-    await loadRouteHistory(params.date);
-  const exportedCount = routes.filter((route) => route.exported_at).length;
+  const { requestedDate, selectedDate, recentPlans, plan, routes } = await loadRouteHistory(
+    params.date
+  );
+  const exportedCount = routes.filter(({ exports }) => exports.length > 0).length;
 
   return (
     <div className="space-y-6">
@@ -43,8 +44,8 @@ export default async function RouteHistoryPage({ searchParams }: PageProps) {
           {plan ? (
             <>
               <PlanSummary plan={plan} laneCount={routes.length} exportedCount={exportedCount} />
-              {routes.map((route) => (
-                <RouteCard key={route.id} route={route} stops={stopsByRoute.get(route.id) ?? []} />
+              {routes.map((item) => (
+                <RouteCard key={item.route.id} {...item} />
               ))}
               {routes.length === 0 && (
                 <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center text-sm text-gray-500">

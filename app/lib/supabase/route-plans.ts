@@ -13,6 +13,14 @@ export async function getPlanForDate(supabase: Db, date: string) {
   return data;
 }
 
+export async function getPlanById(supabase: Db, id: string) {
+  const { data, error } = await supabase.from('asp_route_plans').select('*').eq('id', id).single();
+  if (error) {
+    throw error;
+  }
+  return data;
+}
+
 /** Dates from this one onward that have a plan still being edited. */
 export async function getDraftPlanDates(supabase: Db, from: string): Promise<string[]> {
   const { data, error } = await supabase

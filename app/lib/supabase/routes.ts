@@ -69,15 +69,6 @@ export async function setTripLabel(supabase: Db, routeId: string, label: string)
   }
 }
 
-export async function getRouteById(supabase: Db, id: string) {
-  const { data, error } = await supabase.from('asp_routes').select('*').eq('id', id).single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
 export async function updateRouteTotalDistance(
   supabase: Db,
   id: string,
@@ -86,28 +77,6 @@ export async function updateRouteTotalDistance(
   const { data, error } = await supabase
     .from('asp_routes')
     .update({ total_distance_km: totalDistanceKm })
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-/**
- * Records that a route's PDF was generated. Deliberately does NOT change
- * `status`: exporting is the commit point, not a lock. Routes stay editable so
- * a plan can be adjusted and re-exported when the day changes.
- */
-export async function markRouteExported(supabase: Db, id: string, userId: string) {
-  const { data, error } = await supabase
-    .from('asp_routes')
-    .update({
-      exported_at: new Date().toISOString(),
-      exported_by: userId,
-    })
     .eq('id', id)
     .select()
     .single();

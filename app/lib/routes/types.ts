@@ -48,6 +48,8 @@ export const READINESS_CHECK_NAMES = [
   'booster_shortage',
   'missing_address',
   'duplicate_student',
+  'absent_seated',
+  'missing_birth_date',
 ] as const;
 
 export type ReadinessCheckName = (typeof READINESS_CHECK_NAMES)[number];

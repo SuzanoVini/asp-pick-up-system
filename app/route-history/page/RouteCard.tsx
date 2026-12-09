@@ -1,13 +1,13 @@
 import { format } from 'date-fns';
 import { MapPin } from 'lucide-react';
-import type { ManagedRouteRow, ManagedStopRow } from '@/lib/routes/management-types';
-import { RouteExportButton } from '@/route-management/page/RouteExportButton';
+import type { HistoryRoute } from './page-data';
+import { SavedExports } from './SavedExports';
 
 function formatTimestamp(value: string | null): string | null {
   return value ? format(new Date(value), 'MMM d, yyyy h:mm a') : null;
 }
 
-export function RouteCard({ route, stops }: { route: ManagedRouteRow; stops: ManagedStopRow[] }) {
+export function RouteCard({ route, stops, exports }: HistoryRoute) {
   const exportedAt = formatTimestamp(route.exported_at);
   return (
     <div className="rounded-lg border border-gray-200">
@@ -34,9 +34,9 @@ export function RouteCard({ route, stops }: { route: ManagedRouteRow; stops: Man
             >
               {route.status}
             </span>
-            <RouteExportButton routeId={route.id} />
           </div>
         </div>
+        <SavedExports route={route} stops={stops} exports={exports} />
         <div className="mt-3 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
           <span>Driver: {route.driver_name_snapshot ?? 'Unassigned'}</span>
           <span>Helper: {route.helper_name_snapshot ?? 'None'}</span>
