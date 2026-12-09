@@ -283,7 +283,7 @@ END;
 $$;
 
 -- As on the sheet, whoever is responsible for seat 1 drives, and the next responsible person in
--- seat order who is not the driver helps, unless someone was chosen for either.
+-- seat order after the driver who is not the driver helps, unless someone was chosen for either.
 CREATE FUNCTION public.asp_prefill_driver(p_route_id uuid)
 RETURNS void
 LANGUAGE sql
@@ -305,7 +305,11 @@ AS $$
     WHERE stop.route_id = p_route_id AND stop.responsible_staff_id IS NOT NULL
       AND stop.responsible_staff_id IS DISTINCT FROM trip.driver_staff_id
       AND public.asp_staff_works(stop.responsible_staff_id, trip.date)
-    ORDER BY stop.seat_number LIMIT 1
+    -- Seats after the driver's first one come first, then those before it.
+    ORDER BY stop.seat_number <= COALESCE((SELECT MIN(seat_number) FROM asp_route_stops
+        WHERE route_id = p_route_id AND responsible_staff_id = trip.driver_staff_id), 0),
+      stop.seat_number
+    LIMIT 1
   ) next
   WHERE route.id = p_route_id AND route.helper_staff_id IS NULL;
 $$;

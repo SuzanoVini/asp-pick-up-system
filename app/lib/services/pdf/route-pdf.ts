@@ -9,7 +9,7 @@ const PADDING = 3;
 const FONT_SIZE = 9;
 const BOOSTER_SIZE = 10;
 
-const COLOURS = {
+export const COLOURS = {
   heading: '#ececec',
   columnTitles: '#c8c8c8',
   staff: '#ede6d8',
@@ -94,7 +94,7 @@ function drawRow(doc: PdfDoc, row: Row, y: number) {
 }
 
 /** A seat, helper or driver row, coloured as on the sheet. */
-function bodyRow(route: RouteDocument, cells: string[], widths: number[]): Row {
+export function bodyRow(route: RouteDocument, cells: string[], widths: number[]): Row {
   const isStaff = cells[0] === 'HELPER' || cells[0] === 'DRIVER';
   const timeColumn = route.header.indexOf('Pickup time');
   const fills = cells.map((text, index) => {
@@ -105,7 +105,8 @@ function bodyRow(route: RouteDocument, cells: string[], widths: number[]): Row {
     if (index === 0) {
       return COLOURS.heading;
     }
-    if (index === timeColumn && text && text !== route.plainTime) {
+    // A document saved before the usual time was recorded highlights nothing.
+    if (index === timeColumn && route.plainTime && text && text !== route.plainTime) {
       return COLOURS.unusualTime;
     }
     return null;

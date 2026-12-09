@@ -203,6 +203,22 @@ describe('the route board', () => {
       await responsible(1, ids.driver, false);
       expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
     });
+
+    it('takes the helper from the seats after the driver first', async () => {
+      const responsible = async (number: number, staff: string) => {
+        const stop = await stopId(db, WEEK_1, number);
+        await db.query('SELECT public.asp_set_responsible($1, $2, false)', [stop, staff]);
+      };
+      const van = await trip(db, WEEK_1);
+      await setStaff(db, van, 'driver', HELPER);
+      await responsible(1, ids.driver);
+      await responsible(3, HELPER);
+      await setStaff(db, van, 'helper', null);
+      await db.exec(`INSERT INTO asp_staff(id, name, capabilities)
+        VALUES ('50000000-0000-4000-8000-000000000003', 'Staff Three', '{helper}')`);
+      await responsible(4, '50000000-0000-4000-8000-000000000003');
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Staff Three', 'Car']);
+    });
   });
 
   describe('changes during the day', () => {

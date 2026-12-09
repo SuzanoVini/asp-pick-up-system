@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { type ExportResult, exportTrips } from '@/actions/route-export';
-import { deliverFiles } from './deliver-files';
+import { downloadFiles, shareOnWhatsApp } from './deliver-files';
 
 interface ExportButtonProps {
   planId: string;
@@ -18,6 +18,8 @@ export function ExportButton({ planId, routeId, label, whatsApp = false }: Expor
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<ExportResult>({});
   const [reason, setReason] = useState('');
+  // Ready to send: sharing has to start from a tap of its own, after the export is done.
+  const [toShare, setToShare] = useState<ExportResult['files']>();
 
   function run(overrideReason: string | null) {
     startTransition(async () => {
@@ -29,7 +31,11 @@ export function ExportButton({ planId, routeId, label, whatsApp = false }: Expor
       setResult(exported);
       if (exported.files) {
         setReason('');
-        await deliverFiles(exported.files, { whatsApp });
+        if (whatsApp) {
+          setToShare(exported.files);
+        } else {
+          downloadFiles(exported.files);
+        }
       }
     });
   }
@@ -44,6 +50,18 @@ export function ExportButton({ planId, routeId, label, whatsApp = false }: Expor
       >
         {pending ? 'Exporting…' : label}
       </button>
+      {toShare && (
+        <button
+          type="button"
+          onClick={() => {
+            void shareOnWhatsApp(toShare);
+            setToShare(undefined);
+          }}
+          className="rounded-md border border-green-600 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-800"
+        >
+          Send {toShare.length} PDF{toShare.length === 1 ? '' : 's'} to WhatsApp
+        </button>
+      )}
       {result.error && <p className="text-red-700">{result.error}</p>}
       {result.blockers && (
         <div role="alert" className="max-w-sm rounded border border-red-200 bg-red-50 p-2">

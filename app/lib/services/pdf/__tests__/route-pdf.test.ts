@@ -1,7 +1,7 @@
 import { buildFileName, buildRouteDocument, fingerprint } from '@/lib/routes/route-document';
 import type { Seat } from '@/lib/routes/seat-template';
 import { SETTINGS } from '@/lib/settings/definitions';
-import { renderRoutePdf } from '../route-pdf';
+import { bodyRow, COLOURS, renderRoutePdf } from '../route-pdf';
 
 const child: NonNullable<Seat['occupant']> = {
   stopId: 'stop-1',
@@ -96,6 +96,25 @@ describe('the route PDF', () => {
     expect(fingerprint({ ...document, version: 3 })).toBe(fingerprint(document));
     const moved = buildRouteDocument({ ...trip, driverName: 'Driver Two' }, settings);
     expect(fingerprint(moved)).not.toBe(fingerprint(document));
+  });
+
+  it('colours rows as on the sheet', () => {
+    const document = buildRouteDocument(trip, settings);
+    const [, child, helper] = document.rows.map((cells) => bodyRow(document, cells, []));
+    expect(child?.fills).toEqual([
+      COLOURS.heading,
+      null,
+      null,
+      null,
+      null,
+      null,
+      COLOURS.unusualTime,
+      null,
+    ]);
+    expect(child?.boosterColumn).toBe(1);
+    expect(helper?.fills.every((fill) => fill === COLOURS.staff)).toBe(true);
+    const older = { ...document, plainTime: '' };
+    expect(bodyRow(older, document.rows[1] ?? [], []).fills[6]).toBeNull();
   });
 
   it('renders a PDF', async () => {

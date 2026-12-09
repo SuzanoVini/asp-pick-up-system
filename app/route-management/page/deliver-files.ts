@@ -21,24 +21,24 @@ export function whatsAppMessage(exported: ExportFile[]): string {
   return exported.map((file) => file.caption ?? file.filename).join('\n');
 }
 
+/** Downloads each PDF. */
+export function downloadFiles(exported: ExportFile[]) {
+  download(exported.map(toFile));
+}
+
 /**
- * Shares the PDFs, with a message tagging each driver when it is for WhatsApp. Where the browser can
- * share files (a phone), its share sheet opens with all of them. Otherwise they download, and for
- * WhatsApp it opens with the message ready, to attach the files to.
+ * Shares every PDF with a message tagging each driver. Call it straight from a tap: browsers only
+ * allow sharing then. A phone opens its share sheet with all the files. Where files cannot be shared,
+ * they download and WhatsApp opens with the message, to attach them to.
  */
-export async function deliverFiles(exported: ExportFile[], options: { whatsApp?: boolean } = {}) {
+export async function shareOnWhatsApp(exported: ExportFile[]) {
   const files = exported.map(toFile);
-  const text = options.whatsApp ? whatsAppMessage(exported) : undefined;
-  if (navigator.canShare?.({ files })) {
-    try {
-      await navigator.share(text ? { files, text } : { files });
-      return;
-    } catch {
-      // Closed without sharing: download instead.
-    }
+  const text = whatsAppMessage(exported);
+  if (navigator.canShare?.({ files, text })) {
+    // Closing the share sheet without sharing is not an error.
+    await navigator.share({ files, text }).catch(() => undefined);
+    return;
   }
   download(files);
-  if (text) {
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }

@@ -3,7 +3,7 @@
 import { format } from 'date-fns';
 import { useState, useTransition } from 'react';
 import { downloadExport } from '@/actions/route-export';
-import { deliverFiles } from '@/route-management/page/deliver-files';
+import { downloadFiles } from '@/route-management/page/deliver-files';
 import { ExportButton } from '@/route-management/page/RouteExportButton';
 import type { HistoryRoute } from './page-data';
 
@@ -22,7 +22,7 @@ export function SavedExports({ route, stops, exports }: HistoryRoute) {
       const result = await downloadExport(id);
       setError(result.error ?? '');
       if (result.files) {
-        await deliverFiles(result.files);
+        downloadFiles(result.files);
       }
     });
 
