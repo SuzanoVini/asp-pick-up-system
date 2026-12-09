@@ -70,6 +70,7 @@ function whatWasChecked(trip: BoardTrip) {
         stop.studentNameSnapshot,
         stop.schoolNameSnapshot,
         stop.schoolAddressSnapshot ?? '',
+        stop.responsibleStaffNameSnapshot ?? '',
       ].join(':')
     ),
   };

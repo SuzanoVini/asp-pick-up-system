@@ -63,7 +63,7 @@ describe('saving exports', () => {
   it('refuses a trip that changed after it was checked', async () => {
     await seat(db, route, 1, 2);
     await expect(save(db, route, 'a')).rejects.toThrow('changed while it was being exported');
-    const checked = { ...EMPTY, seats: [`${kid(1)}:2:::15:00:00:false:Kid 1:School One:`] };
+    const checked = { ...EMPTY, seats: [`${kid(1)}:2:::15:00:00:false:Kid 1:School One::`] };
     expect(await save(db, route, 'a', { checked })).toMatchObject({ version: 1 });
   });
 });
