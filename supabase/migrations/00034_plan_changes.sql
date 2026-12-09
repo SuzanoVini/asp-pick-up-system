@@ -2,8 +2,8 @@
 CREATE TABLE asp_plan_changes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   plan_id uuid NOT NULL REFERENCES asp_route_plans(id) ON DELETE CASCADE,
-  kind text NOT NULL CHECK (kind IN ('removed', 'time', 'unseated', 'staff')),
-  -- The child or staff member it is about.
+  kind text NOT NULL CHECK (kind IN ('removed', 'time', 'unseated', 'staff', 'vehicle')),
+  -- The child, staff member or vehicle it is about.
   subject_id uuid NOT NULL,
   subject_name text NOT NULL,
   detail text NOT NULL,

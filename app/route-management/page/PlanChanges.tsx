@@ -9,6 +9,7 @@ const TITLES: Record<PlanChange['kind'], string> = {
   unseated: 'lost their seat',
   time: 'with a new pickup time',
   staff: 'staff not working',
+  vehicle: 'vehicle not in use',
 };
 
 interface PlanChangesProps {

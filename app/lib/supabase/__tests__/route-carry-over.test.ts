@@ -70,6 +70,7 @@ describe('carrying over a route', () => {
       await createPlan(db, WEEK_2);
       expect(await trips(db, WEEK_2)).toEqual(['Van, Early, Driver One, Helper One', 'none']);
       expect(await seats(db, WEEK_2)).toEqual(['Van 1: Kid 1', 'Van 3: Kid 2']);
+      expect(await changes(db, WEEK_2)).toEqual(['vehicle: Car, Not in use, so its trip has none']);
     });
 
     it('leaves absent staff blank and names them', async () => {

@@ -1,6 +1,7 @@
 -- A trip never holds more children than its vehicle seats. Seats are numbered from 1 and unique on a
 -- trip, so checking the highest one checks the count too. Deferred, because a swap passes through
--- temporary seat numbers.
+-- temporary seat numbers. The check needs only this trip and its vehicle, so it takes no day lock:
+-- taking one at commit, after row locks, could deadlock with an edit that locked the day first.
 CREATE FUNCTION public.asp_check_trip_fits(p_route_id uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -14,8 +15,6 @@ DECLARE
 BEGIN
   SELECT * INTO v_route FROM asp_routes WHERE id = p_route_id;
   IF NOT FOUND THEN RETURN; END IF;
-  PERFORM public.asp_lock_day(v_route.date);
-  SELECT * INTO v_route FROM asp_routes WHERE id = p_route_id;
   SELECT MAX(seat_number) INTO v_highest FROM asp_route_stops WHERE route_id = p_route_id;
   IF v_highest IS NULL THEN RETURN; END IF;
   IF v_route.vehicle_id IS NULL THEN
@@ -85,29 +84,6 @@ CREATE CONSTRAINT TRIGGER trip_fits
 CREATE TRIGGER vehicle_fits
   AFTER UPDATE OF kids_seats ON asp_vehicles
   FOR EACH ROW EXECUTE FUNCTION public.asp_vehicle_fits();
-
--- As before, after locking the day so two seatings at once cannot both pass.
-CREATE OR REPLACE FUNCTION public.prevent_cross_vehicle_duplicate()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_date date;
-BEGIN
-  SELECT date INTO v_date FROM asp_routes WHERE id = NEW.route_id;
-  PERFORM public.asp_lock_day(v_date);
-  IF EXISTS (
-    SELECT 1 FROM asp_route_stops stop JOIN asp_routes route ON stop.route_id = route.id
-    WHERE stop.student_id = NEW.student_id AND route.date = v_date
-      AND stop.route_id <> NEW.route_id AND stop.id IS DISTINCT FROM NEW.id
-  ) THEN
-    RAISE EXCEPTION 'Student % is already assigned to another vehicle on this date', NEW.student_id;
-  END IF;
-  RETURN NEW;
-END;
-$$;
 
 -- The first empty seat on a trip, or null when it is full or has no vehicle.
 CREATE FUNCTION public.asp_free_seat(p_route_id uuid)

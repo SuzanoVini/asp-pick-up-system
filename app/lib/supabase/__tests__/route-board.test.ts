@@ -51,6 +51,17 @@ describe('the route board', () => {
       ]);
     });
 
+    it('follows staff set by the previous version of the app', async () => {
+      await db.exec(`INSERT INTO asp_staff_availability(staff_id, date) VALUES ('${ids.driver}', '${WEEK_1}');
+        SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`);
+      const driver = `SELECT COALESCE(driver_staff_id::text, '-') AS text FROM asp_routes ORDER BY run_number`;
+      expect(await list(db, driver)).toEqual([ids.driver, '-']);
+      await db.exec(
+        `SELECT public.remove_staff_assignment_for_vehicle_date_role('${WEEK_1}', '${ids.vehicle}', 'driver')`
+      );
+      expect(await list(db, driver)).toEqual(['-', '-']);
+    });
+
     it('refuses a driver who is not working', async () => {
       const route = await trip(db, WEEK_1);
       await db.exec(`UPDATE asp_staff SET standing_days = '{Tue}' WHERE id = '${ids.driver}'`);

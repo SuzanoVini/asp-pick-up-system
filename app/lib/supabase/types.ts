@@ -291,7 +291,7 @@ export type Database = {
           created_at: string;
           detail: string;
           id: string;
-          kind: 'removed' | 'time' | 'unseated' | 'staff';
+          kind: 'removed' | 'time' | 'unseated' | 'staff' | 'vehicle';
           plan_id: string;
           subject_id: string;
           subject_name: string;
@@ -300,7 +300,7 @@ export type Database = {
           created_at?: string | undefined;
           detail: string;
           id?: string | undefined;
-          kind: 'removed' | 'time' | 'unseated' | 'staff';
+          kind: 'removed' | 'time' | 'unseated' | 'staff' | 'vehicle';
           plan_id: string;
           subject_id: string;
           subject_name: string;
@@ -309,7 +309,7 @@ export type Database = {
           created_at?: string | undefined;
           detail?: string | undefined;
           id?: string | undefined;
-          kind?: 'removed' | 'time' | 'unseated' | 'staff' | undefined;
+          kind?: 'removed' | 'time' | 'unseated' | 'staff' | 'vehicle' | undefined;
           plan_id?: string | undefined;
           subject_id?: string | undefined;
           subject_name?: string | undefined;

@@ -14,6 +14,30 @@ FROM asp_staff_assignments assignment
 WHERE assignment.date = route.date AND assignment.vehicle_id = route.vehicle_id
   AND assignment.role = 'helper';
 
+-- Until it is replaced, the previous version of the app still sets staff by vehicle and date.
+-- Copy that onto the trips, so both versions show the same people.
+CREATE FUNCTION public.asp_copy_vehicle_staff()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_row asp_staff_assignments%ROWTYPE := COALESCE(NEW, OLD);
+  v_staff uuid := CASE WHEN TG_OP = 'DELETE' THEN NULL ELSE NEW.staff_id END;
+BEGIN
+  UPDATE asp_routes SET
+    driver_staff_id = CASE WHEN v_row.role = 'driver' THEN v_staff ELSE driver_staff_id END,
+    helper_staff_id = CASE WHEN v_row.role = 'helper' THEN v_staff ELSE helper_staff_id END
+  WHERE date = v_row.date AND vehicle_id = v_row.vehicle_id AND status <> 'completed';
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER copy_vehicle_staff
+  AFTER INSERT OR UPDATE OR DELETE ON asp_staff_assignments
+  FOR EACH ROW EXECUTE FUNCTION public.asp_copy_vehicle_staff();
+
 -- Typed by the owner: a number shared by a school, or words such as "2nd route".
 ALTER TABLE asp_route_stops ADD COLUMN stop_order text;
 

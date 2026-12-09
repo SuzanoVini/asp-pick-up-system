@@ -87,6 +87,12 @@ BEGIN
   ON CONFLICT DO NOTHING;
 
   INSERT INTO asp_plan_changes(plan_id, kind, subject_id, subject_name, detail)
+  SELECT DISTINCT p_plan_id, 'vehicle', vehicle.id, vehicle.name, 'Not in use, so its trip has none'
+  FROM asp_routes route JOIN asp_vehicles vehicle ON vehicle.id = route.vehicle_id
+  WHERE route.plan_id = v_source AND NOT vehicle.is_active
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO asp_plan_changes(plan_id, kind, subject_id, subject_name, detail)
   SELECT p_plan_id, 'staff', staff.id, staff.name, 'Not working, so left blank'
   FROM asp_staff staff
   WHERE NOT public.asp_staff_works(staff.id, p_date) AND EXISTS (
