@@ -1,10 +1,16 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { createPlan, kid, seat, seed, trip, WEEK_1 } from './helpers/routeBoard';
-import { queryOne } from './helpers/testDatabase';
+import { ids, queryOne } from './helpers/testDatabase';
 
 jest.setTimeout(60_000);
 
-const EMPTY = { driver: null, helper: null, seats: [] as string[] };
+const EMPTY = {
+  driver: null,
+  helper: null,
+  vehicle: ids.vehicle,
+  label: null,
+  seats: [] as string[],
+};
 
 async function save(
   db: PGlite,
@@ -57,7 +63,7 @@ describe('saving exports', () => {
   it('refuses a trip that changed after it was checked', async () => {
     await seat(db, route, 1, 2);
     await expect(save(db, route, 'a')).rejects.toThrow('changed while it was being exported');
-    const checked = { ...EMPTY, seats: [`${kid(1)}:2`] };
+    const checked = { ...EMPTY, seats: [`${kid(1)}:2:::15:00:00`] };
     expect(await save(db, route, 'a', { checked })).toMatchObject({ version: 1 });
   });
 });

@@ -51,6 +51,26 @@ function uniqueName(name: string, taken: Set<string>): string {
   return unique;
 }
 
+/** What the database compares before saving, so that it saves only what was checked. */
+function whatWasChecked(trip: BoardTrip) {
+  const seats = [...trip.stops].sort((a, b) => a.seatNumber - b.seatNumber);
+  return {
+    driver: trip.driverId,
+    helper: trip.helperId,
+    vehicle: trip.vehicleId || null,
+    label: trip.typedLabel,
+    seats: seats.map((stop) =>
+      [
+        stop.studentId,
+        stop.seatNumber,
+        stop.stopOrder ?? '',
+        stop.responsibleStaffId ?? '',
+        stop.dismissalTimeSnapshot ?? '',
+      ].join(':')
+    ),
+  };
+}
+
 /** Saves each trip's export and renders its PDF. */
 async function printTrips(
   supabase: Db,
@@ -66,13 +86,7 @@ async function printTrips(
       fingerprint: fingerprint(document),
       filename: uniqueName(buildFileName(trip, settings.exportFileName), taken),
       reason,
-      checked: {
-        driver: trip.driverId,
-        helper: trip.helperId,
-        seats: [...trip.stops]
-          .sort((a, b) => a.seatNumber - b.seatNumber)
-          .map((stop) => `${stop.studentId}:${stop.seatNumber}`),
-      },
+      checked: whatWasChecked(trip),
     });
     const pdf = await renderRoutePdf(saved.document);
     files.push({ filename: saved.filename, base64: pdf.toString('base64') });

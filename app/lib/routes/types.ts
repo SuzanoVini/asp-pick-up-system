@@ -15,6 +15,7 @@ export interface RouteStop {
   schoolAddressSnapshot: string | null;
   dismissalTimeSnapshot: string | null;
   responsibleStaffId?: string | null;
+  stopOrder?: string | null;
   responsibleStaffNameSnapshot?: string | null;
 }
 

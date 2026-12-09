@@ -18,7 +18,7 @@ CREATE POLICY "owner_full_route_exports" ON asp_route_exports FOR ALL
   USING (public.auth_role() = 'owner');
 
 -- Saves a trip's export, or returns the latest one when nothing in it changed.
--- p_checked is the trip's staff and seats as they were checked before printing: if someone changed
+-- p_checked is the trip's staff, vehicle, name and seats as they were checked before printing: if someone changed
 -- them since, nothing is saved, so a PDF never records a route that was not checked.
 CREATE FUNCTION public.asp_save_export(
   p_route_id uuid,
@@ -42,7 +42,10 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Route not found'; END IF;
   IF p_checked IS DISTINCT FROM (
     SELECT jsonb_build_object('driver', route.driver_staff_id, 'helper', route.helper_staff_id,
-      'seats', COALESCE((SELECT jsonb_agg(stop.student_id || ':' || stop.seat_number
+      'vehicle', route.vehicle_id, 'label', route.trip_label,
+      'seats', COALESCE((SELECT jsonb_agg(concat_ws(':', stop.student_id, stop.seat_number,
+          COALESCE(stop.stop_order, ''), COALESCE(stop.responsible_staff_id::text, ''),
+          COALESCE(stop.dismissal_time_snapshot::text, ''))
         ORDER BY stop.seat_number) FROM asp_route_stops stop WHERE stop.route_id = route.id), '[]'))
     FROM asp_routes route WHERE route.id = p_route_id
   ) THEN

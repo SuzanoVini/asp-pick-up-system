@@ -44,6 +44,7 @@ export function toVehicleRoute(
       schoolAddressSnapshot: stop.school_address_snapshot,
       dismissalTimeSnapshot: stop.dismissal_time_snapshot,
       responsibleStaffId: stop.responsible_staff_id,
+      stopOrder: stop.stop_order,
       responsibleStaffNameSnapshot: stop.responsible_staff_name_snapshot,
     }));
 
