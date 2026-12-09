@@ -45,7 +45,9 @@ BEGIN
       'vehicle', route.vehicle_id, 'label', route.trip_label,
       'seats', COALESCE((SELECT jsonb_agg(concat_ws(':', stop.student_id, stop.seat_number,
           COALESCE(stop.stop_order, ''), COALESCE(stop.responsible_staff_id::text, ''),
-          COALESCE(stop.dismissal_time_snapshot::text, ''))
+          COALESCE(stop.dismissal_time_snapshot::text, ''), stop.needs_booster::text,
+          stop.student_name_snapshot, stop.school_name_snapshot,
+          COALESCE(stop.school_address_snapshot, ''))
         ORDER BY stop.seat_number) FROM asp_route_stops stop WHERE stop.route_id = route.id), '[]'))
     FROM asp_routes route WHERE route.id = p_route_id
   ) THEN

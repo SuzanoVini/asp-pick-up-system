@@ -66,6 +66,10 @@ function whatWasChecked(trip: BoardTrip) {
         stop.stopOrder ?? '',
         stop.responsibleStaffId ?? '',
         stop.dismissalTimeSnapshot ?? '',
+        stop.needsBooster,
+        stop.studentNameSnapshot,
+        stop.schoolNameSnapshot,
+        stop.schoolAddressSnapshot ?? '',
       ].join(':')
     ),
   };
