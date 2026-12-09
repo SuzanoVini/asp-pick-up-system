@@ -75,7 +75,10 @@ export function planRuleImport(
     const rule = readRule(cells, known);
     const parsed = calendarRuleSchema.safeParse(rule);
     const row = cells.slice(0, 6).join(' | ');
-    if (rule.target_type !== 'all' && !rule.target_student_id && !rule.target_school_id) {
+    const appliesTo = sameName(cells[1] ?? '');
+    if (appliesTo !== 'school' && appliesTo !== 'student') {
+      plan.skipped.push({ row, reason: 'Applies to must be School or Student' });
+    } else if (rule.target_type !== 'all' && !rule.target_student_id && !rule.target_school_id) {
       plan.skipped.push({ row, reason: `"${rule.target_name}" was not found` });
     } else if (parsed.success) {
       plan.rules.push({ ...parsed.data, description: rule.description, is_active: rule.is_active });

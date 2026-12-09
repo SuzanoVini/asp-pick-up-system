@@ -130,6 +130,7 @@ describe('planRuleImport', () => {
       'School Pro-D Day,School,Unknown School,11/20/2026,11/20/2026,Fri,,,TRUE',
       'Attends Every Other Week,Student,Student Alpha,9/1/2026,6/30/2027,"Tue,Thu",,,TRUE',
       'Student Temporary Absence,Student,ALL,10/1/2026,10/1/2026,,,,TRUE',
+      'District Pro-D Day,,ALL,10/2/2026,10/2/2026,,,,TRUE',
     ].join('\n')
   );
   const plan = planRuleImport(rows, known);
@@ -147,6 +148,7 @@ describe('planRuleImport', () => {
       '"Unknown School" was not found',
       'Choose whether the first week is absent or present',
       '"ALL" was not found',
+      'Applies to must be School or Student',
     ]);
   });
 });

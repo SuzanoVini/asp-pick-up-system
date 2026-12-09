@@ -80,7 +80,8 @@ async function importStudents(supabase: Db, students: StudentImport) {
         school_id: ids.get(child.schoolName.trim().toLowerCase()),
       },
       enrollment: {
-        start_date: child.student.first_pickup_date ?? start,
+        // The first pickup day stays on the child, where it already keeps earlier days off.
+        start_date: start,
         end_date: settings.programEnd || null,
         contract_days: child.contractDays,
         drop_off_days: child.dropOffDays,
