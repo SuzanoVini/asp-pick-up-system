@@ -72,7 +72,10 @@ export function RouteManagementBoard({ planId, trips, unroutedStudents, ...props
         </Checkbox>
         {armed && <span className="text-xs text-gray-500">Pick a seat…</span>}
         <div className="ml-auto">
-          <ExportButton planId={planId} label="Export routes (PDF)" />
+          <div className="flex gap-2">
+            <ExportButton planId={planId} label="Download PDFs" />
+            <ExportButton planId={planId} label="Share on WhatsApp" whatsApp />
+          </div>
         </div>
       </div>
 

@@ -37,6 +37,7 @@ const settings = {
   exportColumns: SETTINGS.exportColumns.fallback,
   exportEmptySeats: SETTINGS.exportEmptySeats.fallback,
   paperSize: SETTINGS.paperSize.fallback,
+  plainTime: '15:00',
 };
 
 describe('the route PDF', () => {

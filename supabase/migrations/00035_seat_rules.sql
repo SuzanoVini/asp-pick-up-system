@@ -282,7 +282,8 @@ BEGIN
 END;
 $$;
 
--- As on the sheet, whoever is responsible for seat 1 drives, unless a driver was chosen.
+-- As on the sheet, whoever is responsible for seat 1 drives, and the next responsible person in
+-- seat order who is not the driver helps, unless someone was chosen for either.
 CREATE FUNCTION public.asp_prefill_driver(p_route_id uuid)
 RETURNS void
 LANGUAGE sql
@@ -295,6 +296,18 @@ AS $$
   WHERE route.id = p_route_id AND route.driver_staff_id IS NULL
     AND stop.route_id = route.id AND stop.seat_number = 1
     AND public.asp_staff_works(stop.responsible_staff_id, route.date);
+
+  UPDATE asp_routes route SET helper_staff_id = next.responsible_staff_id,
+    helper_name_snapshot = next.responsible_staff_name_snapshot
+  FROM (
+    SELECT stop.responsible_staff_id, stop.responsible_staff_name_snapshot
+    FROM asp_route_stops stop JOIN asp_routes trip ON trip.id = stop.route_id
+    WHERE stop.route_id = p_route_id AND stop.responsible_staff_id IS NOT NULL
+      AND stop.responsible_staff_id IS DISTINCT FROM trip.driver_staff_id
+      AND public.asp_staff_works(stop.responsible_staff_id, trip.date)
+    ORDER BY stop.seat_number LIMIT 1
+  ) next
+  WHERE route.id = p_route_id AND route.helper_staff_id IS NULL;
 $$;
 REVOKE ALL ON FUNCTION public.asp_prefill_driver(uuid) FROM PUBLIC, anon, authenticated;
 

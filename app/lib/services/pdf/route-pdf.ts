@@ -7,6 +7,14 @@ type PdfDoc = InstanceType<typeof PDFDocument>;
 const MARGINS = { top: 54, bottom: 54, left: 50.4, right: 50.4 };
 const PADDING = 3;
 const FONT_SIZE = 9;
+const BOOSTER_SIZE = 10;
+
+const COLOURS = {
+  heading: '#ececec',
+  columnTitles: '#c8c8c8',
+  staff: '#ede6d8',
+  unusualTime: '#fff1a6',
+};
 
 // Relative widths, so the table always fits the page.
 const WEIGHTS: Record<string, number> = {
@@ -20,6 +28,16 @@ const WEIGHTS: Record<string, number> = {
   Address: 2.2,
 };
 
+interface Row {
+  cells: string[];
+  widths: number[];
+  /** Each cell's background, or none. */
+  fills: (string | null)[];
+  bold?: boolean;
+  /** Draws a booster seat in this column instead of its text. */
+  boosterColumn?: number;
+}
+
 function widthsFor(doc: PdfDoc, header: string[]): number[] {
   const space = doc.page.width - MARGINS.left - MARGINS.right;
   const weights = header.map((column) => WEIGHTS[column] ?? 1);
@@ -27,47 +45,94 @@ function widthsFor(doc: PdfDoc, header: string[]): number[] {
   return weights.map((weight) => (space * weight) / total);
 }
 
-/** Draws one row of bordered cells in the current font, and returns where the next starts. */
-function drawRow(doc: PdfDoc, cells: string[], widths: number[], y: number) {
-  const heights = cells.map((text, index) =>
-    doc.heightOfString(text, { width: (widths[index] ?? 0) - 2 * PADDING })
+/** A small booster seat: a cushion with a low back. */
+function drawBooster(doc: PdfDoc, x: number, y: number) {
+  const unit = BOOSTER_SIZE / 10;
+  doc.save().fillColor('#555555');
+  doc.roundedRect(x, y + 6 * unit, 10 * unit, 3 * unit, unit).fill();
+  doc.roundedRect(x + 7 * unit, y, 3 * unit, 7 * unit, unit).fill();
+  doc.restore();
+}
+
+function drawCell(
+  doc: PdfDoc,
+  row: Row,
+  index: number,
+  box: { x: number; y: number; height: number }
+) {
+  const width = row.widths[index] ?? 0;
+  const fill = row.fills[index];
+  if (fill) {
+    doc.save().rect(box.x, box.y, width, box.height).fill(fill).restore();
+  }
+  doc.rect(box.x, box.y, width, box.height).stroke();
+  const text = row.cells[index] ?? '';
+  if (index === row.boosterColumn && text) {
+    drawBooster(doc, box.x + PADDING, box.y + PADDING);
+  } else {
+    doc.text(text, box.x + PADDING, box.y + PADDING, { width: width - 2 * PADDING });
+  }
+}
+
+/** Draws one row of bordered cells and returns where the next starts. */
+function drawRow(doc: PdfDoc, row: Row, y: number) {
+  doc.font(row.bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(FONT_SIZE);
+  const heights = row.cells.map((text, index) =>
+    doc.heightOfString(text, { width: (row.widths[index] ?? 0) - 2 * PADDING })
   );
-  const height = Math.max(FONT_SIZE, ...heights) + 2 * PADDING;
-  let top = y;
-  if (top + height > doc.page.height - MARGINS.bottom) {
+  const height = Math.max(FONT_SIZE, BOOSTER_SIZE, ...heights) + 2 * PADDING;
+  const top = y + height > doc.page.height - MARGINS.bottom ? MARGINS.top : y;
+  if (top !== y) {
     doc.addPage();
-    top = MARGINS.top;
   }
   let x = MARGINS.left;
-  cells.forEach((text, index) => {
-    const width = widths[index] ?? 0;
-    doc.rect(x, top, width, height).stroke();
-    doc.text(text, x + PADDING, top + PADDING, { width: width - 2 * PADDING });
-    x += width;
+  row.cells.forEach((_, index) => {
+    drawCell(doc, row, index, { x, y: top, height });
+    x += row.widths[index] ?? 0;
   });
   return top + height;
+}
+
+/** A seat, helper or driver row, coloured as on the sheet. */
+function bodyRow(route: RouteDocument, cells: string[], widths: number[]): Row {
+  const isStaff = cells[0] === 'HELPER' || cells[0] === 'DRIVER';
+  const timeColumn = route.header.indexOf('Pickup time');
+  const fills = cells.map((text, index) => {
+    if (isStaff) {
+      return COLOURS.staff;
+    }
+    // The seat number is the row's title.
+    if (index === 0) {
+      return COLOURS.heading;
+    }
+    if (index === timeColumn && text && text !== route.plainTime) {
+      return COLOURS.unusualTime;
+    }
+    return null;
+  });
+  return { cells, widths, fills, boosterColumn: route.header.indexOf('Booster') };
 }
 
 /** The title, vehicle and header rows, then a row per seat and for the helper and driver. */
 function drawDocument(doc: PdfDoc, route: RouteDocument) {
   const full = [doc.page.width - MARGINS.left - MARGINS.right];
+  const widths = widthsFor(doc, route.header);
+  const heading = (cells: string[], rowWidths: number[], fill: string, bold = false): Row => ({
+    cells,
+    widths: rowWidths,
+    fills: cells.map(() => fill),
+    bold,
+  });
+  let y = drawRow(doc, heading([route.title], full, COLOURS.heading, true), MARGINS.top);
   const vehicle = widthsFor(
     doc,
     route.vehicleRow.map(() => '')
   );
-  const widths = widthsFor(doc, route.header);
-  const bold = () => doc.font('Helvetica-Bold').fontSize(FONT_SIZE);
-  const plain = () => doc.font('Helvetica').fontSize(FONT_SIZE);
-  bold();
-  let y = drawRow(doc, [route.title], full, MARGINS.top);
-  plain();
-  y = drawRow(doc, route.vehicleRow, vehicle, y);
-  bold();
-  const header = route.header.map((column) => column.toUpperCase());
-  y = drawRow(doc, header, widths, y);
-  plain();
-  for (const row of route.rows) {
-    y = drawRow(doc, row, widths, y);
+  y = drawRow(doc, heading(route.vehicleRow, vehicle, COLOURS.heading), y);
+  const titles = route.header.map((column) => column.toUpperCase());
+  y = drawRow(doc, heading(titles, widths, COLOURS.columnTitles, true), y);
+  for (const cells of route.rows) {
+    y = drawRow(doc, bodyRow(route, cells, widths), y);
   }
   doc
     .font('Helvetica')
@@ -84,7 +149,6 @@ export function renderRoutePdf(route: RouteDocument): Promise<Buffer> {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
     doc.lineWidth(0.5);
-
     drawDocument(doc, route);
     doc.end();
   });

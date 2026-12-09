@@ -7,6 +7,8 @@ import type { Seat } from './seat-template';
 export interface RouteDocument {
   version: number;
   paperSize: Settings['paperSize'];
+  /** The usual pickup time as printed. Any other is highlighted. */
+  plainTime: string;
   title: string;
   vehicleRow: string[];
   header: string[];
@@ -28,7 +30,12 @@ export interface TripToPrint {
 
 type ExportSettings = Pick<
   Settings,
-  'exportTitle' | 'exportFileName' | 'exportColumns' | 'exportEmptySeats' | 'paperSize'
+  | 'exportTitle'
+  | 'exportFileName'
+  | 'exportColumns'
+  | 'exportEmptySeats'
+  | 'paperSize'
+  | 'plainTime'
 >;
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -107,6 +114,7 @@ export function buildRouteDocument(trip: TripToPrint, settings: ExportSettings):
   return {
     version: 0,
     paperSize: settings.paperSize,
+    plainTime: formatTime(settings.plainTime),
     title: fill(settings.exportTitle, values),
     vehicleRow,
     header: [...columns],

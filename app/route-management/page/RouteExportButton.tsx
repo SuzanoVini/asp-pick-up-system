@@ -9,10 +9,12 @@ interface ExportButtonProps {
   /** One trip, or every trip with children. */
   routeId?: string;
   label: string;
+  /** Shares to WhatsApp with each driver tagged, instead of downloading. */
+  whatsApp?: boolean;
 }
 
 /** Exports, or shows what stops it and asks for a reason to go ahead anyway. */
-export function ExportButton({ planId, routeId, label }: ExportButtonProps) {
+export function ExportButton({ planId, routeId, label, whatsApp = false }: ExportButtonProps) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<ExportResult>({});
   const [reason, setReason] = useState('');
@@ -27,7 +29,7 @@ export function ExportButton({ planId, routeId, label }: ExportButtonProps) {
       setResult(exported);
       if (exported.files) {
         setReason('');
-        await deliverFiles(exported.files);
+        await deliverFiles(exported.files, { whatsApp });
       }
     });
   }

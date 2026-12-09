@@ -35,7 +35,12 @@ const unseated = {
   passed: false,
   message: '1 not seated',
 };
-const trip = (id: string, children: number) => ({ id, stops: Array(children).fill({}) });
+const trip = (id: string, children: number) => ({
+  id,
+  stops: Array(children).fill({}),
+  vehicleName: 'Van One',
+  driverName: 'Driver Alpha One',
+});
 
 function board(checks: object[], trips = [trip('route-1', 2), trip('route-2', 0)]) {
   loadBoard.mockResolvedValue({ view: { readiness: { checks }, trips } });
@@ -56,7 +61,9 @@ describe('exportTrips', () => {
     expect(openPlan).toHaveBeenCalledWith(undefined, '2026-12-07');
     expect(saveExport).toHaveBeenCalledTimes(1);
     expect(saveExport.mock.calls[0]?.[2]).toMatchObject({ reason: null });
-    expect(result.files).toEqual([{ filename: 'Route.pdf', base64: 'JVBERi0=' }]);
+    expect(result.files).toEqual([
+      { filename: 'Route.pdf', base64: 'JVBERi0=', caption: 'Van One: @Driver' },
+    ]);
   });
 
   it('stops on a failed check, and goes ahead with a reason it saves', async () => {

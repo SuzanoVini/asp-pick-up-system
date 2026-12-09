@@ -26,6 +26,8 @@ const exportSchema = z.object({
 export interface ExportFile {
   filename: string;
   base64: string;
+  /** The trip, and its driver tagged by first name, for the message the files are shared with. */
+  caption?: string;
 }
 
 export interface ExportResult {
@@ -49,6 +51,12 @@ function uniqueName(name: string, taken: Set<string>): string {
   }
   taken.add(unique);
   return unique;
+}
+
+/** Like "Van One (1st Group): @Alex". */
+function captionFor(trip: BoardTrip): string {
+  const firstName = trip.driverName?.trim().split(/\s+/)[0];
+  return firstName ? `${trip.vehicleName}: @${firstName}` : trip.vehicleName;
 }
 
 /** What the database compares before saving, so that it saves only what was checked. */
@@ -94,7 +102,11 @@ async function printTrips(
       checked: whatWasChecked(trip),
     });
     const pdf = await renderRoutePdf(saved.document);
-    files.push({ filename: saved.filename, base64: pdf.toString('base64') });
+    files.push({
+      filename: saved.filename,
+      base64: pdf.toString('base64'),
+      caption: captionFor(trip),
+    });
   }
   return files;
 }

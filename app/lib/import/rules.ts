@@ -59,6 +59,18 @@ function readRule(cells: string[], known: { students: Named[]; schools: Named[] 
   };
 }
 
+/** Why a row cannot become a rule, or null when it can. */
+function problemWith(cells: string[], rule: ReturnType<typeof readRule>): string | null {
+  const appliesTo = sameName(cells[1] ?? '');
+  if (appliesTo !== 'school' && appliesTo !== 'student') {
+    return 'Applies to must be School or Student';
+  }
+  if (rule.target_type !== 'all' && !rule.target_student_id && !rule.target_school_id) {
+    return `"${rule.target_name}" was not found`;
+  }
+  return null;
+}
+
 /**
  * What importing the Calendar Rules tab would do. Nothing is saved here. A rule whose school or
  * child is not found, or that would do nothing, is left out with the reason.
@@ -68,22 +80,17 @@ export function planRuleImport(
   known: { students: Named[]; schools: Named[] }
 ): RuleImport {
   const plan: RuleImport = { rules: [], skipped: [] };
-  for (const cells of rows) {
-    if (sameName(cells[0] ?? '') === 'rule type') {
-      continue;
-    }
+  for (const cells of rows.filter((row) => sameName(row[0] ?? '') !== 'rule type')) {
     const rule = readRule(cells, known);
     const parsed = calendarRuleSchema.safeParse(rule);
     const row = cells.slice(0, 6).join(' | ');
-    const appliesTo = sameName(cells[1] ?? '');
-    if (appliesTo !== 'school' && appliesTo !== 'student') {
-      plan.skipped.push({ row, reason: 'Applies to must be School or Student' });
-    } else if (rule.target_type !== 'all' && !rule.target_student_id && !rule.target_school_id) {
-      plan.skipped.push({ row, reason: `"${rule.target_name}" was not found` });
-    } else if (parsed.success) {
-      plan.rules.push({ ...parsed.data, description: rule.description, is_active: rule.is_active });
+    const problem =
+      problemWith(cells, rule) ??
+      (parsed.success ? null : (parsed.error.issues[0]?.message ?? 'Not a valid rule'));
+    if (problem || !parsed.success) {
+      plan.skipped.push({ row, reason: problem ?? 'Not a valid rule' });
     } else {
-      plan.skipped.push({ row, reason: parsed.error.issues[0]?.message ?? 'Not a valid rule' });
+      plan.rules.push({ ...parsed.data, description: rule.description, is_active: rule.is_active });
     }
   }
   return plan;

@@ -189,7 +189,7 @@ describe('the route board', () => {
       ]);
     });
 
-    it('drives when responsible for seat 1, unless a driver was chosen', async () => {
+    it('drives when responsible for seat 1, and the next one helps, unless chosen', async () => {
       const responsible = async (number: number, staff: string, wholeSchool: boolean) => {
         const stop = await stopId(db, WEEK_1, number);
         await db.query('SELECT public.asp_set_responsible($1, $2, $3)', [stop, staff, wholeSchool]);
@@ -201,7 +201,7 @@ describe('the route board', () => {
       expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One', 'Car']);
 
       await responsible(1, ids.driver, false);
-      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One', 'Car']);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
     });
   });
 
