@@ -241,6 +241,13 @@ BEGIN
   UPDATE asp_routes SET vehicle_id = p_vehicle_id, vehicle_name_snapshot = v_vehicle.name,
     plate_number_snapshot = v_vehicle.license_plate, updated_by = auth.uid()
   WHERE id = p_route_id RETURNING * INTO v_route;
+  -- Staff the previous version of the app set for this vehicle and day fill a blank trip.
+  UPDATE asp_routes route SET
+    driver_staff_id = COALESCE(route.driver_staff_id, (SELECT staff_id FROM asp_staff_assignments
+      WHERE date = route.date AND vehicle_id = route.vehicle_id AND role = 'driver')),
+    helper_staff_id = COALESCE(route.helper_staff_id, (SELECT staff_id FROM asp_staff_assignments
+      WHERE date = route.date AND vehicle_id = route.vehicle_id AND role = 'helper'))
+  WHERE route.id = p_route_id RETURNING * INTO v_route;
 
   FOR v_stop IN
     SELECT * FROM asp_route_stops

@@ -60,6 +60,15 @@ describe('the route board', () => {
         `SELECT public.remove_staff_assignment_for_vehicle_date_role('${WEEK_1}', '${ids.vehicle}', 'driver')`
       );
       expect(await list(db, driver)).toEqual(['-', '-']);
+
+      // A trip that gets that vehicle later picks the driver up too.
+      await db.exec(
+        `SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${SMALL_CAR}', 'driver')`
+      );
+      expect(await list(db, driver)).toEqual(['-', ids.driver]);
+      const other = await addTrip(db, WEEK_1, SMALL_CAR);
+      const sql = `SELECT driver_staff_id::text AS text FROM asp_routes WHERE id = '${other}'`;
+      expect(await list(db, sql)).toEqual([ids.driver]);
     });
 
     it('refuses a driver who is not working', async () => {
