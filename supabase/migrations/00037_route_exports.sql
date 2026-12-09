@@ -18,12 +18,15 @@ CREATE POLICY "owner_full_route_exports" ON asp_route_exports FOR ALL
   USING (public.auth_role() = 'owner');
 
 -- Saves a trip's export, or returns the latest one when nothing in it changed.
+-- p_checked is the trip's staff and seats as they were checked before printing: if someone changed
+-- them since, nothing is saved, so a PDF never records a route that was not checked.
 CREATE FUNCTION public.asp_save_export(
   p_route_id uuid,
   p_fingerprint text,
   p_filename text,
   p_document jsonb,
-  p_override_reason text
+  p_override_reason text,
+  p_checked jsonb
 )
 RETURNS asp_route_exports
 LANGUAGE plpgsql
@@ -34,11 +37,25 @@ DECLARE
   v_export asp_route_exports%ROWTYPE;
 BEGIN
   PERFORM public.require_rpc_role();
+  PERFORM public.asp_lock_day(date) FROM asp_routes WHERE id = p_route_id;
   PERFORM 1 FROM asp_routes WHERE id = p_route_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Route not found'; END IF;
+  IF p_checked IS DISTINCT FROM (
+    SELECT jsonb_build_object('driver', route.driver_staff_id, 'helper', route.helper_staff_id,
+      'seats', COALESCE((SELECT jsonb_agg(stop.student_id || ':' || stop.seat_number
+        ORDER BY stop.seat_number) FROM asp_route_stops stop WHERE stop.route_id = route.id), '[]'))
+    FROM asp_routes route WHERE route.id = p_route_id
+  ) THEN
+    RAISE EXCEPTION 'The route changed while it was being exported. Please export again.';
+  END IF;
   SELECT * INTO v_export FROM asp_route_exports
   WHERE route_id = p_route_id ORDER BY version DESC LIMIT 1;
   IF FOUND AND v_export.fingerprint = p_fingerprint THEN
+    -- The same PDF again, but an override still needs its reason on record.
+    IF NULLIF(trim(p_override_reason), '') IS NOT NULL THEN
+      PERFORM public.write_rpc_audit('route', p_route_id, 'update', jsonb_build_object(
+        'exported_version', v_export.version, 'override_reason', trim(p_override_reason)));
+    END IF;
     RETURN v_export;
   END IF;
 
@@ -54,5 +71,5 @@ BEGIN
   RETURN v_export;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.asp_save_export(uuid, text, text, jsonb, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.asp_save_export(uuid, text, text, jsonb, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.asp_save_export(uuid, text, text, jsonb, text, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.asp_save_export(uuid, text, text, jsonb, text, jsonb) TO authenticated;

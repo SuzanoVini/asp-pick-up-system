@@ -66,6 +66,13 @@ async function printTrips(
       fingerprint: fingerprint(document),
       filename: uniqueName(buildFileName(trip, settings.exportFileName), taken),
       reason,
+      checked: {
+        driver: trip.driverId,
+        helper: trip.helperId,
+        seats: [...trip.stops]
+          .sort((a, b) => a.seatNumber - b.seatNumber)
+          .map((stop) => `${stop.studentId}:${stop.seatNumber}`),
+      },
     });
     const pdf = await renderRoutePdf(saved.document);
     files.push({ filename: saved.filename, base64: pdf.toString('base64') });

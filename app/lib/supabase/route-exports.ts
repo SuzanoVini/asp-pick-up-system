@@ -31,7 +31,14 @@ export async function getExport(supabase: Db, id: string) {
 export async function saveExport(
   supabase: Db,
   routeId: string,
-  saved: { fingerprint: string; filename: string; document: RouteDocument; reason: string | null }
+  saved: {
+    fingerprint: string;
+    filename: string;
+    document: RouteDocument;
+    reason: string | null;
+    /** The staff and seats that were checked, which must still be the trip's. */
+    checked: Json;
+  }
 ) {
   const { data, error } = await supabase.rpc('asp_save_export', {
     p_route_id: routeId,
@@ -39,6 +46,7 @@ export async function saveExport(
     p_filename: saved.filename,
     p_document: saved.document as unknown as Json,
     p_override_reason: saved.reason,
+    p_checked: saved.checked,
   });
   if (error) {
     throw error;

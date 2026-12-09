@@ -9,6 +9,7 @@ import { getRoutesForPlan } from '@/lib/supabase/routes';
 import { getStaffForDate } from '@/lib/supabase/staff-schedule';
 import { getMissingBirthDates } from '@/lib/supabase/students';
 import { getVehicles } from '@/lib/supabase/vehicles';
+import { todayInTimeZone } from '@/lib/utils/dates';
 import { buildRouteManagementView, type TripView } from './management';
 import type { RoutePlanRow } from './management-types';
 import { buildRouteDocument, fingerprint } from './route-document';
@@ -57,6 +58,7 @@ export async function loadBoard(supabase: Db, plan: Plan, settings: Settings) {
     students,
     vehicles,
     staff,
+    today: todayInTimeZone(settings.timezone),
     tripLabels: settings.tripLabels,
     missingBirthDates,
     blockingWarnings: settings.warningsThatBlock.map((name) => BLOCKABLE_WARNINGS[name]),

@@ -103,6 +103,8 @@ function findAbsent(
 interface RouteManagementInput {
   date: string;
   plan: { status: 'draft' | 'finalized' } | null;
+  /** A day before this one shows the names saved on the day, not today's. */
+  today?: string;
   routes: readonly ManagedRouteRow[];
   stops: readonly ManagedStopRow[];
   students: readonly RoutePlanStudentRow[];
@@ -122,8 +124,9 @@ export function buildRouteManagementView(input: RouteManagementInput) {
     const stops = input.stops.filter((stop) => stop.route_id === route.id);
     const vehicle = vehicles.get(route.vehicle_id ?? '') ?? null;
     const isFrozen = input.plan?.status === 'finalized' || route.status === 'completed';
+    const isPast = input.today !== undefined && input.date < input.today;
     const staffName = (id: string | null, snapshot: string | null) =>
-      (isFrozen ? snapshot : staff.get(id ?? '')?.name) ?? null;
+      (isFrozen || isPast ? snapshot : staff.get(id ?? '')?.name) ?? null;
     const summary = toVehicleRoute(route, stops, vehicle, {
       driver_name: staffName(route.driver_staff_id, route.driver_name_snapshot),
       helper_name: staffName(route.helper_staff_id, route.helper_name_snapshot),
@@ -133,7 +136,7 @@ export function buildRouteManagementView(input: RouteManagementInput) {
       ...findAbsent(route, stops, staff),
       vehicleName: route.name,
       vehicle: route.vehicle_id ? route.vehicle_name_snapshot : null,
-      plate: vehicle?.license_plate ?? null,
+      plate: route.plate_number_snapshot,
       label: route.label,
       tripCount: route.tripCount,
       typedLabel: route.trip_label,

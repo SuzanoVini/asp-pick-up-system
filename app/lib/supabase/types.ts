@@ -1055,11 +1055,12 @@ export type Database = {
     Views: {
     };
     Functions: {
+      asp_add_child: { Args: { p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null }; Returns: string };
       asp_change_attendance: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_dismissal_time: string | null; p_rows: Json | null }; Returns: undefined };
       asp_create_plan: { Args: { p_date: string | null; p_rows: Json | null; p_copy_last_week: boolean | null }; Returns: string };
       asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
       asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
-      asp_save_export: { Args: { p_route_id: string | null; p_fingerprint: string | null; p_filename: string | null; p_document: Json | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_exports']['Row'] };
+      asp_save_export: { Args: { p_route_id: string | null; p_fingerprint: string | null; p_filename: string | null; p_document: Json | null; p_override_reason: string | null; p_checked: Json | null }; Returns: Database['public']['Tables']['asp_route_exports']['Row'] };
       asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };
       asp_set_responsible: { Args: { p_stop_id: string | null; p_staff_id: string | null; p_whole_school: boolean | null }; Returns: undefined };
       asp_set_stop_order: { Args: { p_stop_id: string | null; p_order: string | null; p_whole_school: boolean | null }; Returns: undefined };
