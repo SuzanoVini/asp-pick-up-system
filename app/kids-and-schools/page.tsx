@@ -11,7 +11,7 @@ export default async function KidsAndSchoolsPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const day = await loadAttendancePage(params.date);
   const { date: dateStr } = day;
-  const sections = categorizeStudents(day);
+  const sections = categorizeStudents(day, day.seats);
 
   return (
     <div>
@@ -38,6 +38,7 @@ export default async function KidsAndSchoolsPage({ searchParams }: PageProps) {
       </div>
 
       <KidsAndSchoolsView
+        columns={day.settings.dailyListColumns}
         present={sections.present}
         dropOff={sections.dropOff}
         absent={sections.absent}

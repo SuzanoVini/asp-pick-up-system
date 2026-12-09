@@ -1,8 +1,5 @@
 import type { Db } from '@/lib/supabase/db';
-import type { ManagedStopRow } from '../routes/management-types';
 import type { Update } from './types';
-
-export type StopLookupRow = Pick<ManagedStopRow, 'id' | 'route_id'>;
 
 export async function getStopsForRoute(supabase: Db, routeId: string) {
   const { data, error } = await supabase
@@ -17,7 +14,10 @@ export async function getStopsForRoute(supabase: Db, routeId: string) {
   return data;
 }
 
-export async function getStopById(supabase: Db, stopId: string): Promise<StopLookupRow> {
+export async function getStopById(
+  supabase: Db,
+  stopId: string
+): Promise<{ id: string; route_id: string }> {
   const { data, error } = await supabase
     .from('asp_route_stops')
     .select('id, route_id')
@@ -110,26 +110,44 @@ export async function repositionRouteStopSeat(supabase: Db, stopId: string, seat
   return data;
 }
 
-export async function reorderRouteStops(supabase: Db, routeId: string, stopIds: string[]) {
-  const { data, error } = await supabase.rpc('reorder_route_stops', {
-    p_route_id: routeId,
-    p_stop_ids: stopIds,
+export async function setStopOrder(
+  supabase: Db,
+  stopId: string,
+  order: string,
+  wholeSchool: boolean
+) {
+  const { error } = await supabase.rpc('asp_set_stop_order', {
+    p_stop_id: stopId,
+    p_order: order,
+    p_whole_school: wholeSchool,
   });
   if (error) {
     throw error;
   }
-  return data;
 }
 
-export async function setRouteStopResponsibleStaff(
+export async function setResponsible(
   supabase: Db,
   stopId: string,
-  staffId: string | null
+  staffId: string | null,
+  wholeSchool: boolean
 ) {
-  const { data, error } = await supabase.rpc('set_route_stop_responsible_staff', {
+  const { error } = await supabase.rpc('asp_set_responsible', {
     p_stop_id: stopId,
     p_staff_id: staffId,
+    p_whole_school: wholeSchool,
   });
+  if (error) {
+    throw error;
+  }
+}
+
+/** Who is seated on a date, and who is responsible for them. */
+export async function getSeatsForDate(supabase: Db, date: string) {
+  const { data, error } = await supabase
+    .from('asp_route_stops')
+    .select('student_id, responsible_staff_name_snapshot, asp_routes!inner(date)')
+    .eq('asp_routes.date', date);
   if (error) {
     throw error;
   }

@@ -32,19 +32,18 @@ export interface VehicleRoute {
   boosterSeats: number;
   assignedCount: number;
   boosterRequiredCount: number;
-}
-
-export interface RouteGenerationResult {
-  routes: VehicleRoute[];
-  unroutedStudentIds: string[];
-  warnings: string[];
+  /** The driver, if they aren't working that day. */
+  absentDriver?: string | null;
+  /** A helper or responsible person who isn't working that day. */
+  absentStaff?: string[];
 }
 
 export const READINESS_CHECK_NAMES = [
-  'stale_route',
   'unrouted_students',
   'missing_driver',
+  'absent_driver',
   'missing_helper',
+  'absent_staff',
   'over_capacity',
   'booster_shortage',
   'missing_address',
@@ -66,31 +65,4 @@ export interface ReadinessResult {
   canExport: boolean;
   blockerCount: number;
   warningCount: number;
-}
-
-export type RouteEditActionType = 'move' | 'reorder' | 'add' | 'remove';
-
-export interface RouteEditAction {
-  type: RouteEditActionType;
-  stopId?: string;
-  studentId?: string;
-  sourceRouteId?: string;
-  targetRouteId?: string;
-  newSeatNumber?: number;
-  newOrderIndex?: number;
-}
-
-export interface StaffScheduleEntry {
-  staffId: string;
-  staffName: string;
-  capabilities: string[];
-  dates: Array<{
-    date: string;
-    isAvailable: boolean;
-    assignment: {
-      vehicleId: string;
-      vehicleName: string;
-      role: 'driver' | 'helper';
-    } | null;
-  }>;
 }

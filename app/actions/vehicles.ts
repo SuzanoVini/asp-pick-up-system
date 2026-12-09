@@ -25,9 +25,19 @@ export async function updateVehicleAction(id: string, formData: Record<string, u
   }
 
   const supabase = await createClient();
-  const data = await vehiclesDb.updateVehicle(supabase, id, parsed.data);
+  let data: Awaited<ReturnType<typeof vehiclesDb.updateVehicle>>;
+  try {
+    data = await vehiclesDb.updateVehicle(supabase, id, parsed.data);
+  } catch (error) {
+    // The database refuses fewer seats than children already seated, and says which day.
+    const { code, message } = error as { code?: string; message?: string };
+    if (code === 'P0001' && message) {
+      return { error: { _form: [message] } };
+    }
+    throw error;
+  }
 
-  revalidatePath('/vehicles');
+  revalidatePath('/', 'layout');
   return { data };
 }
 

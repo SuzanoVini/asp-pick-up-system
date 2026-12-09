@@ -6,16 +6,14 @@ import { deleteStaffAction } from '@/actions/staff';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { StaffForm } from './StaffForm';
+import { type Staff, StaffForm } from './StaffForm';
 
-interface Staff {
-  id: string;
-  name: string;
-  capabilities: string[];
-  is_active: boolean;
+interface StaffListProps {
+  staffMembers: Staff[];
+  roles: readonly string[];
 }
 
-export function StaffList({ staffMembers }: { staffMembers: Staff[] }) {
+export function StaffList({ staffMembers, roles }: StaffListProps) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Staff | null>(null);
   const [deleting, setDeleting] = useState<Staff | null>(null);
@@ -32,7 +30,7 @@ export function StaffList({ staffMembers }: { staffMembers: Staff[] }) {
     { key: 'name', label: 'Name', sortable: true },
     {
       key: 'capabilities',
-      label: 'Capabilities',
+      label: 'Roles',
       render: (r) => (
         <div className="flex gap-1">
           {r.capabilities.map((c) => (
@@ -46,6 +44,7 @@ export function StaffList({ staffMembers }: { staffMembers: Staff[] }) {
         </div>
       ),
     },
+    { key: 'standing_days', label: 'Works on', render: (r) => r.standing_days.join(', ') || '-' },
     {
       key: 'is_active',
       label: 'Status',
@@ -88,6 +87,7 @@ export function StaffList({ staffMembers }: { staffMembers: Staff[] }) {
     return (
       <StaffForm
         staff={editing ?? undefined}
+        roles={roles}
         onClose={() => {
           setShowForm(false);
           setEditing(null);

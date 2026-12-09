@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { ClipboardList, Route } from 'lucide-react';
 import Link from 'next/link';
 import { TodaySummary } from '@/components/dashboard/TodaySummary';
+import { PageTitle } from '@/components/settings/PageTitle';
 import { loadAttendancePage } from '@/lib/services/attendance/loadAttendancePage';
 
 interface PageProps {
@@ -10,7 +11,13 @@ interface PageProps {
 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const { date: dateStr, results, students } = await loadAttendancePage(params.date);
+  const {
+    date: dateStr,
+    results,
+    students,
+    seats,
+    settings,
+  } = await loadAttendancePage(params.date);
   const date = new Date(`${dateStr}T00:00:00`);
   const studentMap = new Map(students.map((s) => [s.id, s]));
 
@@ -25,6 +32,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       .filter(Boolean)
   ).size;
 
+  const seatedIds = new Set(seats.map((seat) => seat.student_id));
+  const unroutedCount = presentStudents.filter((r) => !seatedIds.has(r.studentId)).length;
   const presentCount = presentStudents.length;
   const absentCount = results.filter((r) => r.status === 'A').length;
   const dropOffCount = results.filter((r) => r.status === 'D').length;
@@ -34,8 +43,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-          <p className="text-gray-500">{format(date, 'EEEE, MMMM d, yyyy')}</p>
+          <PageTitle title="Dashboard" scope="dashboard" />
+          <p className="-mt-4 text-gray-500">{format(date, 'EEEE, MMMM d, yyyy')}</p>
         </div>
         <form className="flex items-center gap-2">
           <input
@@ -59,7 +68,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         absentCount={absentCount}
         dropOffCount={dropOffCount}
         totalExpected={totalExpected}
-        unroutedCount={presentCount}
+        unroutedCount={unroutedCount}
+        cards={settings.dashboardCards}
       />
 
       <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">

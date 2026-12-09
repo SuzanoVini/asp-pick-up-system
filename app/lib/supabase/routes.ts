@@ -1,9 +1,5 @@
 import type { Db } from '@/lib/supabase/db';
-import type { ManagedRouteRow, RoutePlanRow } from '../routes/management-types';
-
-export type RouteWithPlanRow = ManagedRouteRow & {
-  asp_route_plans: RoutePlanRow | RoutePlanRow[] | null;
-};
+import type { ManagedRouteRow } from '../routes/management-types';
 
 export async function getRoutesForPlan(supabase: Db, planId: string): Promise<ManagedRouteRow[]> {
   const { data, error } = await supabase
@@ -11,18 +7,6 @@ export async function getRoutesForPlan(supabase: Db, planId: string): Promise<Ma
     .select('*')
     .eq('plan_id', planId)
     .order('run_number');
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function getRouteWithPlan(supabase: Db, routeId: string): Promise<RouteWithPlanRow> {
-  const { data, error } = await supabase
-    .from('asp_routes')
-    .select('*, asp_route_plans(*)')
-    .eq('id', routeId)
-    .single();
   if (error) {
     throw error;
   }
@@ -59,40 +43,30 @@ export async function deleteRouteLane(supabase: Db, routeId: string, confirmNone
   return data;
 }
 
-export function getRouteStaffSelection(
-  route: Pick<
-    ManagedRouteRow,
-    'vehicle_id' | 'status' | 'driver_name_snapshot' | 'helper_name_snapshot'
-  >,
-  planStatus: 'draft' | 'finalized',
-  assignments: ReadonlyArray<{
-    staff_id: string;
-    vehicle_id: string;
-    role: 'driver' | 'helper';
-  }>,
-  staff: ReadonlyArray<{ id: string; name: string }>
+export async function setTripStaff(
+  supabase: Db,
+  routeId: string,
+  role: 'driver' | 'helper',
+  staffId: string | null
 ) {
-  if (planStatus === 'finalized' || route.status === 'completed') {
-    return {
-      driverId: null,
-      driverName: route.driver_name_snapshot,
-      helperId: null,
-      helperName: route.helper_name_snapshot,
-    };
+  const { error } = await supabase.rpc('asp_set_trip_staff', {
+    p_route_id: routeId,
+    p_role: role,
+    p_staff_id: staffId,
+  });
+  if (error) {
+    throw error;
   }
+}
 
-  const driver = assignments.find(
-    (assignment) => assignment.vehicle_id === route.vehicle_id && assignment.role === 'driver'
-  );
-  const helper = assignments.find(
-    (assignment) => assignment.vehicle_id === route.vehicle_id && assignment.role === 'helper'
-  );
-  return {
-    driverId: driver?.staff_id ?? null,
-    driverName: staff.find((member) => member.id === driver?.staff_id)?.name ?? null,
-    helperId: helper?.staff_id ?? null,
-    helperName: staff.find((member) => member.id === helper?.staff_id)?.name ?? null,
-  };
+export async function setTripLabel(supabase: Db, routeId: string, label: string) {
+  const { error } = await supabase.rpc('asp_set_trip_label', {
+    p_route_id: routeId,
+    p_label: label,
+  });
+  if (error) {
+    throw error;
+  }
 }
 
 export async function getRouteById(supabase: Db, id: string) {

@@ -1,5 +1,13 @@
-import type { ManagedRouteRow, ManagedStopRow, RoutePlanStudentRow } from './management-types';
+import type {
+  ManagedRouteRow,
+  ManagedStopRow,
+  ManagedVehicleRow,
+  RoutePlanStudentRow,
+  StaffOnDate,
+} from './management-types';
 import { validateReadiness } from './readiness';
+import { buildSeatTemplate } from './seat-template';
+import { nameTrips } from './trip-names';
 import type { RouteStop, VehicleRoute } from './types';
 
 export function isRoutablePlanStudent(student: RoutePlanStudentRow): boolean {
@@ -12,19 +20,10 @@ export function isRoutablePlanStudent(student: RoutePlanStudentRow): boolean {
   );
 }
 
-export function nextAvailableSeat(occupiedSeatNumbers: readonly number[]): number {
-  const occupied = new Set(occupiedSeatNumbers.filter((seat) => seat > 0));
-  let seat = 1;
-  while (occupied.has(seat)) {
-    seat += 1;
-  }
-  return seat;
-}
-
 export function toVehicleRoute(
   route: ManagedRouteRow,
   stops: readonly ManagedStopRow[],
-  capacity: { kids_seats: number; booster_seats: number } | null,
+  capacity: { kids_seats: number; booster_seats: number; is_walking?: boolean } | null,
   staffSnapshots: { driver_name: string | null; helper_name: string | null }
 ): VehicleRoute {
   const isUnassigned = route.vehicle_id === null;
@@ -63,7 +62,10 @@ export function toVehicleRoute(
     kidsSeats: isUnassigned ? 0 : (capacity?.kids_seats ?? 0),
     boosterSeats: isUnassigned ? 0 : (capacity?.booster_seats ?? 0),
     assignedCount: mappedStops.length,
-    boosterRequiredCount: mappedStops.filter((stop) => stop.needsBooster).length,
+    // Nobody needs a booster to walk.
+    boosterRequiredCount: capacity?.is_walking
+      ? 0
+      : mappedStops.filter((stop) => stop.needsBooster).length,
   };
 }
 
@@ -81,55 +83,66 @@ export function buildReadinessInput(
   };
 }
 
-export function buildRouteManagementView(input: {
+/** Names of anyone on a trip who isn't working that day. */
+function findAbsent(
+  route: ManagedRouteRow,
+  stops: readonly ManagedStopRow[],
+  staff: ReadonlyMap<string, StaffOnDate>
+) {
+  const nameIfAbsent = (id: string | null) => {
+    const member = staff.get(id ?? '');
+    return member && !member.isWorking ? [member.name] : [];
+  };
+  const others = [route.helper_staff_id, ...stops.map((stop) => stop.responsible_staff_id)];
+  return {
+    absentDriver: nameIfAbsent(route.driver_staff_id)[0] ?? null,
+    absentStaff: [...new Set(others.flatMap(nameIfAbsent))],
+  };
+}
+
+interface RouteManagementInput {
   date: string;
-  plan: { id: string; status: 'draft' | 'finalized' } | null;
+  plan: { status: 'draft' | 'finalized' } | null;
   routes: readonly ManagedRouteRow[];
   stops: readonly ManagedStopRow[];
   students: readonly RoutePlanStudentRow[];
-  vehicles: ReadonlyArray<{ id: string; kids_seats: number; booster_seats: number }>;
-  assignments: ReadonlyArray<{
-    vehicle_id: string;
-    role: 'driver' | 'helper';
-    asp_staff?: { name: string | null } | null;
-  }>;
-}) {
-  const stopsByRoute = new Map<string, ManagedStopRow[]>();
-  for (const stop of input.stops) {
-    const routeStops = stopsByRoute.get(stop.route_id) ?? [];
-    routeStops.push(stop);
-    stopsByRoute.set(stop.route_id, routeStops);
-  }
+  vehicles: readonly ManagedVehicleRow[];
+  staff: readonly StaffOnDate[];
+  /** Comma-separated names for a vehicle's first trip, second trip and so on. */
+  tripLabels: string;
+}
 
+export function buildRouteManagementView(input: RouteManagementInput) {
   const vehicles = new Map(input.vehicles.map((vehicle) => [vehicle.id, vehicle]));
-  const staffName = (vehicleId: string | null, role: 'driver' | 'helper') =>
-    input.assignments.find(
-      (assignment) => assignment.vehicle_id === vehicleId && assignment.role === role
-    )?.asp_staff?.name ?? null;
+  const staff = new Map(input.staff.map((member) => [member.id, member]));
 
-  const routes = input.routes.map((route) =>
-    toVehicleRoute(
-      route,
-      stopsByRoute.get(route.id) ?? [],
-      route.vehicle_id ? (vehicles.get(route.vehicle_id) ?? null) : null,
-      {
-        driver_name:
-          input.plan?.status === 'finalized' || route.status === 'completed'
-            ? route.driver_name_snapshot
-            : staffName(route.vehicle_id, 'driver'),
-        helper_name:
-          input.plan?.status === 'finalized' || route.status === 'completed'
-            ? route.helper_name_snapshot
-            : staffName(route.vehicle_id, 'helper'),
-      }
-    )
-  );
+  const trips = nameTrips(input.routes, input.tripLabels).map((route) => {
+    const stops = input.stops.filter((stop) => stop.route_id === route.id);
+    const vehicle = vehicles.get(route.vehicle_id ?? '') ?? null;
+    const isFrozen = input.plan?.status === 'finalized' || route.status === 'completed';
+    const staffName = (id: string | null, snapshot: string | null) =>
+      (isFrozen ? snapshot : staff.get(id ?? '')?.name) ?? null;
+    const summary = toVehicleRoute(route, stops, vehicle, {
+      driver_name: staffName(route.driver_staff_id, route.driver_name_snapshot),
+      helper_name: staffName(route.helper_staff_id, route.helper_name_snapshot),
+    });
+    return {
+      ...summary,
+      ...findAbsent(route, stops, staff),
+      vehicleName: route.name,
+      typedLabel: route.trip_label,
+      driverId: route.driver_staff_id,
+      helperId: route.helper_staff_id,
+      isWalking: vehicle?.is_walking ?? false,
+      isEditable: !isFrozen,
+      seats: buildSeatTemplate(vehicle?.kids_seats ?? 0, stops),
+    };
+  });
 
   const assignedStudentIds = new Set(input.stops.map((stop) => stop.student_id));
-  const unroutedStudents = input.students
-    .filter(
-      (student) => isRoutablePlanStudent(student) && !assignedStudentIds.has(student.student_id)
-    )
+  const routable = input.students.filter(isRoutablePlanStudent);
+  const unroutedStudents = routable
+    .filter((student) => !assignedStudentIds.has(student.student_id))
     .map((student) => ({
       id: student.student_id,
       name: student.student_name_snapshot,
@@ -139,8 +152,13 @@ export function buildRouteManagementView(input: {
     }));
 
   return {
-    routes,
+    trips,
     unroutedStudents,
-    readiness: validateReadiness(buildReadinessInput(input.date, routes, input.students)),
+    routableCount: routable.length,
+    readiness: validateReadiness(buildReadinessInput(input.date, trips, input.students)),
   };
 }
+
+export type RouteManagementView = ReturnType<typeof buildRouteManagementView>;
+export type TripView = RouteManagementView['trips'][number];
+export type UnroutedStudent = RouteManagementView['unroutedStudents'][number];

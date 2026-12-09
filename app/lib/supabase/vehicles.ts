@@ -2,26 +2,13 @@ import type { Db } from '@/lib/supabase/db';
 import type { Insert, Update } from './types';
 
 export async function getVehicles(supabase: Db, filters?: { isActive?: boolean }) {
-  let query = supabase.from('asp_vehicles').select('*').order('name');
+  let query = supabase.from('asp_vehicles').select('*').order('sort_order').order('name');
 
   if (filters?.isActive !== undefined) {
     query = query.eq('is_active', filters.isActive);
   }
 
   const { data, error } = await query;
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function getActiveVehicles(supabase: Db) {
-  return getVehicles(supabase, { isActive: true });
-}
-
-export async function getVehicleById(supabase: Db, id: string) {
-  const { data, error } = await supabase.from('asp_vehicles').select('*').eq('id', id).single();
-
   if (error) {
     throw error;
   }

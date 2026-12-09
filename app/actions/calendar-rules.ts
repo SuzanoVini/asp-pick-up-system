@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { recalculatePlans } from '@/lib/routes/open-plan';
 import { calendarRuleSchema } from '@/lib/schemas/calendar-rule';
 import { previewRule } from '@/lib/services/attendance/previewRule';
 import * as rulesDb from '@/lib/supabase/calendar-rules';
@@ -15,6 +16,7 @@ export async function createCalendarRuleAction(formData: Record<string, unknown>
   const supabase = await createClient();
   try {
     const data = await rulesDb.createCalendarRule(supabase, parsed.data);
+    await recalculatePlans(supabase);
     revalidatePath('/calendar-rules');
     revalidatePath('/attendance');
     return { data };
@@ -32,6 +34,7 @@ export async function updateCalendarRuleAction(id: string, formData: Record<stri
   const supabase = await createClient();
   try {
     const data = await rulesDb.updateCalendarRule(supabase, id, parsed.data);
+    await recalculatePlans(supabase);
     revalidatePath('/calendar-rules');
     revalidatePath('/attendance');
     return { data };
@@ -43,6 +46,7 @@ export async function updateCalendarRuleAction(id: string, formData: Record<stri
 export async function toggleRuleActiveAction(id: string, isActive: boolean) {
   const supabase = await createClient();
   const data = await rulesDb.updateCalendarRule(supabase, id, { is_active: isActive });
+  await recalculatePlans(supabase);
 
   revalidatePath('/calendar-rules');
   revalidatePath('/attendance');
@@ -52,6 +56,7 @@ export async function toggleRuleActiveAction(id: string, isActive: boolean) {
 export async function deleteCalendarRuleAction(id: string) {
   const supabase = await createClient();
   await rulesDb.deleteCalendarRule(supabase, id);
+  await recalculatePlans(supabase);
 
   revalidatePath('/calendar-rules');
   revalidatePath('/attendance');

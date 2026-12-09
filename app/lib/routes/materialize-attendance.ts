@@ -3,7 +3,7 @@ import { todayInTimeZone } from '@/lib/utils/dates';
 import type { AttendanceResult, ManualOverride } from '../engine/types';
 import { loadAttendanceDay } from '../services/attendance/loadAttendanceDay';
 
-function toRows(results: AttendanceResult[]) {
+export function toRows(results: AttendanceResult[]) {
   return results.map((result) => ({
     student_id: result.studentId,
     status: result.status,

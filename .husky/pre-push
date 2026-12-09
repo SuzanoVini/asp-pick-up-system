@@ -1,0 +1,11 @@
+# Stops a push that contains anything on the private list of real names.
+list="$(git rev-parse --show-toplevel)/docs/private-context/blocked-names.txt"
+[ -s "$list" ] || exit 0
+none=0000000000000000000000000000000000000000
+while read -r _ sha _ _; do
+  [ "$sha" = "$none" ] && continue
+  if git log -p --format=%B "$sha" --not --remotes=origin | grep -qiwFf "$list"; then
+    echo "Push stopped: it contains a name from docs/private-context/blocked-names.txt" >&2
+    exit 1
+  fi
+done

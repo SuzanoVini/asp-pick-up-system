@@ -3,7 +3,14 @@ import type { RuleType } from '@/lib/engine/types';
 import { RULE_TYPES } from '@/lib/schemas/calendar-rule';
 
 /** The tab a setting belongs to. */
-export type SettingScope = 'app' | 'attendance' | 'rules' | 'schools';
+export type SettingScope =
+  | 'app'
+  | 'attendance'
+  | 'dashboard'
+  | 'routes'
+  | 'rules'
+  | 'schools'
+  | 'staff';
 
 export type SettingInput =
   | { type: 'text' | 'time' }
@@ -26,6 +33,23 @@ interface SettingDefinition<T> {
 function define<T>(definition: SettingDefinition<T>) {
   return definition;
 }
+
+export const DAILY_LIST_COLUMNS = [
+  'Responsible',
+  'Address',
+  'Pickup time',
+  'Home drop-off',
+  'Booster',
+] as const;
+
+export const DASHBOARD_CARDS = [
+  'Schools served',
+  'Present',
+  'Absent',
+  'Drop-off',
+  'Total expected',
+  'To seat',
+] as const;
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter a time');
 
@@ -100,6 +124,54 @@ export const SETTINGS = {
     input: { type: 'number', min: 1, max: 18 },
     schema: z.coerce.number().int().min(1).max(18),
     fallback: 9,
+  }),
+  dailyListColumns: define<(typeof DAILY_LIST_COLUMNS)[number][]>({
+    key: 'daily_list_columns',
+    scope: 'attendance',
+    label: 'Columns on Kids & Schools',
+    input: { type: 'checkboxes', items: DAILY_LIST_COLUMNS },
+    schema: z.array(z.enum(DAILY_LIST_COLUMNS)),
+    fallback: [...DAILY_LIST_COLUMNS],
+  }),
+  dashboardCards: define<(typeof DASHBOARD_CARDS)[number][]>({
+    key: 'dashboard_cards',
+    scope: 'dashboard',
+    label: 'Cards to show',
+    input: { type: 'checkboxes', items: DASHBOARD_CARDS },
+    schema: z.array(z.enum(DASHBOARD_CARDS)),
+    fallback: [...DASHBOARD_CARDS],
+  }),
+  newDayStartsWith: define<'last_week' | 'empty'>({
+    key: 'new_day_starts_with',
+    scope: 'routes',
+    label: 'A new day starts with',
+    input: {
+      type: 'select',
+      options: [
+        { value: 'last_week', label: "That weekday's last route" },
+        { value: 'empty', label: 'Empty trips' },
+      ],
+    },
+    schema: z.enum(['last_week', 'empty']),
+    fallback: 'last_week',
+  }),
+  tripLabels: define({
+    key: 'trip_labels',
+    scope: 'routes',
+    label: 'Names for trips',
+    help: "Used in order when a vehicle makes several trips. Separate with commas. A trip's own name wins.",
+    input: { type: 'text' },
+    schema: z.string().trim().max(200),
+    fallback: '1st Group, 2nd Group, 3rd Group',
+  }),
+  otherStaffRoles: define({
+    key: 'other_staff_roles',
+    scope: 'staff',
+    label: 'Other roles',
+    help: 'Separate with commas. Driver and helper are always offered.',
+    input: { type: 'text' },
+    schema: z.string().trim().max(200),
+    fallback: '',
   }),
   ruleTypesOffered: define<RuleType[]>({
     key: 'rule_types_offered',

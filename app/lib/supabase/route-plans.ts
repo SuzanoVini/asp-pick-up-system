@@ -1,16 +1,5 @@
 import type { Db } from '@/lib/supabase/db';
-import type { RoutePlanStudentRow } from '../routes/management-types';
-
-export type RoutePlanStudentSnapshotInput = Pick<
-  RoutePlanStudentRow,
-  | 'student_id'
-  | 'school_id'
-  | 'attendance_status'
-  | 'drop_off_only'
-  | 'needs_booster'
-  | 'student_name_snapshot'
-  | 'school_name_snapshot'
->;
+import type { Json } from './types';
 
 export async function getPlanForDate(supabase: Db, date: string) {
   const { data, error } = await supabase
@@ -24,59 +13,34 @@ export async function getPlanForDate(supabase: Db, date: string) {
   return data;
 }
 
-export async function getPlanById(supabase: Db, id: string) {
-  const { data, error } = await supabase.from('asp_route_plans').select('*').eq('id', id).single();
+/** Dates from this one onward that have a plan still being edited. */
+export async function getDraftPlanDates(supabase: Db, from: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('asp_route_plans')
+    .select('plan_date')
+    .eq('status', 'draft')
+    .gte('plan_date', from);
   if (error) {
     throw error;
   }
-  return data;
+  return data.map((plan) => plan.plan_date);
 }
 
-export async function replacePlanSnapshot(
+/** Starts a day's plan. Does nothing if it already exists. */
+export async function createPlan(
   supabase: Db,
   date: string,
-  students: readonly RoutePlanStudentSnapshotInput[]
+  attendance: Json,
+  copyLastWeek: boolean
 ) {
-  const { data, error } = await supabase.rpc('replace_route_plan_snapshot', {
-    p_plan_date: date,
-    p_students: [...students],
+  const { error } = await supabase.rpc('asp_create_plan', {
+    p_date: date,
+    p_rows: attendance,
+    p_copy_last_week: copyLastWeek,
   });
   if (error) {
     throw error;
   }
-  return data;
-}
-
-export async function finalizePlan(
-  supabase: Db,
-  planId: string,
-  decision: {
-    acknowledgedWarnings: string[];
-    overriddenBlockers: string[];
-    overrideReason: string | null;
-  }
-) {
-  const { data, error } = await supabase.rpc('finalize_route_plan', {
-    p_plan_id: planId,
-    p_acknowledged_warnings: decision.acknowledgedWarnings,
-    p_overridden_blockers: decision.overriddenBlockers,
-    p_override_reason: decision.overrideReason,
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function reopenPlan(supabase: Db, planId: string, reason: string) {
-  const { data, error } = await supabase.rpc('reopen_route_plan', {
-    p_plan_id: planId,
-    p_reason: reason,
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
 }
 
 export async function getHistoryPlans(supabase: Db, options: { date?: string; limit: number }) {
@@ -96,12 +60,4 @@ export async function getHistoryPlans(supabase: Db, options: { date?: string; li
     throw error;
   }
   return data;
-}
-
-/** Brings a day's draft plan in line with its saved attendance. */
-export async function syncPlan(supabase: Db, date: string) {
-  const { error } = await supabase.rpc('asp_sync_plan', { p_date: date });
-  if (error) {
-    throw error;
-  }
 }

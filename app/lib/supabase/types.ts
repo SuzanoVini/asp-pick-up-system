@@ -286,6 +286,38 @@ export type Database = {
           { foreignKeyName: 'asp_guardians_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
         ];
       };
+      asp_plan_changes: {
+        Row: {
+          created_at: string;
+          detail: string;
+          id: string;
+          kind: 'removed' | 'time' | 'unseated' | 'staff';
+          plan_id: string;
+          subject_id: string;
+          subject_name: string;
+        };
+        Insert: {
+          created_at?: string | undefined;
+          detail: string;
+          id?: string | undefined;
+          kind: 'removed' | 'time' | 'unseated' | 'staff';
+          plan_id: string;
+          subject_id: string;
+          subject_name: string;
+        };
+        Update: {
+          created_at?: string | undefined;
+          detail?: string | undefined;
+          id?: string | undefined;
+          kind?: 'removed' | 'time' | 'unseated' | 'staff' | undefined;
+          plan_id?: string | undefined;
+          subject_id?: string | undefined;
+          subject_name?: string | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_plan_changes_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'asp_route_plans'; referencedColumns: ['id'] },
+        ];
+      };
       asp_route_plan_students: {
         Row: {
           attendance_status: 'P' | 'A' | 'N' | 'E' | 'ED' | 'D';
@@ -416,6 +448,7 @@ export type Database = {
           school_id: string;
           school_name_snapshot: string;
           seat_number: number;
+          stop_order: string | null;
           student_id: string;
           student_name_snapshot: string;
           updated_at: string;
@@ -437,6 +470,7 @@ export type Database = {
           school_id: string;
           school_name_snapshot: string;
           seat_number: number;
+          stop_order?: string | null | undefined;
           student_id: string;
           student_name_snapshot: string;
           updated_at?: string | undefined;
@@ -458,6 +492,7 @@ export type Database = {
           school_id?: string | undefined;
           school_name_snapshot?: string | undefined;
           seat_number?: number | undefined;
+          stop_order?: string | null | undefined;
           student_id?: string | undefined;
           student_name_snapshot?: string | undefined;
           updated_at?: string | undefined;
@@ -476,15 +511,18 @@ export type Database = {
           created_by: string | null;
           date: string;
           driver_name_snapshot: string | null;
+          driver_staff_id: string | null;
           exported_at: string | null;
           exported_by: string | null;
           helper_name_snapshot: string | null;
+          helper_staff_id: string | null;
           id: string;
           plan_id: string | null;
           plate_number_snapshot: string | null;
           run_number: number;
           status: 'draft' | 'active' | 'completed' | 'stale';
           total_distance_km: number | null;
+          trip_label: string | null;
           updated_at: string;
           updated_by: string | null;
           vehicle_id: string | null;
@@ -495,15 +533,18 @@ export type Database = {
           created_by?: string | null | undefined;
           date: string;
           driver_name_snapshot?: string | null | undefined;
+          driver_staff_id?: string | null | undefined;
           exported_at?: string | null | undefined;
           exported_by?: string | null | undefined;
           helper_name_snapshot?: string | null | undefined;
+          helper_staff_id?: string | null | undefined;
           id?: string | undefined;
           plan_id?: string | null | undefined;
           plate_number_snapshot?: string | null | undefined;
           run_number?: number | undefined;
           status?: 'draft' | 'active' | 'completed' | 'stale' | undefined;
           total_distance_km?: number | null | undefined;
+          trip_label?: string | null | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
           vehicle_id?: string | null | undefined;
@@ -514,21 +555,26 @@ export type Database = {
           created_by?: string | null | undefined;
           date?: string | undefined;
           driver_name_snapshot?: string | null | undefined;
+          driver_staff_id?: string | null | undefined;
           exported_at?: string | null | undefined;
           exported_by?: string | null | undefined;
           helper_name_snapshot?: string | null | undefined;
+          helper_staff_id?: string | null | undefined;
           id?: string | undefined;
           plan_id?: string | null | undefined;
           plate_number_snapshot?: string | null | undefined;
           run_number?: number | undefined;
           status?: 'draft' | 'active' | 'completed' | 'stale' | undefined;
           total_distance_km?: number | null | undefined;
+          trip_label?: string | null | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
           vehicle_id?: string | null | undefined;
           vehicle_name_snapshot?: string | null | undefined;
         };
         Relationships: [
+          { foreignKeyName: 'asp_routes_driver_staff_id_fkey'; columns: ['driver_staff_id']; isOneToOne: false; referencedRelation: 'asp_staff'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_routes_helper_staff_id_fkey'; columns: ['helper_staff_id']; isOneToOne: false; referencedRelation: 'asp_staff'; referencedColumns: ['id'] },
           { foreignKeyName: 'asp_routes_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'asp_route_plans'; referencedColumns: ['id'] },
           { foreignKeyName: 'asp_routes_vehicle_id_fkey'; columns: ['vehicle_id']; isOneToOne: false; referencedRelation: 'asp_vehicles'; referencedColumns: ['id'] },
         ];
@@ -613,6 +659,7 @@ export type Database = {
           is_active: boolean;
           name: string;
           staff_member_id: string | null;
+          standing_days: string[];
           updated_at: string;
           updated_by: string | null;
         };
@@ -624,6 +671,7 @@ export type Database = {
           is_active?: boolean | undefined;
           name: string;
           staff_member_id?: string | null | undefined;
+          standing_days?: string[] | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
         };
@@ -635,6 +683,7 @@ export type Database = {
           is_active?: boolean | undefined;
           name?: string | undefined;
           staff_member_id?: string | null | undefined;
+          standing_days?: string[] | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
         };
@@ -829,11 +878,16 @@ export type Database = {
           booster_seats: number;
           created_at: string;
           created_by: string | null;
+          default_driver_id: string | null;
+          default_helper_id: string | null;
           id: string;
           is_active: boolean;
+          is_automatic: boolean;
+          is_walking: boolean;
           kids_seats: number;
           license_plate: string | null;
           name: string;
+          sort_order: number;
           total_seats: number;
           updated_at: string;
           updated_by: string | null;
@@ -842,11 +896,16 @@ export type Database = {
           booster_seats?: number | undefined;
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          default_driver_id?: string | null | undefined;
+          default_helper_id?: string | null | undefined;
           id?: string | undefined;
           is_active?: boolean | undefined;
+          is_automatic?: boolean | undefined;
+          is_walking?: boolean | undefined;
           kids_seats: number;
           license_plate?: string | null | undefined;
           name: string;
+          sort_order?: number | undefined;
           total_seats: number;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
@@ -855,16 +914,23 @@ export type Database = {
           booster_seats?: number | undefined;
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          default_driver_id?: string | null | undefined;
+          default_helper_id?: string | null | undefined;
           id?: string | undefined;
           is_active?: boolean | undefined;
+          is_automatic?: boolean | undefined;
+          is_walking?: boolean | undefined;
           kids_seats?: number | undefined;
           license_plate?: string | null | undefined;
           name?: string | undefined;
+          sort_order?: number | undefined;
           total_seats?: number | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
         };
         Relationships: [
+          { foreignKeyName: 'asp_vehicles_default_driver_id_fkey'; columns: ['default_driver_id']; isOneToOne: false; referencedRelation: 'asp_staff'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_vehicles_default_helper_id_fkey'; columns: ['default_helper_id']; isOneToOne: false; referencedRelation: 'asp_staff'; referencedColumns: ['id'] },
         ];
       };
       asp_waitlist: {
@@ -952,10 +1018,14 @@ export type Database = {
     };
     Functions: {
       asp_change_attendance: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_dismissal_time: string | null; p_rows: Json | null }; Returns: undefined };
+      asp_create_plan: { Args: { p_date: string | null; p_rows: Json | null; p_copy_last_week: boolean | null }; Returns: string };
       asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
       asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
       asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };
-      asp_sync_plan: { Args: { p_date: string | null }; Returns: undefined };
+      asp_set_responsible: { Args: { p_stop_id: string | null; p_staff_id: string | null; p_whole_school: boolean | null }; Returns: undefined };
+      asp_set_stop_order: { Args: { p_stop_id: string | null; p_order: string | null; p_whole_school: boolean | null }; Returns: undefined };
+      asp_set_trip_label: { Args: { p_route_id: string | null; p_label: string | null }; Returns: undefined };
+      asp_set_trip_staff: { Args: { p_route_id: string | null; p_role: string | null; p_staff_id: string | null }; Returns: undefined };
       assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
       assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       auth_role: { Args: Record<PropertyKey, never>; Returns: string };

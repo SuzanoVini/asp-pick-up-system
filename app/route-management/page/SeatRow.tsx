@@ -1,137 +1,89 @@
 'use client';
 
 import { type DragEvent, type KeyboardEvent, useState } from 'react';
+import type { UnroutedStudent } from '@/lib/routes/management';
+import type { StaffOnDate } from '@/lib/routes/management-types';
+import type { Seat } from '@/lib/routes/seat-template';
 import type { AssignmentSource } from './assignment-resolver';
-import { EmptySeat, SeatSearchResults } from './SeatRow/EmptySeat';
+import { EmptySeat } from './SeatRow/EmptySeat';
 import { SeatOccupant } from './SeatRow/SeatOccupant';
-import { StaffSeat } from './SeatRow/StaffSeat';
-import type { SeatRow as SeatRowData, StudentSeatRow } from './seat-template';
+import type { RunEdit } from './useEdit';
 
-function readDraggedStudentSource(event: DragEvent): AssignmentSource | undefined {
-  const raw = event.dataTransfer.getData('application/json');
-  if (!raw) {
-    return undefined;
-  }
+export interface SeatRowProps {
+  seat: Seat;
+  routeId: string;
+  isEditable: boolean;
+  /** Whether a child was picked and is waiting for a seat. */
+  isArmed: boolean;
+  wholeSchool: boolean;
+  staff: StaffOnDate[];
+  students: UnroutedStudent[];
+  run: RunEdit;
+  /** Without a source, seats the child who was picked. */
+  onSeat: (source?: AssignmentSource) => void;
+}
+
+function readDragged(event: DragEvent): AssignmentSource | undefined {
   try {
-    return JSON.parse(raw) as AssignmentSource;
+    return JSON.parse(event.dataTransfer.getData('application/json')) as AssignmentSource;
   } catch {
     return undefined;
   }
 }
 
-export interface SeatRowProps {
-  row: SeatRowData;
-  routeId: string;
-  editable: boolean;
-  armed: boolean;
-  onAssign: (seatNumber: number, source?: AssignmentSource) => void;
-  onAssignStaff?: ((staffId: string) => void) | undefined;
-  searchResults?: { id: string; name: string; subtitle?: string }[];
-  onSearch?: (query: string) => void;
-  onSelectSearchResult?: ((id: string) => void) | undefined;
-  onMoveUp?: (() => void) | undefined;
-  onMoveDown?: (() => void) | undefined;
-  canMoveUp?: boolean;
-  canMoveDown?: boolean;
-}
-
-/** Drop and drag-over handlers, present only while the seat can be edited. */
-function useSeatDrop({ editable, onAssign }: SeatRowProps, seatNumber: number) {
-  const [dragOver, setDragOver] = useState(false);
-  if (!editable) {
-    return { dragOver, handlers: {} };
-  }
-  return {
-    dragOver,
-    handlers: {
-      onDragOver: (event: DragEvent) => {
-        event.preventDefault();
-        setDragOver(true);
-      },
-      onDragLeave: () => setDragOver(false),
-      onDrop: (event: DragEvent) => {
-        event.preventDefault();
-        setDragOver(false);
-        onAssign(seatNumber, readDraggedStudentSource(event));
-      },
-    },
-  };
-}
-
-/** Makes the row a button while the board has a student armed for seating. */
-function clickHandlers({ editable, armed, onAssign }: SeatRowProps, seatNumber: number) {
-  if (!editable || !armed) {
+/** Makes the row a button while a child is waiting for a seat. */
+function clickHandlers({ isEditable, isArmed, onSeat }: SeatRowProps) {
+  if (!isEditable || !isArmed) {
     return {};
   }
   return {
     role: 'button',
     tabIndex: 0,
-    onClick: () => onAssign(seatNumber),
+    onClick: () => onSeat(),
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        onAssign(seatNumber);
+        onSeat();
       }
     },
   };
 }
 
-function StudentSeat({ row, ...props }: SeatRowProps & { row: StudentSeatRow }) {
-  const { editable, routeId, searchResults = [] } = props;
-  const { seatNumber, stopId } = row;
-  const drop = useSeatDrop({ row, ...props }, seatNumber);
-  const showResults = stopId === null && searchResults.length > 0;
+/** One seat: a place to drop, click or type a child into, or the child sitting there. */
+export function SeatRow(props: SeatRowProps) {
+  const { seat, isEditable, onSeat } = props;
+  const [dragOver, setDragOver] = useState(false);
+  const dropHandlers = {
+    onDragOver: (event: DragEvent) => {
+      event.preventDefault();
+      setDragOver(true);
+    },
+    onDragLeave: () => setDragOver(false),
+    onDrop: (event: DragEvent) => {
+      event.preventDefault();
+      setDragOver(false);
+      const source = readDragged(event);
+      if (source) {
+        onSeat(source);
+      }
+    },
+  };
 
   return (
     <div
-      data-seat-number={seatNumber}
-      data-seat-kind="student"
-      // `relative` anchors the type-ahead result list below.
+      data-seat-number={seat.seatNumber}
       className={`relative flex items-center gap-2 rounded px-2 py-1.5 text-xs ${
-        drop.dragOver ? 'ring-2 ring-[var(--color-primary)]' : ''
+        dragOver ? 'ring-2 ring-[var(--color-primary)]' : ''
       }`}
-      {...drop.handlers}
-      {...clickHandlers({ row, ...props }, seatNumber)}
+      {...(isEditable ? dropHandlers : {})}
+      {...clickHandlers(props)}
     >
-      <span className="w-5 text-center font-semibold">{seatNumber}</span>
-      {stopId === null ? (
-        <EmptySeat editable={editable} onSearch={props.onSearch} />
+      <span className="w-5 text-center font-semibold">{seat.seatNumber}</span>
+      {seat.occupant ? (
+        <SeatOccupant {...props} occupant={seat.occupant} />
       ) : (
-        <SeatOccupant
-          row={row}
-          stopId={stopId}
-          routeId={routeId}
-          editable={editable}
-          onMoveUp={props.onMoveUp}
-          onMoveDown={props.onMoveDown}
-          canMoveUp={props.canMoveUp ?? true}
-          canMoveDown={props.canMoveDown ?? true}
-        />
-      )}
-      {showResults && (
-        <SeatSearchResults results={searchResults} onSelect={props.onSelectSearchResult} />
+        <EmptySeat {...props} />
       )}
     </div>
-  );
-}
-
-/**
- * One row of a lane's fixed seat template. The same row is simultaneously a
- * drop target, a click target (when the board has a source armed), and a
- * type-ahead field, so all three input modes stay live at once. It never calls
- * server actions itself — it reports the targeted seat and lets the board
- * resolve what that means.
- */
-export function SeatRow({ row, ...props }: SeatRowProps) {
-  if (row.kind === 'student') {
-    return <StudentSeat {...props} row={row} />;
-  }
-  return (
-    <StaffSeat
-      role={row.kind}
-      staffName={row.occupantStaffName}
-      editable={props.editable}
-      onAssignStaff={props.onAssignStaff}
-    />
   );
 }

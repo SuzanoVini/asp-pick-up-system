@@ -1,310 +1,158 @@
-import {
-  assignStudentSchema,
-  finalizeRoutePlanSchema,
-  isoDateSchema,
-  reopenRoutePlanSchema,
-  reorderRouteStopsSchema,
-  setRouteStaffSchema,
-  setRouteVehicleSchema,
-} from '@/lib/schemas/route-management-schemas';
-import {
-  buildReadinessInput,
-  buildRouteManagementView,
-  isRoutablePlanStudent,
-  nextAvailableSeat,
-  toVehicleRoute,
-} from '../management';
-import type { ManagedRouteRow, ManagedStopRow, RoutePlanStudentRow } from '../management-types';
+import { isoDateSchema } from '@/lib/schemas/route-management-schemas';
+import { buildRouteManagementView, isRoutablePlanStudent } from '../management';
+import { worksOn } from '../staff-days';
+import { nameTrips } from '../trip-names';
+import { makeRoute, makeStaff, makeStop, makeStudent, makeVehicle } from './helpers/fixtures';
 
-const student = (overrides: Partial<RoutePlanStudentRow> = {}): RoutePlanStudentRow => ({
-  id: '10000000-0000-4000-8000-000000000001',
-  plan_id: '20000000-0000-4000-8000-000000000001',
-  student_id: '30000000-0000-4000-8000-000000000001',
-  school_id: '40000000-0000-4000-8000-000000000001',
-  attendance_status: 'P',
-  drop_off_only: false,
-  needs_booster: false,
-  student_name_snapshot: 'Student One',
-  school_name_snapshot: 'School One',
-  created_at: '2026-10-01T00:00:00Z',
-  updated_at: '2026-10-01T00:00:00Z',
-  created_by: null,
-  updated_by: null,
-  ...overrides,
-});
+type Input = Parameters<typeof buildRouteManagementView>[0];
 
-const route: ManagedRouteRow = {
-  id: '50000000-0000-4000-8000-000000000001',
-  plan_id: '20000000-0000-4000-8000-000000000001',
-  date: '2026-10-05',
-  vehicle_id: '60000000-0000-4000-8000-000000000001',
-  run_number: 1,
-  status: 'draft',
-  total_distance_km: 4.5,
-  vehicle_name_snapshot: 'Van One',
-  plate_number_snapshot: 'ABC123',
-  driver_name_snapshot: null,
-  helper_name_snapshot: null,
-  exported_at: null,
-  exported_by: null,
-  created_at: '2026-10-01T00:00:00Z',
-  updated_at: '2026-10-01T00:00:00Z',
-  created_by: null,
-  updated_by: null,
-};
-
-const stop = (overrides: Partial<ManagedStopRow> = {}): ManagedStopRow => ({
-  id: '70000000-0000-4000-8000-000000000001',
-  route_id: route.id,
-  student_id: '30000000-0000-4000-8000-000000000001',
-  school_id: '40000000-0000-4000-8000-000000000001',
-  seat_number: 1,
-  order_index: 1,
-  distance_from_prev_km: null,
-  duration_from_prev_min: null,
-  needs_booster: false,
-  student_name_snapshot: 'Student One',
-  school_name_snapshot: 'School One',
-  school_address_snapshot: '1 School Way',
-  dismissal_time_snapshot: '15:00:00',
-  responsible_staff_id: null,
-  responsible_staff_name_snapshot: null,
-  created_at: '2026-10-01T00:00:00Z',
-  updated_at: '2026-10-01T00:00:00Z',
-  created_by: null,
-  updated_by: null,
-  ...overrides,
-});
-
-describe('route management helpers', () => {
-  it('only treats present pickup students with a school as routable', () => {
-    for (const attendance_status of ['P', 'E', 'ED'] as const) {
-      expect(isRoutablePlanStudent(student({ attendance_status }))).toBe(true);
-    }
-    expect(isRoutablePlanStudent(student({ attendance_status: 'A' }))).toBe(false);
-    expect(isRoutablePlanStudent(student({ drop_off_only: true }))).toBe(false);
-    expect(isRoutablePlanStudent(student({ school_id: null }))).toBe(false);
+function build(overrides: Partial<Input> = {}) {
+  return buildRouteManagementView({
+    date: '2026-10-05',
+    plan: { status: 'draft' },
+    routes: [makeRoute()],
+    stops: [makeStop()],
+    students: [makeStudent()],
+    vehicles: [makeVehicle()],
+    staff: [makeStaff()],
+    tripLabels: '',
+    ...overrides,
   });
+}
 
-  it('returns the smallest positive unused seat', () => {
-    expect(nextAvailableSeat([3, 1, -2, 2])).toBe(4);
-    expect(nextAvailableSeat([2, 4])).toBe(1);
-  });
+function failed(view: ReturnType<typeof build>, severity: string) {
+  const { checks } = view.readiness;
+  return checks.filter((c) => !c.passed && c.severity === severity).map((c) => c.name);
+}
 
-  it('maps rows to a sorted VehicleRoute without mutating stops', () => {
-    const stops = [
-      stop({ id: '70000000-0000-4000-8000-000000000002', order_index: 2, needs_booster: true }),
-      stop({
-        order_index: 1,
-        responsible_staff_id: '80000000-0000-4000-8000-000000000001',
-        responsible_staff_name_snapshot: 'Alex',
-      }),
+describe('buildRouteManagementView', () => {
+  it('lists children still to seat', () => {
+    const students = [
+      makeStudent(),
+      makeStudent({ student_id: 'student-2', student_name_snapshot: 'Student Two' }),
+      makeStudent({ student_id: 'student-3', attendance_status: 'A' }),
     ];
-    const result = toVehicleRoute(
-      route,
-      stops,
-      { kids_seats: 8, booster_seats: 2 },
-      { driver_name: 'Driver', helper_name: 'Helper' }
-    );
+    const view = build({ students });
+    expect(view.unroutedStudents.map((student) => student.name)).toEqual(['Student Two']);
+    expect(view.routableCount).toBe(2);
+  });
 
-    expect(result.stops.map(({ orderIndex }) => orderIndex)).toEqual([1, 2]);
-    expect(stops.map(({ order_index }) => order_index)).toEqual([2, 1]);
-    expect(result).toMatchObject({
-      vehicleId: route.vehicle_id,
-      vehicleName: 'Van One',
-      driverName: 'Driver',
-      helperName: 'Helper',
-      kidsSeats: 8,
-      boosterSeats: 2,
-      assignedCount: 2,
-      boosterRequiredCount: 1,
+  it('shows a child seated beyond the vehicle, and blocks', () => {
+    const view = build({
+      stops: [makeStop({ seat_number: 2 })],
+      vehicles: [makeVehicle({ kids_seats: 0 })],
     });
-    expect(result.stops[0]).toMatchObject({
-      responsibleStaffId: '80000000-0000-4000-8000-000000000001',
-      responsibleStaffNameSnapshot: 'Alex',
+    expect(view.trips[0]?.seats[1]?.occupant?.name).toBe('Student One');
+    expect(failed(view, 'blocker')).toContain('over_capacity');
+  });
+
+  it("uses the trip's own driver, not the vehicle's", () => {
+    const view = build({
+      routes: [
+        makeRoute({ driver_staff_id: 'staff-1' }),
+        makeRoute({ id: 'route-2', run_number: 2, driver_staff_id: 'staff-2' }),
+      ],
+      staff: [makeStaff(), makeStaff({ id: 'staff-2', name: 'Driver Two' })],
+    });
+    expect(view.trips.map((trip) => trip.driverName)).toEqual(['Driver One', 'Driver Two']);
+  });
+
+  it('keeps the names saved on a finished trip', () => {
+    const route = makeRoute({
+      status: 'completed',
+      driver_staff_id: 'staff-1',
+      driver_name_snapshot: 'Earlier Name',
+    });
+    expect(build({ routes: [route] }).trips[0]).toMatchObject({
+      driverName: 'Earlier Name',
+      isEditable: false,
     });
   });
 
-  it('ignores stale vehicle snapshots and capacity for an unassigned route', () => {
-    const result = toVehicleRoute(
-      { ...route, vehicle_id: null, vehicle_name_snapshot: 'Stale Van' },
-      [],
-      { kids_seats: 8, booster_seats: 2 },
-      { driver_name: null, helper_name: null }
-    );
-    expect(result).toMatchObject({
-      vehicleId: '',
-      vehicleName: 'Unassigned vehicle',
-      kidsSeats: 0,
-      boosterSeats: 0,
-    });
+  it('blocks a driver who is not working, and warns about anyone else', () => {
+    const staff = [makeStaff({ isWorking: false })];
+    const driving = build({ staff, routes: [makeRoute({ driver_staff_id: 'staff-1' })] });
+    expect(failed(driving, 'blocker')).toEqual(['absent_driver']);
+
+    const responsible = build({ staff, stops: [makeStop({ responsible_staff_id: 'staff-1' })] });
+    expect(failed(responsible, 'warning')).toContain('absent_staff');
   });
 
-  it('builds readiness input from only routable plan students', () => {
-    const routes = [toVehicleRoute(route, [], null, { driver_name: null, helper_name: null })];
-    const input = buildReadinessInput('2026-10-05', routes, [
-      student(),
-      student({ student_id: '30000000-0000-4000-8000-000000000002', drop_off_only: true }),
-    ]);
-    expect(input).toEqual({
-      date: '2026-10-05',
-      routes,
-      allRoutableStudentIds: [student().student_id],
-    });
-    expect(input.routes).toBe(routes);
+  it('asks for no boosters on foot', () => {
+    const stops = [makeStop({ needs_booster: true })];
+    const vehicle = { booster_seats: 0 };
+    const driven = build({ stops, vehicles: [makeVehicle(vehicle)] });
+    expect(failed(driven, 'warning')).toContain('booster_shortage');
+    const walked = build({ stops, vehicles: [makeVehicle({ ...vehicle, is_walking: true })] });
+    expect(failed(walked, 'warning')).not.toContain('booster_shortage');
   });
 });
 
-describe('route management view model', () => {
-  it('builds vehicle routes, unrouted students, and readiness from persisted plan rows', () => {
-    const view = buildRouteManagementView({
-      date: '2026-07-06',
-      plan: { id: 'plan-1', status: 'draft' },
-      routes: [{ ...route, vehicle_id: 'vehicle-1' }],
-      stops: [stop({ student_id: 'student-assigned', route_id: route.id })],
-      students: [
-        {
-          ...student(),
-          student_id: 'student-assigned',
-          attendance_status: 'P',
-          drop_off_only: false,
-          school_id: 'school-1',
-        },
-        {
-          ...student(),
-          student_id: 'student-unrouted',
-          student_name_snapshot: 'Unrouted Student',
-          attendance_status: 'P',
-          drop_off_only: false,
-          needs_booster: true,
-          school_id: 'school-1',
-          school_name_snapshot: 'School One',
-        },
-        {
-          ...student(),
-          student_id: 'student-absent',
-          attendance_status: 'A',
-          drop_off_only: false,
-        },
-      ],
-      vehicles: [{ id: 'vehicle-1', kids_seats: 2, booster_seats: 1 }],
-      assignments: [
-        {
-          vehicle_id: 'vehicle-1',
-          role: 'driver',
-          asp_staff: { name: 'Assigned Driver' },
-        },
-      ],
-    });
+describe('nameTrips', () => {
+  const second = makeRoute({ id: 'route-2', run_number: 3 });
+  const car = makeRoute({
+    id: 'route-3',
+    run_number: 2,
+    vehicle_id: 'vehicle-2',
+    vehicle_name_snapshot: 'Car',
+  });
 
-    expect(view.routes).toHaveLength(1);
-    expect(view.routes[0]).toMatchObject({
-      driverName: 'Assigned Driver',
-      kidsSeats: 2,
-      boosterSeats: 1,
-      assignedCount: 1,
-    });
-    expect(view.unroutedStudents).toEqual([
-      {
-        id: 'student-unrouted',
-        name: 'Unrouted Student',
-        schoolId: 'school-1',
-        schoolName: 'School One',
-        needsBooster: true,
-      },
-    ]);
-    expect(view.readiness.warningCount).toBeGreaterThan(0);
+  function names(routes: Parameters<typeof nameTrips>[0], labels: string) {
+    return nameTrips(routes, labels).map((trip) => trip.name);
+  }
+
+  it("keeps a vehicle's trips together and labels them only when there are several", () => {
+    const routes = [makeRoute(), car, second];
+    expect(names(routes, 'Early, Late')).toEqual(['Van One (Early)', 'Van One (Late)', 'Car']);
+    expect(names(routes, 'Early')).toEqual(['Van One (Early)', 'Van One (Trip 2)', 'Car']);
+  });
+
+  it("prefers a trip's own label", () => {
+    expect(names([makeRoute({ trip_label: 'Walkers' })], 'Early')).toEqual(['Van One (Walkers)']);
+  });
+
+  it('keeps trips without a vehicle apart', () => {
+    const noVehicle = { vehicle_id: null, vehicle_name_snapshot: null };
+    const routes = [makeRoute(noVehicle), makeRoute({ ...noVehicle, id: 'route-2' })];
+    expect(names(routes, 'Early')).toEqual(['No vehicle', 'No vehicle']);
   });
 });
 
-describe('route management schemas', () => {
-  const uuid = '10000000-0000-4000-8000-000000000001';
+describe('worksOn', () => {
+  const monday = '2026-10-05';
+  const staff = { is_active: true, standing_days: ['Mon'] };
 
-  it('requires a real calendar date', () => {
-    expect(isoDateSchema.safeParse('0000-01-01').success).toBe(false);
-    expect(isoDateSchema.safeParse('0001-01-01').success).toBe(true);
-    expect(isoDateSchema.safeParse('2026-02-28').success).toBe(true);
-    expect(isoDateSchema.safeParse('2026-02-31').success).toBe(false);
-    expect(isoDateSchema.safeParse('2026-2-3').success).toBe(false);
+  const works = (date: string, exception?: boolean) => worksOn(staff, date, exception);
+
+  it('follows the usual week, except where a date says otherwise', () => {
+    expect(works(monday)).toBe(true);
+    expect(works('2026-10-06')).toBe(false);
+    expect(works('2026-10-04')).toBe(false);
+    expect(works(monday, false)).toBe(false);
+    expect(works('2026-10-06', true)).toBe(true);
   });
 
-  it('allows nullable vehicle and staff selections', () => {
-    expect(setRouteVehicleSchema.safeParse({ routeId: uuid, vehicleId: null }).success).toBe(true);
-    expect(
-      setRouteStaffSchema.safeParse({ routeId: uuid, role: 'driver', staffId: null }).success
-    ).toBe(true);
-    expect(
-      assignStudentSchema.safeParse({ routeId: uuid, studentId: uuid, responsibleStaffId: null })
-        .success
-    ).toBe(true);
+  it('is never true after leaving', () => {
+    expect(worksOn({ ...staff, is_active: false }, monday, true)).toBe(false);
+  });
+});
+
+describe('isRoutablePlanStudent', () => {
+  it.each(['P', 'E', 'ED'] as const)('collects %s', (status) => {
+    expect(isRoutablePlanStudent(makeStudent({ attendance_status: status }))).toBe(true);
   });
 
-  it('requires unique ordered stop IDs', () => {
-    expect(reorderRouteStopsSchema.safeParse({ routeId: uuid, orderedStopIds: [] }).success).toBe(
-      false
-    );
-    expect(
-      reorderRouteStopsSchema.safeParse({ routeId: uuid, orderedStopIds: [uuid, uuid] }).success
-    ).toBe(false);
+  it('does not collect anyone absent or without a school', () => {
+    expect(isRoutablePlanStudent(makeStudent({ attendance_status: 'A' }))).toBe(false);
+    expect(isRoutablePlanStudent(makeStudent({ school_id: null }))).toBe(false);
   });
+});
 
-  it('requires a reason and named checks when finalization overrides blockers', () => {
-    expect(
-      finalizeRoutePlanSchema.safeParse({ planId: uuid, acknowledgedWarnings: [], override: null })
-        .success
-    ).toBe(true);
-    expect(
-      finalizeRoutePlanSchema.safeParse({
-        planId: uuid,
-        acknowledgedWarnings: [],
-        override: { checkNames: ['missing_driver'], reason: '  ' },
-      }).success
-    ).toBe(false);
-  });
-
-  it('rejects unknown or duplicate readiness check names', () => {
-    const base = { planId: uuid, override: null };
-    expect(
-      finalizeRoutePlanSchema.safeParse({ ...base, acknowledgedWarnings: ['not_a_check'] }).success
-    ).toBe(false);
-    expect(
-      finalizeRoutePlanSchema.safeParse({
-        ...base,
-        acknowledgedWarnings: ['stale_route', 'stale_route'],
-      }).success
-    ).toBe(false);
-    expect(
-      finalizeRoutePlanSchema.safeParse({
-        planId: uuid,
-        acknowledgedWarnings: [],
-        override: { checkNames: ['not_a_check'], reason: 'Required' },
-      }).success
-    ).toBe(false);
-  });
-
-  it('caps readiness check lists at the eight known names', () => {
-    const result = finalizeRoutePlanSchema.safeParse({
-      planId: uuid,
-      acknowledgedWarnings: Array(9).fill('stale_route'),
-      override: null,
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues.some((issue) => issue.code === 'too_big')).toBe(true);
-    }
-  });
-
-  it('caps finalize override and reopen reasons at 2,000 characters', () => {
-    const longReason = 'x'.repeat(2001);
-    expect(
-      finalizeRoutePlanSchema.safeParse({
-        planId: uuid,
-        acknowledgedWarnings: [],
-        override: { checkNames: ['stale_route'], reason: longReason },
-      }).success
-    ).toBe(false);
-    expect(reopenRoutePlanSchema.safeParse({ planId: uuid, reason: longReason }).success).toBe(
-      false
-    );
-  });
+it.each([
+  ['0000-01-01', false],
+  ['2026-02-28', true],
+  ['2026-02-31', false],
+  ['2026-2-3', false],
+])('isoDateSchema: %s is %s', (value, expected) => {
+  expect(isoDateSchema.safeParse(value).success).toBe(expected);
 });

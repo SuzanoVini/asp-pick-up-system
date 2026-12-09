@@ -6,6 +6,8 @@ export interface DailyStudent {
   studentId: string;
   studentName: string;
   schoolName: string;
+  schoolAddress: string | null;
+  responsible: string | null;
   status: AttendanceStatus;
   dismissalTime: string | null;
   isUnusualTime: boolean;
@@ -27,27 +29,41 @@ const SECTION_BY_STATUS: Record<AttendanceStatus, Section> = {
   N: 'notScheduled',
 };
 
-function toDailyStudent(
-  result: AttendanceResult,
-  student: StudentRow | undefined,
-  school: SchoolRow | undefined,
-  plainTime: string
-): DailyStudent {
+export interface SeatedStudent {
+  student_id: string;
+  responsible_staff_name_snapshot: string | null;
+}
+
+interface Details {
+  student: StudentRow | undefined;
+  school: SchoolRow | undefined;
+  seat: SeatedStudent | undefined;
+  plainTime: string;
+}
+
+function toDailyStudent(result: AttendanceResult, details: Details): DailyStudent {
+  const { student, school, seat, plainTime } = details;
   return {
     studentId: result.studentId,
     studentName: student?.name ?? 'Unknown',
     schoolName: school?.name ?? 'No school',
+    schoolAddress: school?.address ?? null,
+    responsible: seat?.responsible_staff_name_snapshot ?? null,
     status: result.status,
     dismissalTime: result.dismissalTime,
     isUnusualTime: result.dismissalTime !== null && result.dismissalTime !== plainTime,
     needsBooster: result.needsBooster,
     usesHomeDropOff: student?.uses_home_drop_off ?? false,
-    isOnRoute: false,
+    isOnRoute: seat !== undefined,
     reason: result.reason,
   };
 }
 
-export function categorizeStudents({ results, students, schools, settings }: AttendanceDay) {
+export function categorizeStudents(
+  { results, students, schools, settings }: AttendanceDay,
+  seats: readonly SeatedStudent[]
+) {
+  const seatMap = new Map(seats.map((seat) => [seat.student_id, seat]));
   const studentMap = new Map(students.map((student) => [student.id, student]));
   const schoolMap = new Map(schools.map((school) => [school.id, school]));
   const sections: Record<Section, DailyStudent[]> = {
@@ -59,7 +75,12 @@ export function categorizeStudents({ results, students, schools, settings }: Att
   for (const result of results) {
     const student = studentMap.get(result.studentId);
     const school = schoolMap.get(student?.school_id ?? '');
-    const item = toDailyStudent(result, student, school, settings.plainTime);
+    const item = toDailyStudent(result, {
+      student,
+      school,
+      seat: seatMap.get(result.studentId),
+      plainTime: settings.plainTime,
+    });
     sections[SECTION_BY_STATUS[result.status]].push(item);
   }
   return sections;

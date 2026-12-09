@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { recalculatePlans } from '@/lib/routes/open-plan';
 import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
 import { createDistanceService } from '@/lib/services/distance';
 import {
@@ -26,6 +27,7 @@ export async function saveSettingsAction(scope: SettingScope, form: Record<strin
     return { error: errors };
   }
   await saveSettings(supabase, values as { [key: string]: Json });
+  await recalculatePlans(supabase);
   revalidatePath('/', 'layout');
   return {};
 }
@@ -36,6 +38,7 @@ export async function resetSettingAction(name: SettingName) {
     throw new Error('Unknown setting');
   }
   await resetSetting(supabase, SETTINGS[name].key);
+  await recalculatePlans(supabase);
   revalidatePath('/', 'layout');
 }
 

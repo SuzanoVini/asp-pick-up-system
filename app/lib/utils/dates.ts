@@ -34,6 +34,11 @@ export function ageOn(birthDate: string, date: string): number {
   return date.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
+/** The Monday of a date's week. */
+export function startOfWeek(date: string): string {
+  return addDays(date, -((new Date(toUtc(date)).getUTCDay() + 6) % 7));
+}
+
 export function addDays(date: string, days: number): string {
   return new Date(toUtc(date) + days * MS_PER_DAY).toISOString().slice(0, 10);
 }

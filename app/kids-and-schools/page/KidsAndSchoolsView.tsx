@@ -4,8 +4,10 @@ import { CalendarOff, Users, UserX } from 'lucide-react';
 import { useState } from 'react';
 import type { DailyStudent } from './categorize';
 import { SchoolGroup } from './SchoolGroup';
+import type { DailyListColumn } from './StudentRow';
 
 interface KidsAndSchoolsViewProps {
+  columns: DailyListColumn[];
   present: DailyStudent[];
   dropOff: DailyStudent[];
   absent: DailyStudent[];
@@ -32,6 +34,7 @@ function sortStudents(students: DailyStudent[], by: 'name' | 'school'): DailyStu
 }
 
 export function KidsAndSchoolsView({
+  columns,
   present,
   dropOff,
   absent,
@@ -57,7 +60,7 @@ export function KidsAndSchoolsView({
           <span>Absent: {absent.length}</span>
           <span>Not Scheduled: {notScheduled.length}</span>
           {unrouted.length > 0 && (
-            <span className="font-medium text-red-600">Unrouted: {unrouted.length}</span>
+            <span className="font-medium text-red-600">To seat: {unrouted.length}</span>
           )}
         </div>
         <div className="flex gap-2">
@@ -89,7 +92,12 @@ export function KidsAndSchoolsView({
             {Object.entries(presentBySchool)
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([schoolName, students]) => (
-                <SchoolGroup key={schoolName} schoolName={schoolName} students={students} />
+                <SchoolGroup
+                  key={schoolName}
+                  schoolName={schoolName}
+                  students={students}
+                  columns={columns}
+                />
               ))}
           </div>
         </div>
@@ -108,7 +116,12 @@ export function KidsAndSchoolsView({
             {Object.entries(dropOffBySchool)
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([schoolName, students]) => (
-                <SchoolGroup key={schoolName} schoolName={schoolName} students={students} />
+                <SchoolGroup
+                  key={schoolName}
+                  schoolName={schoolName}
+                  students={students}
+                  columns={columns}
+                />
               ))}
           </div>
         </div>

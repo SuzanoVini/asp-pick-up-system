@@ -56,6 +56,8 @@ async function fillEveryTable(db: PGlite) {
     INSERT INTO asp_waitlist(child_name) VALUES ('Child One');
     INSERT INTO asp_calendar_rules(rule_type, target_type, start_date, end_date)
       VALUES ('District-Wide Break', 'all', '2026-01-01', '2026-01-02');
+    INSERT INTO asp_plan_changes(plan_id, kind, subject_id, subject_name, detail)
+      SELECT id, 'removed', '${ids.student}', 'Student One', 'Absent' FROM asp_route_plans;
     INSERT INTO asp_sync_events(event_type, source_system) VALUES ('test', 'test');
     INSERT INTO asp_distance_cache(provider, origin_lat_lng, destination_lat_lng, distance_km, duration_min)
       VALUES ('test', '0,0', '1,1', 1, 1);

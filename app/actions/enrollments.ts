@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { recalculatePlans } from '@/lib/routes/open-plan';
 import { createEnrollmentSchema, updateEnrollmentSchema } from '@/lib/schemas/enrollment';
 import * as enrollmentsDb from '@/lib/supabase/enrollments';
 import { createClient } from '@/lib/supabase/server';
@@ -19,6 +20,7 @@ export async function createEnrollmentAction(formData: Record<string, unknown>) 
     await studentsDb.updateStudent(supabase, parsed.data.student_id, { status: 'active' });
   }
 
+  await recalculatePlans(supabase);
   revalidatePath('/enrollments');
   revalidatePath('/students');
   return { data };
@@ -33,6 +35,7 @@ export async function updateEnrollmentAction(id: string, formData: Record<string
   const supabase = await createClient();
   const data = await enrollmentsDb.updateEnrollment(supabase, id, parsed.data);
 
+  await recalculatePlans(supabase);
   revalidatePath('/enrollments');
   revalidatePath('/students');
   return { data };
@@ -51,6 +54,7 @@ export async function cancelEnrollmentAction(id: string) {
     await studentsDb.updateStudent(supabase, enrollment.student_id, { status: 'former' });
   }
 
+  await recalculatePlans(supabase);
   revalidatePath('/enrollments');
   revalidatePath('/students');
   revalidatePath('/former-students');
@@ -66,6 +70,7 @@ export async function activateEnrollmentAction(id: string) {
   // Activating an enrollment also activates the student
   await studentsDb.updateStudent(supabase, enrollment.student_id, { status: 'active' });
 
+  await recalculatePlans(supabase);
   revalidatePath('/enrollments');
   revalidatePath('/students');
   revalidatePath('/former-students');

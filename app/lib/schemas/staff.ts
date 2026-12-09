@@ -1,15 +1,18 @@
 import { z } from 'zod';
+import { WEEKDAYS } from '@/lib/utils/weekdays';
 
-const capability = z.enum(['driver', 'helper']);
+const role = z.string().trim().min(1).max(50);
 
 const fields = z.object({
   name: z.string().trim().min(1).max(500),
-  capabilities: z.array(capability).min(1).max(2),
+  capabilities: z.array(role).min(1).max(20),
+  standing_days: z.array(z.enum(WEEKDAYS)),
   is_active: z.boolean(),
 });
 
 // Defaults apply only when creating. In an update they would overwrite what was not sent.
 export const createStaffSchema = fields.extend({
+  standing_days: fields.shape.standing_days.default([...WEEKDAYS]),
   is_active: fields.shape.is_active.default(true),
 });
 

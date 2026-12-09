@@ -16,6 +16,7 @@ interface Vehicle {
   booster_seats: number;
   license_plate: string | null;
   is_active: boolean;
+  is_walking: boolean;
 }
 
 export function VehicleList({ vehicles }: { vehicles: Vehicle[] }) {

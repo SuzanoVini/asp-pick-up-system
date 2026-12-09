@@ -1,0 +1,43 @@
+import { loadAttendanceDay } from '@/lib/services/attendance/loadAttendanceDay';
+import type { Db } from '@/lib/supabase/db';
+import { createPlan, getDraftPlanDates, getPlanForDate } from '@/lib/supabase/route-plans';
+import { getSystemSettings } from '@/lib/supabase/settings';
+import { todayInTimeZone, weekdayOf } from '@/lib/utils/dates';
+import { materializeAttendanceForDate, toRows } from './materialize-attendance';
+
+async function startPlan(supabase: Db, date: string) {
+  const { results, settings } = await loadAttendanceDay(supabase, date);
+  await createPlan(supabase, date, toRows(results), settings.newDayStartsWith === 'last_week');
+}
+
+/**
+ * A day's plan, up to date with attendance. Today's is started if there is none. Another day's is
+ * started only on request, so that it doesn't copy last week's seats too soon.
+ */
+export async function openPlan(supabase: Db, date: string, options: { start?: boolean } = {}) {
+  const plan = await getPlanForDate(supabase, date);
+  const today = todayInTimeZone((await getSystemSettings(supabase)).timezone);
+  if (date < today) {
+    return plan;
+  }
+  if (plan?.status === 'draft') {
+    await materializeAttendanceForDate(supabase, date);
+  } else if (!plan && weekdayOf(date) && (options.start || date === today)) {
+    await startPlan(supabase, date);
+  } else {
+    return plan;
+  }
+  return getPlanForDate(supabase, date);
+}
+
+/** Brings plans from today onward up to date after something they depend on has changed. */
+export async function recalculatePlans(supabase: Db) {
+  try {
+    const { timezone } = await getSystemSettings(supabase);
+    for (const date of await getDraftPlanDates(supabase, todayInTimeZone(timezone))) {
+      await materializeAttendanceForDate(supabase, date);
+    }
+  } catch {
+    // The change itself is saved, and opening a plan recalculates it again.
+  }
+}

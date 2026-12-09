@@ -1,0 +1,108 @@
+import type { Db } from '@/lib/supabase/db';
+import { openPlan, recalculatePlans } from '../open-plan';
+
+jest.mock('@/lib/utils/dates', () => ({
+  ...jest.requireActual<object>('@/lib/utils/dates'),
+  todayInTimeZone: jest.fn(),
+}));
+jest.mock('@/lib/services/attendance/loadAttendanceDay', () => ({ loadAttendanceDay: jest.fn() }));
+jest.mock('@/lib/supabase/settings', () => ({
+  getSystemSettings: () => Promise.resolve({ timezone: '' }),
+}));
+jest.mock('@/lib/supabase/route-plans', () => ({
+  createPlan: jest.fn(),
+  getPlanForDate: jest.fn(),
+  getDraftPlanDates: jest.fn(),
+}));
+jest.mock('../materialize-attendance', () => ({
+  materializeAttendanceForDate: jest.fn(),
+  toRows: () => [],
+}));
+
+const { todayInTimeZone } = jest.requireMock<{ todayInTimeZone: jest.Mock }>('@/lib/utils/dates');
+const { loadAttendanceDay } = jest.requireMock<{ loadAttendanceDay: jest.Mock }>(
+  '@/lib/services/attendance/loadAttendanceDay'
+);
+const {
+  createPlan: mockCreate,
+  getPlanForDate: mockPlans,
+  getDraftPlanDates: mockDates,
+} = jest.requireMock<Record<'createPlan' | 'getPlanForDate' | 'getDraftPlanDates', jest.Mock>>(
+  '@/lib/supabase/route-plans'
+);
+const { materializeAttendanceForDate: mockMaterialize } = jest.requireMock<{
+  materializeAttendanceForDate: jest.Mock;
+}>('../materialize-attendance');
+
+const MONDAY = '2026-10-05';
+const TUESDAY = '2026-10-06';
+const supabase = {} as Db;
+
+function setUp(today: string, newDayStartsWith = 'last_week') {
+  todayInTimeZone.mockReturnValue(today);
+  loadAttendanceDay.mockResolvedValue({ results: [], settings: { newDayStartsWith } });
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  setUp(MONDAY);
+  mockPlans.mockResolvedValue(null);
+});
+
+describe('openPlan', () => {
+  it("starts today's plan from last week's", async () => {
+    await openPlan(supabase, MONDAY);
+    expect(mockCreate).toHaveBeenCalledWith(supabase, MONDAY, [], true);
+  });
+
+  it('starts empty when that is the setting', async () => {
+    setUp(MONDAY, 'empty');
+    await openPlan(supabase, MONDAY);
+    expect(mockCreate).toHaveBeenCalledWith(supabase, MONDAY, [], false);
+  });
+
+  it('starts a later day only on request', async () => {
+    await openPlan(supabase, TUESDAY);
+    expect(mockCreate).not.toHaveBeenCalled();
+    await openPlan(supabase, TUESDAY, { start: true });
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('never starts a weekend', async () => {
+    setUp('2026-10-04');
+    await openPlan(supabase, '2026-10-04', { start: true });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('recalculates a plan that exists', async () => {
+    mockPlans.mockResolvedValue({ status: 'draft' });
+    await openPlan(supabase, TUESDAY);
+    expect(mockMaterialize).toHaveBeenCalledWith(supabase, TUESDAY);
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('leaves a past day alone', async () => {
+    setUp(TUESDAY);
+    mockPlans.mockResolvedValue({ status: 'draft' });
+    await openPlan(supabase, MONDAY, { start: true });
+    expect(mockMaterialize).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe('recalculatePlans', () => {
+  it('recalculates every plan from today', async () => {
+    mockDates.mockResolvedValue([MONDAY, TUESDAY]);
+    await recalculatePlans(supabase);
+    expect(mockDates).toHaveBeenCalledWith(supabase, MONDAY);
+    expect(mockMaterialize.mock.calls).toEqual([
+      [supabase, MONDAY],
+      [supabase, TUESDAY],
+    ]);
+  });
+
+  it('does not fail the change that caused it', async () => {
+    mockDates.mockRejectedValue(new Error('offline'));
+    await expect(recalculatePlans(supabase)).resolves.toBeUndefined();
+  });
+});

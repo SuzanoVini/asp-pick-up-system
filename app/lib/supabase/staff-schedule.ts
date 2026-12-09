@@ -1,68 +1,29 @@
+import type { StaffOnDate } from '@/lib/routes/management-types';
+import { worksOn } from '@/lib/routes/staff-days';
 import type { Db } from '@/lib/supabase/db';
+import { getStaff } from './staff';
 
-export async function getAvailableStaffAndAssignmentsForDate(supabase: Db, date: string) {
-  const [staffResult, assignmentsResult] = await Promise.all([
-    supabase
-      .from('asp_staff')
-      .select('*, asp_staff_availability!inner(date, is_available)')
-      .eq('is_active', true)
-      .eq('asp_staff_availability.date', date)
-      .eq('asp_staff_availability.is_available', true)
-      .order('name'),
-    supabase
-      .from('asp_staff_assignments')
-      .select('*, asp_staff(name, capabilities), asp_vehicles(name)')
-      .eq('date', date),
+/** Every staff member, and whether they work on a date. */
+export async function getStaffForDate(supabase: Db, date: string): Promise<StaffOnDate[]> {
+  const [staff, exceptions] = await Promise.all([
+    getStaff(supabase),
+    getAvailability(supabase, [date]),
   ]);
-  if (staffResult.error) {
-    throw staffResult.error;
-  }
-  if (assignmentsResult.error) {
-    throw assignmentsResult.error;
-  }
-  return { staff: staffResult.data, assignments: assignmentsResult.data };
+  const byStaff = new Map(exceptions.map((row) => [row.staff_id, row.is_available]));
+  return staff.map((member) => ({
+    id: member.id,
+    name: member.name,
+    capabilities: member.capabilities,
+    isWorking: worksOn(member, date, byStaff.get(member.id)),
+  }));
 }
 
-export async function upsertAssignmentForVehicleDate(
-  supabase: Db,
-  assignment: { staffId: string; date: string; vehicleId: string; role: 'driver' | 'helper' }
-) {
-  const { data, error } = await supabase.rpc('upsert_staff_assignment_for_vehicle_date', {
-    p_staff_id: assignment.staffId,
-    p_date: assignment.date,
-    p_vehicle_id: assignment.vehicleId,
-    p_role: assignment.role,
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function removeAssignmentForVehicleDateRole(
-  supabase: Db,
-  date: string,
-  vehicleId: string,
-  role: 'driver' | 'helper'
-) {
-  const { data, error } = await supabase.rpc('remove_staff_assignment_for_vehicle_date_role', {
-    p_date: date,
-    p_vehicle_id: vehicleId,
-    p_role: role,
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function getAvailabilityForDate(supabase: Db, date: string) {
+/** Days when someone works or not, unlike their usual week. */
+export async function getAvailability(supabase: Db, dates: string[]) {
   const { data, error } = await supabase
     .from('asp_staff_availability')
-    .select('*, asp_staff(name, capabilities, is_active)')
-    .eq('date', date)
-    .eq('is_available', true);
-
+    .select('staff_id, date, is_available')
+    .in('date', dates);
   if (error) {
     throw error;
   }
@@ -71,64 +32,30 @@ export async function getAvailabilityForDate(supabase: Db, date: string) {
 
 export async function setAvailability(
   supabase: Db,
-  staffId: string,
-  date: string,
-  isAvailable: boolean
-) {
-  const { data, error } = await supabase
-    .from('asp_staff_availability')
-    .upsert({ staff_id: staffId, date, is_available: isAvailable }, { onConflict: 'staff_id,date' })
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-export async function bulkSetWeekAvailability(
-  supabase: Db,
   staffIds: string[],
-  weekDates: string[],
+  dates: string[],
   isAvailable: boolean
 ) {
   const rows = staffIds.flatMap((staffId) =>
-    weekDates.map((date) => ({
-      staff_id: staffId,
-      date,
-      is_available: isAvailable,
-    }))
+    dates.map((date) => ({ staff_id: staffId, date, is_available: isAvailable }))
   );
-
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('asp_staff_availability')
-    .upsert(rows, { onConflict: 'staff_id,date' })
-    .select();
+    .upsert(rows, { onConflict: 'staff_id,date' });
+  if (error) {
+    throw error;
+  }
+}
 
+/** Who drives or helps on which trip. */
+export async function getTripStaff(supabase: Db, dates: string[]) {
+  const { data, error } = await supabase
+    .from('asp_routes')
+    .select('date, vehicle_name_snapshot, driver_staff_id, helper_staff_id')
+    .in('date', dates)
+    .order('run_number');
   if (error) {
     throw error;
   }
   return data;
-}
-
-/** Availability and vehicle assignments for the staff schedule grid. */
-export async function getScheduleForWeek(supabase: Db, weekDates: string[]) {
-  const [availability, assignments] = await Promise.all([
-    supabase
-      .from('asp_staff_availability')
-      .select('staff_id, date, is_available')
-      .in('date', weekDates),
-    supabase
-      .from('asp_staff_assignments')
-      .select('staff_id, date, role, asp_vehicles(name)')
-      .in('date', weekDates),
-  ]);
-  if (availability.error) {
-    throw availability.error;
-  }
-  if (assignments.error) {
-    throw assignments.error;
-  }
-  return { availability: availability.data, assignments: assignments.data };
 }

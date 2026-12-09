@@ -1,39 +1,57 @@
-interface EmptySeatProps {
-  editable: boolean;
-  onSearch: ((query: string) => void) | undefined;
-}
+'use client';
 
-export function EmptySeat({ editable, onSearch }: EmptySeatProps) {
-  if (!editable) {
-    return <span className="flex-1 text-[var(--color-muted)]">—</span>;
+import { useState } from 'react';
+import type { SeatRowProps } from '../SeatRow';
+import { filterByName } from '../search-filter';
+
+/** Type a name to seat someone. */
+export function EmptySeat({ seat, isEditable, students, onSeat }: SeatRowProps) {
+  const [query, setQuery] = useState('');
+  if (!isEditable) {
+    return <span className="flex-1 text-[var(--color-muted)]">-</span>;
   }
-  return (
-    <input
-      className="flex-1 border-none bg-transparent text-xs outline-none"
-      placeholder="Drop, click, or type to assign…"
-      // stopPropagation: clicking into the field to type must not be
-      // swallowed by the row's click-to-assign handler.
-      onClick={(event) => event.stopPropagation()}
-      onChange={(event) => onSearch?.(event.target.value)}
-    />
-  );
-}
+  const matches = query.trim() ? filterByName(students, query) : [];
+  const choose = (studentId: string) => {
+    setQuery('');
+    onSeat({ kind: 'unrouted', studentId });
+  };
 
-interface SeatSearchResultsProps {
-  results: { id: string; name: string; subtitle?: string }[];
-  onSelect: ((id: string) => void) | undefined;
-}
-
-export function SeatSearchResults({ results, onSelect }: SeatSearchResultsProps) {
   return (
-    <ul className="absolute top-full left-0 z-10 mt-1 rounded border bg-white shadow">
-      {results.map((result) => (
-        <li key={result.id}>
-          <button type="button" onClick={() => onSelect?.(result.id)}>
-            {result.name} {result.subtitle}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      <input
+        aria-label={`Seat ${seat.seatNumber}`}
+        value={query}
+        className="flex-1 border-none bg-transparent text-xs outline-none"
+        placeholder="Drop, click, or type to assign…"
+        // Clicking in to type must not seat a child waiting for a seat.
+        onClick={(event) => event.stopPropagation()}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          const [first] = matches;
+          if (event.key === 'Enter' && first) {
+            choose(first.id);
+          }
+        }}
+      />
+      {matches.length > 0 && (
+        <ul className="absolute top-full left-0 z-10 mt-1 rounded border bg-white shadow">
+          {matches.map((student) => (
+            <li key={student.id}>
+              <button
+                type="button"
+                className="w-full px-2 py-1 text-left hover:bg-gray-50"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  choose(student.id);
+                }}
+              >
+                {student.name} - {student.schoolName}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

@@ -1,162 +1,118 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  makeRoute,
+  makeStaff,
+  makeStop,
+  makeStudent,
+  makeVehicle,
+} from '@/lib/routes/__tests__/helpers/fixtures';
+import { buildRouteManagementView } from '@/lib/routes/management';
+import type { ManagedRouteRow, PlanChange } from '@/lib/routes/management-types';
+import { PlanChanges } from '../PlanChanges';
 import { RouteManagementBoard } from '../RouteManagementBoard';
 
-jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
-jest.mock('@/actions/route-management', () => ({
-  addRouteTable: jest.fn(),
-  assignSchoolGroup: jest.fn(),
-  assignStudent: jest.fn(),
-  moveStudentStop: jest.fn(),
-  removeRouteTable: jest.fn(),
-  removeStudentStop: jest.fn(),
-  reorderRouteStops: jest.fn(),
-  repositionRouteStopSeatAction: jest.fn(),
-  setRouteStaff: jest.fn(),
-  setRouteVehicle: jest.fn(),
-}));
+jest.mock('@/actions/route-plan', () => ({}));
+jest.mock('@/actions/route-seats', () => ({}));
+jest.mock('@/actions/route-trips', () => ({}));
+jest.mock('../RouteExportButton', () => ({ PlanExportButton: () => null }));
 
-const vehicle = {
-  id: 'vehicle-1',
-  name: 'Van One',
-  kids_seats: 3,
-  booster_seats: 1,
-  license_plate: 'ABC 123',
-};
+const staff = [
+  makeStaff(),
+  makeStaff({ id: 'staff-2', name: 'Helper One', capabilities: ['helper'] }),
+  makeStaff({ id: 'staff-3', name: 'Away One', isWorking: false }),
+];
+
+function render(route: Partial<ManagedRouteRow> = {}) {
+  const vehicles = [makeVehicle()];
+  const view = buildRouteManagementView({
+    date: '2026-10-05',
+    plan: { status: 'draft' },
+    routes: [makeRoute(route)],
+    stops: route.vehicle_id === null ? [] : [makeStop({ stop_order: '2nd route' })],
+    students: [
+      makeStudent(),
+      makeStudent({ student_id: 'student-2', student_name_snapshot: 'Student Two' }),
+    ],
+    vehicles,
+    staff,
+    tripLabels: '',
+  });
+  return renderToStaticMarkup(
+    createElement(RouteManagementBoard, { planId: 'plan-1', ...view, vehicles, staff })
+  );
+}
+
+/** A list's options, with its chosen one in brackets. */
+function optionsOf(html: string, label: string) {
+  const select = new RegExp(`aria-label="${label}".*?</select>`).exec(html)?.[0] ?? '';
+  return [...select.matchAll(/<option([^>]*)>([^<]*)/g)].map(([, attributes = '', text]) =>
+    attributes.includes('selected') ? `[${text}]` : text
+  );
+}
 
 describe('RouteManagementBoard', () => {
-  it('renders one row per vehicle seat plus helper and driver rows', () => {
-    const html = renderToStaticMarkup(
-      createElement(RouteManagementBoard, {
-        planId: 'plan-1',
-        editable: true,
-        routes: [
-          {
-            id: 'route-1',
-            date: '2026-07-06',
-            vehicle_id: 'vehicle-1',
-            status: 'draft',
-            run_number: 1,
-          },
-        ],
-        stops: [
-          {
-            id: 'stop-1',
-            route_id: 'route-1',
-            student_id: 'student-1',
-            student_name_snapshot: 'Assigned Student',
-            school_name_snapshot: 'School One',
-            order_index: 1,
-            seat_number: 1,
-            needs_booster: false,
-          },
-        ],
-        unroutedStudents: [
-          {
-            id: 'student-2',
-            name: 'Unrouted Student',
-            schoolName: 'School Two',
-            schoolId: 'school-2',
-          },
-        ],
-        vehicles: [vehicle],
-        staff: [
-          { id: 'driver-1', name: 'Driver One', capabilities: ['driver'] },
-          { id: 'helper-1', name: 'Helper One', capabilities: ['helper'] },
-        ],
-        assignments: [],
-      })
-    );
+  it('shows every seat, then the helper and driver', () => {
+    const html = render();
+    const rows = [...html.matchAll(/data-seat-(?:number|kind)="(\w+)"/g)].map((match) => match[1]);
+    expect(rows).toEqual(['1', '2', '3', 'helper', 'driver']);
+    expect(html).toContain('2:30 PM');
+    expect(html).toContain('value="2nd route"');
+    expect(html).toContain('Student Two - School One');
+  });
 
-    // Every templated seat renders, occupied or not.
-    expect(html).toContain('data-seat-number="1"');
-    expect(html).toContain('data-seat-number="2"');
-    expect(html).toContain('data-seat-number="3"');
-    expect(html).not.toContain('data-seat-number="4"');
-    expect(html).toContain('data-seat-kind="helper"');
-    expect(html).toContain('data-seat-kind="driver"');
-
-    for (const label of [
-      'Add route lane',
-      'Remove lane',
-      'Van One',
+  it('shows the saved vehicle and staff, and offers whoever works', () => {
+    const html = render({ driver_staff_id: 'staff-3' });
+    expect(optionsOf(html, 'Vehicle')).toEqual(['Choose a vehicle', '[Van One]']);
+    expect(optionsOf(html, 'driver')).toEqual([
+      '-',
+      'Driver One',
+      'Helper One (not a driver)',
+      '[Away One (not working)]',
+    ]);
+    expect(optionsOf(html, 'Responsible for Student One')).toEqual([
+      '[-]',
       'Driver One',
       'Helper One',
-      'Assigned Student',
-      'School One',
-      'Unrouted Student',
-      'Move up',
-      'Move down',
-    ]) {
-      expect(html).toContain(label);
-    }
+    ]);
   });
 
-  it('renders the seat template for a lane with no vehicle without crashing', () => {
-    const html = renderToStaticMarkup(
-      createElement(RouteManagementBoard, {
-        planId: 'plan-1',
-        editable: true,
-        routes: [
-          {
-            id: 'route-1',
-            date: '2026-07-06',
-            vehicle_id: null,
-            status: 'draft',
-            run_number: 1,
-          },
-        ],
-        stops: [],
-        unroutedStudents: [],
-        vehicles: [vehicle],
-        staff: [],
-        assignments: [],
-      })
-    );
-
-    expect(html).toContain('data-seat-kind="driver"');
-    expect(html).not.toContain('data-seat-number="1"');
+  it('asks for a vehicle first', () => {
+    const html = render({ vehicle_id: null });
+    expect(html).toContain('Choose a vehicle to see its seats');
+    expect(html).not.toContain('data-seat-number');
   });
 
-  it('does not render mutation controls for a completed route', () => {
-    const html = renderToStaticMarkup(
-      createElement(RouteManagementBoard, {
-        planId: 'plan-1',
-        editable: true,
-        routes: [
-          {
-            id: 'route-1',
-            date: '2026-07-06',
-            vehicle_id: 'vehicle-1',
-            status: 'completed',
-            run_number: 1,
-          },
-        ],
-        stops: [
-          {
-            id: 'stop-1',
-            route_id: 'route-1',
-            student_id: 'student-1',
-            student_name_snapshot: 'Assigned Student',
-            school_name_snapshot: 'School One',
-            order_index: 1,
-            seat_number: 1,
-            needs_booster: false,
-          },
-        ],
-        unroutedStudents: [],
-        vehicles: [vehicle],
-        staff: [],
-        assignments: [],
-      })
-    );
+  it('cannot edit a finished trip', () => {
+    const html = render({ status: 'completed' });
+    expect(html).toContain('Student One');
+    expect(html).not.toContain('Remove');
+    expect(html).not.toContain('<select');
+  });
+});
 
-    // Seats stay visible, but read-only.
-    expect(html).toContain('data-seat-number="1"');
-    expect(html).toContain('Assigned Student');
-    expect(html).not.toContain('Remove lane');
-    expect(html).not.toContain('aria-label="Vehicle"');
-    expect(html).not.toContain('Move up');
-    expect(html).not.toContain('<input');
+describe('PlanChanges', () => {
+  function changes(toSeat: string[], routableCount: number, list: PlanChange[] = []) {
+    const props = { toSeat, routableCount, changes: list };
+    return renderToStaticMarkup(createElement(PlanChanges, props)).replace(/<[^>]+>/g, '|');
+  }
+
+  it('says whether everyone is seated', () => {
+    expect(changes([], 3)).toContain('All kids are on the route');
+    expect(changes(['Student Two'], 3)).toContain('1 to seat: Student Two');
+    expect(changes([], 0)).toContain('No pickups today');
+  });
+
+  it('names what changed', () => {
+    const change: PlanChange = {
+      id: 'change-1',
+      plan_id: 'plan-1',
+      kind: 'removed',
+      subject_id: 'student-1',
+      subject_name: 'Student One',
+      detail: 'Absent',
+      created_at: '',
+    };
+    expect(changes([], 3, [change])).toContain('1 removed: Student One (Absent)');
   });
 });

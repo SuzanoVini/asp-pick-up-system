@@ -1,5 +1,5 @@
 import { validateReadiness } from '../readiness';
-import type { RouteStop, VehicleRoute } from '../types';
+import { READINESS_CHECK_NAMES, type RouteStop, type VehicleRoute } from '../types';
 
 function makeStop(overrides: Partial<RouteStop> = {}): RouteStop {
   return {
@@ -49,18 +49,6 @@ describe('validateReadiness', () => {
     });
     expect(result.canExport).toBe(true);
     expect(result.blockerCount).toBe(0);
-  });
-
-  it('stale route is a blocker', () => {
-    const result = validateReadiness({
-      routes: [makeRoute({ status: 'stale' })],
-      allRoutableStudentIds: ['student-1'],
-      date: '2026-10-05',
-    });
-    expect(result.canExport).toBe(false);
-    const check = result.checks.find((c) => c.name === 'stale_route');
-    expect(check?.passed).toBe(false);
-    expect(check?.severity).toBe('blocker');
   });
 
   it('unrouted students is a warning', () => {
@@ -153,8 +141,6 @@ describe('validateReadiness', () => {
       allRoutableStudentIds: ['student-1'],
       date: '2026-10-05',
     });
-    expect(result.checks).toHaveLength(8);
-    expect(result.checks[0]?.name).toBe('stale_route');
-    expect(result.checks[7]?.name).toBe('duplicate_student');
+    expect(result.checks.map((check) => check.name)).toEqual([...READINESS_CHECK_NAMES]);
   });
 });

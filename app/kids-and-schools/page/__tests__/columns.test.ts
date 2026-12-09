@@ -1,0 +1,47 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { TodaySummary } from '@/components/dashboard/TodaySummary';
+import type { DailyStudent } from '../categorize';
+import { StudentRow } from '../StudentRow';
+
+const student: DailyStudent = {
+  studentId: 'student-1',
+  studentName: 'Student One',
+  schoolName: 'School One',
+  schoolAddress: '1 School Way',
+  responsible: 'Driver One',
+  status: 'P',
+  dismissalTime: '14:00',
+  isUnusualTime: true,
+  needsBooster: true,
+  usesHomeDropOff: false,
+  isOnRoute: true,
+  reason: null,
+};
+
+describe('display settings', () => {
+  it('shows only the chosen columns on Kids & Schools', () => {
+    const row = (columns: Parameters<typeof StudentRow>[0]['columns']) =>
+      renderToStaticMarkup(createElement(StudentRow, { student, columns }));
+    expect(row(['Responsible', 'Pickup time'])).toContain('Driver One');
+    expect(row(['Responsible', 'Pickup time'])).toContain('2:00 PM');
+    expect(row(['Address'])).not.toContain('Driver One');
+    expect(row(['Address'])).toContain('1 School Way');
+  });
+
+  it('shows only the chosen cards on the dashboard', () => {
+    const counts = {
+      schoolsServed: 1,
+      presentCount: 2,
+      absentCount: 3,
+      dropOffCount: 4,
+      totalExpected: 5,
+      unroutedCount: 6,
+    };
+    const html = renderToStaticMarkup(
+      createElement(TodaySummary, { cards: ['To seat'], ...counts })
+    );
+    expect(html).toContain('To seat');
+    expect(html).not.toContain('Present');
+  });
+});

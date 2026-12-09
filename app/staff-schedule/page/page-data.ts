@@ -1,26 +1,53 @@
-import { addDays, format, startOfWeek } from 'date-fns';
+import { worksOn } from '@/lib/routes/staff-days';
+import { isoDateSchema } from '@/lib/schemas/route-management-schemas';
+import { loadSettings } from '@/lib/settings/load';
 import { createClient } from '@/lib/supabase/server';
 import { getStaff } from '@/lib/supabase/staff';
-import { getScheduleForWeek } from '@/lib/supabase/staff-schedule';
+import { getAvailability, getTripStaff } from '@/lib/supabase/staff-schedule';
+import { addDays, startOfWeek, todayInTimeZone } from '@/lib/utils/dates';
 
-export async function loadStaffSchedule() {
-  const supabase = await createClient();
-  const monday = startOfWeek(new Date(), { weekStartsOn: 1 });
-  const weekDates = Array.from({ length: 5 }, (_, i) => format(addDays(monday, i), 'yyyy-MM-dd'));
+type Trip = Awaited<ReturnType<typeof getTripStaff>>[number];
 
-  const [staff, schedule] = await Promise.all([
-    getStaff(supabase),
-    getScheduleForWeek(supabase, weekDates),
+function describeTrips(trips: Trip[], staffId: string): string[] {
+  return trips.flatMap((trip) => {
+    const vehicle = trip.vehicle_name_snapshot ?? 'No vehicle';
+    return [
+      ...(trip.driver_staff_id === staffId ? [`driver - ${vehicle}`] : []),
+      ...(trip.helper_staff_id === staffId ? [`helper - ${vehicle}`] : []),
+    ];
+  });
+}
+
+/** The week containing a date, or this week. */
+export async function loadStaffSchedule(week: string | undefined) {
+  const [supabase, settings] = await Promise.all([createClient(), loadSettings()]);
+  const today = todayInTimeZone(settings.timezone);
+  const monday = startOfWeek(isoDateSchema.safeParse(week).data ?? today);
+  const dates = Array.from({ length: 5 }, (_, day) => addDays(monday, day));
+  const [staff, exceptions, trips] = await Promise.all([
+    getStaff(supabase, { isActive: true }),
+    getAvailability(supabase, dates),
+    getTripStaff(supabase, dates),
   ]);
+  const byDay = new Map(exceptions.map((row) => [`${row.staff_id} ${row.date}`, row.is_available]));
+
   return {
-    staff,
-    initialAvailability: schedule.availability,
-    initialAssignments: schedule.assignments as unknown as {
-      staff_id: string;
-      date: string;
-      role: string;
-      asp_vehicles?: { name: string } | null;
-    }[],
-    initialWeekStart: format(monday, 'yyyy-MM-dd'),
+    monday,
+    dates,
+    staff: staff.map((member) => ({
+      id: member.id,
+      name: member.name,
+      roles: member.capabilities.join('/'),
+      days: dates.map((date) => ({
+        date,
+        isWorking: worksOn(member, date, byDay.get(`${member.id} ${date}`)),
+        trips: describeTrips(
+          trips.filter((trip) => trip.date === date),
+          member.id
+        ),
+      })),
+    })),
   };
 }
+
+export type StaffWeek = Awaited<ReturnType<typeof loadStaffSchedule>>;

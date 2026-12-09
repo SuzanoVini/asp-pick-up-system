@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { recalculatePlans } from '@/lib/routes/open-plan';
 import { createSchoolSchema, updateSchoolSchema } from '@/lib/schemas/school';
 import { createDistanceService } from '@/lib/services/distance';
 import * as schoolsDb from '@/lib/supabase/schools';
@@ -72,6 +73,7 @@ export async function updateSchoolAction(id: string, formData: Record<string, un
   }
 
   const data = await schoolsDb.updateSchool(supabase, id, input);
+  await recalculatePlans(supabase);
 
   revalidatePath('/schools');
   return { data };

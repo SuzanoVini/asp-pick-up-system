@@ -7,6 +7,11 @@ const fields = z.object({
   booster_seats: z.number().int().nonnegative(),
   license_plate: z.string().trim().max(20).nullable().optional(),
   is_active: z.boolean(),
+  is_walking: z.boolean().optional(),
+  is_automatic: z.boolean().optional(),
+  sort_order: z.number().int().optional(),
+  default_driver_id: z.guid().nullable().optional(),
+  default_helper_id: z.guid().nullable().optional(),
 });
 
 // Defaults apply only when creating. In an update they would overwrite what was not sent.

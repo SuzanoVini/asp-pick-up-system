@@ -6,19 +6,6 @@ interface ReadinessInput {
   date: string;
 }
 
-function checkStaleRoute(routes: VehicleRoute[]): ReadinessCheck {
-  const staleRoutes = routes.filter((r) => r.status === 'stale');
-  return {
-    name: 'stale_route',
-    severity: 'blocker',
-    passed: staleRoutes.length === 0,
-    message:
-      staleRoutes.length === 0
-        ? 'No stale routes'
-        : `${staleRoutes.length} route(s) invalidated by attendance changes`,
-  };
-}
-
 function checkUnroutedStudents(
   routes: VehicleRoute[],
   allRoutableStudentIds: string[]
@@ -46,6 +33,34 @@ function checkMissingDriver(routes: VehicleRoute[]): ReadinessCheck {
       missing.length === 0
         ? 'All vehicles have drivers'
         : `${missing.length} vehicle(s) have stops but no driver assigned`,
+  };
+}
+
+function checkAbsentDriver(routes: VehicleRoute[]): ReadinessCheck {
+  const absent = routes.filter((r) => r.stops.length > 0 && r.absentDriver);
+  return {
+    name: 'absent_driver',
+    severity: 'blocker',
+    passed: absent.length === 0,
+    message:
+      absent.length === 0
+        ? 'Every driver is working'
+        : absent.map((r) => `${r.vehicleName}: ${r.absentDriver} isn't working`).join('; '),
+  };
+}
+
+function checkAbsentStaff(routes: VehicleRoute[]): ReadinessCheck {
+  const absent = routes.filter((r) => r.stops.length > 0 && r.absentStaff?.length);
+  return {
+    name: 'absent_staff',
+    severity: 'warning',
+    passed: absent.length === 0,
+    message:
+      absent.length === 0
+        ? 'All other staff are working'
+        : absent
+            .map((r) => `${r.vehicleName}: ${r.absentStaff?.join(', ')} not working`)
+            .join('; '),
   };
 }
 
@@ -135,10 +150,11 @@ function checkDuplicateStudent(routes: VehicleRoute[]): ReadinessCheck {
 
 export function validateReadiness(input: ReadinessInput): ReadinessResult {
   const checks: ReadinessCheck[] = [
-    checkStaleRoute(input.routes),
     checkUnroutedStudents(input.routes, input.allRoutableStudentIds),
     checkMissingDriver(input.routes),
+    checkAbsentDriver(input.routes),
     checkMissingHelper(input.routes),
+    checkAbsentStaff(input.routes),
     checkOverCapacity(input.routes),
     checkBoosterShortage(input.routes),
     checkMissingAddress(input.routes),

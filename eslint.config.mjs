@@ -135,19 +135,6 @@ export default defineConfig([
     },
   },
   {
-    // Temporary: the route board rewrite splits these two files.
-    files: [
-      'app/route-management/page/RouteManagementBoard.tsx',
-      'app/actions/route-management.ts',
-    ],
-    rules: {
-      'quality/max-lines': 'off',
-      'max-lines-per-function': 'off',
-      'max-statements': 'off',
-      complexity: 'off',
-    },
-  },
-  {
     files: ['eslint-rules/**/*.cjs'],
     languageOptions: {
       sourceType: 'commonjs',
