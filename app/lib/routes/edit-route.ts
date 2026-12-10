@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import type { z } from 'zod';
+import { logger } from '@/lib/logger';
 import { getAuthorizedUser, requireOwner } from '@/lib/security/authorization';
 import type { Db } from '@/lib/supabase/db';
 import { createClient } from '@/lib/supabase/server';
@@ -16,7 +17,12 @@ const RAISED = 'P0001';
 
 export function explain(error: unknown): string {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
-  return (code === RAISED && message) || 'That could not be saved. Please try again.';
+  if (code === RAISED && message) {
+    return message;
+  }
+  // Not one written for the owner: keep the details for whoever fixes it.
+  logger.error('Route edit failed', error);
+  return 'That could not be saved. Please try again.';
 }
 
 async function measureTrips(supabase: Db, routeIds: string[]) {

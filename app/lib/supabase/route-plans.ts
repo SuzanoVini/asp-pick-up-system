@@ -40,8 +40,8 @@ export async function createPlan(
   date: string,
   attendance: Json,
   copyLastWeek: boolean
-) {
-  const { error } = await supabase.rpc('asp_create_plan', {
+): Promise<string> {
+  const { data, error } = await supabase.rpc('asp_create_plan', {
     p_date: date,
     p_rows: attendance,
     p_copy_last_week: copyLastWeek,
@@ -49,6 +49,7 @@ export async function createPlan(
   if (error) {
     throw error;
   }
+  return data;
 }
 
 export async function getHistoryPlans(supabase: Db, options: { date?: string; limit: number }) {

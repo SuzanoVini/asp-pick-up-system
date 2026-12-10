@@ -1,13 +1,18 @@
 import { loadAttendanceDay } from '@/lib/services/attendance/loadAttendanceDay';
 import type { Db } from '@/lib/supabase/db';
-import { createPlan, getDraftPlanDates, getPlanForDate } from '@/lib/supabase/route-plans';
+import {
+  createPlan,
+  getDraftPlanDates,
+  getPlanById,
+  getPlanForDate,
+} from '@/lib/supabase/route-plans';
 import { getSystemSettings } from '@/lib/supabase/settings';
 import { todayInTimeZone, weekdayOf } from '@/lib/utils/dates';
 import { materializeAttendanceForDate, toRows } from './materialize-attendance';
 
 async function startPlan(supabase: Db, date: string) {
   const { results, settings } = await loadAttendanceDay(supabase, date);
-  await createPlan(supabase, date, toRows(results), settings.newDayStartsWith === 'last_week');
+  return createPlan(supabase, date, toRows(results), settings.newDayStartsWith === 'last_week');
 }
 
 /**
@@ -22,12 +27,14 @@ export async function openPlan(supabase: Db, date: string, options: { start?: bo
   }
   if (plan?.status === 'draft') {
     await materializeAttendanceForDate(supabase, date);
-  } else if (!plan && weekdayOf(date) && (options.start || date === today)) {
-    await startPlan(supabase, date);
-  } else {
     return plan;
   }
-  return getPlanForDate(supabase, date);
+  if (!plan && weekdayOf(date) && (options.start || date === today)) {
+    // By id: asking for the date again in the same page would return the answer from before it
+    // existed, because Next.js reuses identical requests within one render.
+    return getPlanById(supabase, await startPlan(supabase, date));
+  }
+  return plan;
 }
 
 /** Brings plans from today onward up to date after something they depend on has changed. */

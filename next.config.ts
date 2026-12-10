@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Bundling pdfkit rewrites the folder it loads its fonts from, so every PDF fails. Load it as is.
+  serverExternalPackages: ['pdfkit'],
   // pdfkit reads its font metrics from disk at runtime; the .afm files are not
   // reachable by static analysis, so tracing has to be told to ship them.
   outputFileTracingIncludes: {

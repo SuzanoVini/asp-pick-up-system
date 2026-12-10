@@ -12,6 +12,7 @@ jest.mock('@/lib/supabase/settings', () => ({
 jest.mock('@/lib/supabase/route-plans', () => ({
   createPlan: jest.fn(),
   getPlanForDate: jest.fn(),
+  getPlanById: jest.fn(),
   getDraftPlanDates: jest.fn(),
 }));
 jest.mock('../materialize-attendance', () => ({
@@ -26,10 +27,11 @@ const { loadAttendanceDay } = jest.requireMock<{ loadAttendanceDay: jest.Mock }>
 const {
   createPlan: mockCreate,
   getPlanForDate: mockPlans,
+  getPlanById: mockById,
   getDraftPlanDates: mockDates,
-} = jest.requireMock<Record<'createPlan' | 'getPlanForDate' | 'getDraftPlanDates', jest.Mock>>(
-  '@/lib/supabase/route-plans'
-);
+} = jest.requireMock<
+  Record<'createPlan' | 'getPlanForDate' | 'getPlanById' | 'getDraftPlanDates', jest.Mock>
+>('@/lib/supabase/route-plans');
 const { materializeAttendanceForDate: mockMaterialize } = jest.requireMock<{
   materializeAttendanceForDate: jest.Mock;
 }>('../materialize-attendance');
@@ -50,9 +52,13 @@ beforeEach(() => {
 });
 
 describe('openPlan', () => {
-  it("starts today's plan from last week's", async () => {
-    await openPlan(supabase, MONDAY);
+  it("starts today's plan from last week's, and returns it fetched by id", async () => {
+    mockCreate.mockResolvedValue('plan-1');
+    mockById.mockResolvedValue({ id: 'plan-1' });
+    await expect(openPlan(supabase, MONDAY)).resolves.toEqual({ id: 'plan-1' });
     expect(mockCreate).toHaveBeenCalledWith(supabase, MONDAY, [], true);
+    expect(mockById).toHaveBeenCalledWith(supabase, 'plan-1');
+    expect(mockPlans).toHaveBeenCalledTimes(1);
   });
 
   it('starts empty when that is the setting', async () => {

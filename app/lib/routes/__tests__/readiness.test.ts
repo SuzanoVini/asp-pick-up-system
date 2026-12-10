@@ -98,15 +98,13 @@ describe('validateReadiness', () => {
     expect(check?.passed).toBe(false);
   });
 
-  it('missing helper is a warning', () => {
+  it('does not need a helper', () => {
     const result = validateReadiness({
       routes: [makeRoute({ helperName: null })],
       allRoutableStudentIds: ['student-1'],
       date: '2026-10-05',
     });
-    const check = result.checks.find((c) => c.name === 'missing_helper');
-    expect(check?.passed).toBe(false);
-    expect(check?.severity).toBe('warning');
+    expect(result.checks.filter((c) => !c.passed)).toEqual([]);
     expect(result.canExport).toBe(true);
   });
 

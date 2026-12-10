@@ -43,7 +43,6 @@ export const READINESS_CHECK_NAMES = [
   'unrouted_students',
   'missing_driver',
   'absent_driver',
-  'missing_helper',
   'absent_staff',
   'over_capacity',
   'booster_shortage',

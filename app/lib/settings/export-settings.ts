@@ -18,7 +18,6 @@ export type ExportColumn = (typeof EXPORT_COLUMNS)[number];
 export const BLOCKABLE_WARNINGS = {
   'Too few boosters': 'booster_shortage',
   'Missing school address': 'missing_address',
-  'No helper': 'missing_helper',
   'Missing birth date': 'missing_birth_date',
   'Staff not working': 'absent_staff',
 } as const;

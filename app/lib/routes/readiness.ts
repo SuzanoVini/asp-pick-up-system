@@ -94,19 +94,6 @@ function checkAbsentStaff(routes: VehicleRoute[]): ReadinessCheck {
   };
 }
 
-function checkMissingHelper(routes: VehicleRoute[]): ReadinessCheck {
-  const missing = routes.filter((r) => r.stops.length > 0 && !r.helperName);
-  return {
-    name: 'missing_helper',
-    severity: 'warning',
-    passed: missing.length === 0,
-    message:
-      missing.length === 0
-        ? 'All vehicles have helpers'
-        : `${missing.length} vehicle(s) have stops but no helper assigned`,
-  };
-}
-
 function checkOverCapacity(routes: VehicleRoute[]): ReadinessCheck {
   const over = routes.filter((r) => r.assignedCount > r.kidsSeats);
   return {
@@ -185,7 +172,6 @@ export function validateReadiness(input: ReadinessInput): ReadinessResult {
     checkAbsentSeated(input.routes, input.allRoutableStudentIds),
     checkMissingDriver(input.routes),
     checkAbsentDriver(input.routes),
-    checkMissingHelper(input.routes),
     checkAbsentStaff(input.routes),
     checkOverCapacity(input.routes),
     checkBoosterShortage(input.routes),
