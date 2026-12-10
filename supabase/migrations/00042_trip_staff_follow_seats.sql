@@ -154,6 +154,14 @@ BEGIN
 END;
 $$;
 
+-- Worked out once the change is complete, after the previous version's functions have written
+-- their own names onto the trips, so the trip ends up with the right person and name.
+DROP TRIGGER copy_vehicle_staff ON asp_staff_assignments;
+CREATE CONSTRAINT TRIGGER copy_vehicle_staff
+  AFTER INSERT OR UPDATE OR DELETE ON asp_staff_assignments
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.asp_copy_vehicle_staff();
+
 -- A different vehicle brings its own default staff.
 CREATE FUNCTION public.asp_trip_staff_follow_vehicle()
 RETURNS trigger

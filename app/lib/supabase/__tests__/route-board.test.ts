@@ -79,6 +79,12 @@ describe('the route board', () => {
         `SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`
       );
       expect(await list(db, driver)).toEqual([HELPER, '-', '-']);
+      const names = `SELECT COALESCE(driver_name_snapshot, '-') AS text FROM asp_routes ORDER BY run_number`;
+      expect(await list(db, names)).toEqual(['Helper One', '-', '-']);
+      await db.exec(
+        `SELECT public.remove_staff_assignment_for_vehicle_date_role('${WEEK_1}', '${ids.vehicle}', 'driver')`
+      );
+      expect(await list(db, names)).toEqual(['Helper One', '-', '-']);
     });
 
     it('refuses a driver who is not working', async () => {
