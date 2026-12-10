@@ -33,9 +33,42 @@ describe('layoutStaffBlock', () => {
   });
 
   it('covers both columns whatever their order', () => {
-    const block = layout(['Seat', 'Child', 'Order', 'Booster', 'School']);
+    const block = layout(['Seat', 'Child', 'Order', 'Booster', 'School', 'Address', 'Pickup time']);
     expect(block.rows[0]?.nameArea.width).toBe(60);
-    expect(block.notes.width).toBe(20);
+    expect(block.notes).toMatchObject({ x: 80, width: 60 });
+  });
+
+  it('puts the notes underneath when the space beside the names is narrow', () => {
+    const block = layout([
+      'Seat',
+      'Booster',
+      'Child',
+      'School',
+      'Order',
+      'Address',
+      'Pickup time',
+      'Responsible',
+      'X',
+      'Y',
+      'Z',
+    ]);
+    expect(block.notes.width).toBe(160);
+    const narrow = layout(
+      [
+        'Seat',
+        'Booster',
+        'Child',
+        'Order',
+        'Address',
+        'Pickup time',
+        'Responsible',
+        'School',
+        'X',
+        'Y',
+        'Z',
+      ].slice(0, 4)
+    );
+    expect(narrow.notes).toMatchObject({ x: 0, width: 80 });
   });
 
   it('puts the notes underneath when no columns are left beside the names', () => {

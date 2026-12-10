@@ -33,8 +33,8 @@ function span(widths: number[], from: number, to: number): number {
 /**
  * Where the helper and driver rows go, measured from the block's top left. Each name is centred
  * across every column from the second through the booster and child columns, whatever their order.
- * The columns after that become one notes space beside both rows; with none left, the notes go in
- * a full-width box underneath. Rows grow to fit a long name or long notes.
+ * The columns after that become one notes space beside both rows; with too little room there, the
+ * notes go in a full-width box underneath. Rows grow to fit a long name or long notes.
  */
 export function layoutStaffBlock(input: StaffBlockInput): StaffBlock {
   const { header, widths, padding, measure } = input;
@@ -42,8 +42,10 @@ export function layoutStaffBlock(input: StaffBlockInput): StaffBlock {
   const nameEnd = Math.min(Math.max(header.indexOf('Child'), header.indexOf('Booster'), 1), last);
   const labelWidth = widths[0] ?? 0;
   const nameWidth = span(widths, 1, nameEnd);
-  const sideWidth = span(widths, nameEnd + 1, last);
   const fullWidth = span(widths, 0, last);
+  // Too narrow a space beside the names would make the notes taller than a page.
+  const besideWidth = span(widths, nameEnd + 1, last);
+  const sideWidth = besideWidth >= fullWidth / 3 ? besideWidth : 0;
 
   const names = input.rows.map((cells) => cells.slice(1).find(Boolean) ?? '');
   const heights = input.rows.map((cells, index) =>
