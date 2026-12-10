@@ -85,6 +85,7 @@ export function TripCard(props: TripCardProps) {
             staff={staff}
             value={role === 'driver' ? trip.driverId : trip.helperId}
             name={role === 'driver' ? trip.driverName : trip.helperName}
+            pinned={trip.pinned[role]}
             isEditable={trip.isEditable}
             onChange={(staffId) => run(() => setTripStaff({ routeId: trip.id, role, staffId }))}
           />

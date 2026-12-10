@@ -226,14 +226,42 @@ describe('the route board', () => {
       expect(await list(db, names)).toEqual(['Helper One', 'Helper One', '-', '-']);
       expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One', 'Car']);
 
+      // Seat 1 now has someone else: they drive, and the one after them helps.
       await responsible(1, ids.driver, false);
-      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Driver One, Helper One', 'Car']);
 
       // A schoolmate who already has someone keeps them.
       await responsible(2, ids.driver, true);
       expect(await list(db, names)).toEqual(['Driver One', 'Driver One', '-', '-']);
       await responsible(2, HELPER, true);
       expect(await list(db, names)).toEqual(['Driver One', 'Helper One', '-', '-']);
+    });
+
+    it('keeps driver and helper in step with the seats, until someone is chosen by hand', async () => {
+      const van = await trip(db, WEEK_1);
+      const responsible = async (number: number, staff: string) => {
+        const stop = await stopId(db, WEEK_1, number);
+        await db.query('SELECT public.asp_set_responsible($1, $2, false)', [stop, staff]);
+      };
+      const remove = async (number: number) => {
+        await db.query('SELECT public.remove_route_stop($1)', [await stopId(db, WEEK_1, number)]);
+      };
+      await responsible(1, HELPER);
+      await responsible(3, ids.driver);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
+
+      // The first seat's person leaves: the next one drives, and nobody is left to help.
+      await remove(1);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Driver One', 'Car']);
+      await remove(3);
+      expect(await trips(db, WEEK_1)).toEqual(['Van', 'Car']);
+
+      // Chosen by hand: stays through seat changes, until set back to automatic.
+      await setStaff(db, van, 'driver', HELPER);
+      await responsible(2, ids.driver);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
+      await setStaff(db, van, 'driver', null);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Driver One', 'Car']);
     });
 
     it('takes the helper from the seats after the driver first', async () => {

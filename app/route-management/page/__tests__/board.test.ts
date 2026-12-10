@@ -71,11 +71,12 @@ describe('RouteManagementBoard', () => {
     const html = render({ driver_staff_id: 'staff-3' });
     expect(optionsOf(html, 'Vehicle')).toEqual(['Choose a vehicle', '[Van One]']);
     expect(optionsOf(html, 'driver')).toEqual([
-      '-',
+      'Automatic',
       'Driver One',
       'Helper One (not a driver)',
       '[Away One (not working)]',
     ]);
+    expect(html).toContain('(auto)');
     expect(optionsOf(html, 'Responsible for Student One')).toEqual([
       '[-]',
       'Driver One',

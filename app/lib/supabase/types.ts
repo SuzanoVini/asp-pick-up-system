@@ -548,10 +548,12 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           date: string;
+          driver_is_manual: boolean;
           driver_name_snapshot: string | null;
           driver_staff_id: string | null;
           exported_at: string | null;
           exported_by: string | null;
+          helper_is_manual: boolean;
           helper_name_snapshot: string | null;
           helper_staff_id: string | null;
           id: string;
@@ -571,10 +573,12 @@ export type Database = {
           created_at?: string | undefined;
           created_by?: string | null | undefined;
           date: string;
+          driver_is_manual?: boolean | undefined;
           driver_name_snapshot?: string | null | undefined;
           driver_staff_id?: string | null | undefined;
           exported_at?: string | null | undefined;
           exported_by?: string | null | undefined;
+          helper_is_manual?: boolean | undefined;
           helper_name_snapshot?: string | null | undefined;
           helper_staff_id?: string | null | undefined;
           id?: string | undefined;
@@ -594,10 +598,12 @@ export type Database = {
           created_at?: string | undefined;
           created_by?: string | null | undefined;
           date?: string | undefined;
+          driver_is_manual?: boolean | undefined;
           driver_name_snapshot?: string | null | undefined;
           driver_staff_id?: string | null | undefined;
           exported_at?: string | null | undefined;
           exported_by?: string | null | undefined;
+          helper_is_manual?: boolean | undefined;
           helper_name_snapshot?: string | null | undefined;
           helper_staff_id?: string | null | undefined;
           id?: string | undefined;

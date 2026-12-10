@@ -144,6 +144,8 @@ export function buildRouteManagementView(input: RouteManagementInput) {
       notes: route.trip_notes,
       driverId: route.driver_staff_id,
       helperId: route.helper_staff_id,
+      /** Chosen by hand, rather than following the seats. */
+      pinned: { driver: route.driver_is_manual, helper: route.helper_is_manual },
       isWalking: vehicle?.is_walking ?? false,
       isEditable: !isFrozen,
       seats: buildSeatTemplate(vehicle?.kids_seats ?? 0, stops),

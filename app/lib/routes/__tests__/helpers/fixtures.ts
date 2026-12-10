@@ -41,6 +41,8 @@ export function makeRoute(overrides: Partial<ManagedRouteRow> = {}): ManagedRout
     driver_name_snapshot: null,
     helper_staff_id: null,
     helper_name_snapshot: null,
+    driver_is_manual: false,
+    helper_is_manual: false,
     trip_label: null,
     trip_notes: null,
     exported_at: null,
