@@ -3,7 +3,9 @@
 ALTER TABLE asp_routes
   ADD COLUMN driver_staff_id uuid REFERENCES asp_staff(id) ON DELETE SET NULL,
   ADD COLUMN helper_staff_id uuid REFERENCES asp_staff(id) ON DELETE SET NULL,
-  ADD COLUMN trip_label text;
+  ADD COLUMN trip_label text,
+  -- Printed in the notes space under the seats.
+  ADD COLUMN trip_notes text;
 
 UPDATE asp_routes route SET driver_staff_id = assignment.staff_id
 FROM asp_staff_assignments assignment
@@ -142,6 +144,23 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.asp_set_trip_notes(p_route_id uuid, p_notes text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  PERFORM public.asp_edit_trip(p_route_id);
+  UPDATE asp_routes SET trip_notes = NULLIF(trim(p_notes), ''), updated_by = auth.uid()
+  WHERE id = p_route_id;
+  PERFORM public.write_rpc_audit('route', p_route_id, 'update',
+    jsonb_build_object('trip_notes', p_notes));
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.asp_set_trip_notes(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.asp_set_trip_notes(uuid, text) TO authenticated;
 REVOKE ALL ON FUNCTION public.asp_set_trip_staff(uuid, text, uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.asp_set_trip_label(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.asp_set_trip_staff(uuid, text, uuid) TO authenticated;

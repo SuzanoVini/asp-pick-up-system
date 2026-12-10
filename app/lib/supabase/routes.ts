@@ -59,6 +59,16 @@ export async function setTripStaff(
   }
 }
 
+export async function setTripNotes(supabase: Db, routeId: string, notes: string) {
+  const { error } = await supabase.rpc('asp_set_trip_notes', {
+    p_route_id: routeId,
+    p_notes: notes,
+  });
+  if (error) {
+    throw error;
+  }
+}
+
 export async function setTripLabel(supabase: Db, routeId: string, label: string) {
   const { error } = await supabase.rpc('asp_set_trip_label', {
     p_route_id: routeId,

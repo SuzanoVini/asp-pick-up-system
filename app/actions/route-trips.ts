@@ -7,9 +7,11 @@ import {
   type RemoveTripInput,
   removeTripSchema,
   type SetTripLabelInput,
+  type SetTripNotesInput,
   type SetTripStaffInput,
   type SetTripVehicleInput,
   setTripLabelSchema,
+  setTripNotesSchema,
   setTripStaffSchema,
   setTripVehicleSchema,
 } from '@/lib/schemas/route-management-schemas';
@@ -42,6 +44,13 @@ export async function setTripVehicle(input: SetTripVehicleInput) {
 export async function setTripStaff(input: SetTripStaffInput) {
   return editRoute(setTripStaffSchema, input, async (supabase, { routeId, role, staffId }) => {
     await routesDb.setTripStaff(supabase, routeId, role, staffId);
+    return [];
+  });
+}
+
+export async function setTripNotes(input: SetTripNotesInput) {
+  return editRoute(setTripNotesSchema, input, async (supabase, { routeId, notes }) => {
+    await routesDb.setTripNotes(supabase, routeId, notes);
     return [];
   });
 }

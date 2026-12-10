@@ -13,6 +13,8 @@ export interface RouteDocument {
   vehicleRow: string[];
   header: string[];
   rows: string[][];
+  /** Printed in the space beside the helper and driver. */
+  notes: string;
 }
 
 export interface TripToPrint {
@@ -24,6 +26,7 @@ export interface TripToPrint {
   tripCount: number;
   driverName: string | null;
   helperName: string | null;
+  notes?: string | null;
   boosterSeats: number;
   seats: Seat[];
 }
@@ -118,6 +121,7 @@ export function buildRouteDocument(trip: TripToPrint, settings: ExportSettings):
     title: fill(settings.exportTitle, values),
     vehicleRow,
     header: [...columns],
+    notes: trip.notes ?? '',
     rows: [
       ...seats.map((seat) => columns.map((column) => cell(column, seat))),
       staffRow(columns, 'HELPER', trip.helperName),

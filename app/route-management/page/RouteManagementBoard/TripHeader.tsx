@@ -1,7 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { addTrip, removeTrip, setTripLabel, setTripVehicle } from '@/actions/route-trips';
+import {
+  addTrip,
+  removeTrip,
+  setTripLabel,
+  setTripNotes,
+  setTripVehicle,
+} from '@/actions/route-trips';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { TripView } from '@/lib/routes/management';
 import type { ManagedVehicleRow } from '@/lib/routes/management-types';
@@ -83,6 +89,14 @@ export function TripHeader({ trip, planId, vehicles, run }: TripHeaderProps) {
           value={trip.typedLabel ?? ''}
           className="w-28"
           onSave={(label) => run(() => setTripLabel({ routeId: trip.id, label }))}
+        />
+        <EditableText
+          label="Notes for the PDF"
+          placeholder="Notes for the PDF (optional)"
+          value={trip.notes ?? ''}
+          maxLength={300}
+          className="min-w-48 flex-1"
+          onSave={(notes) => run(() => setTripNotes({ routeId: trip.id, notes }))}
         />
       </div>
       <ConfirmDialog

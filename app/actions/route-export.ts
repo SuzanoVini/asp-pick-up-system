@@ -67,6 +67,7 @@ function whatWasChecked(trip: BoardTrip) {
     helper: trip.helperId,
     vehicle: trip.vehicleId || null,
     label: trip.typedLabel,
+    notes: trip.notes,
     seats: seats.map((stop) =>
       [
         stop.studentId,

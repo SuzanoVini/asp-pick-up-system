@@ -1,7 +1,7 @@
 import { buildFileName, buildRouteDocument, fingerprint } from '@/lib/routes/route-document';
 import type { Seat } from '@/lib/routes/seat-template';
-import { SETTINGS } from '@/lib/settings/definitions';
-import { bodyRow, COLOURS, renderRoutePdf } from '../route-pdf';
+import { EXPORT_COLUMNS, SETTINGS } from '@/lib/settings/definitions';
+import { bodyRow, COLOURS, renderRoutePdf, staffSpans } from '../route-pdf';
 
 const child: NonNullable<Seat['occupant']> = {
   stopId: 'stop-1',
@@ -100,7 +100,7 @@ describe('the route PDF', () => {
 
   it('colours rows as on the sheet', () => {
     const document = buildRouteDocument(trip, settings);
-    const [, child, helper] = document.rows.map((cells) => bodyRow(document, cells, []));
+    const [, child] = document.rows.map((cells) => bodyRow(document, cells, []));
     expect(child?.fills).toEqual([
       COLOURS.heading,
       null,
@@ -112,9 +112,19 @@ describe('the route PDF', () => {
       null,
     ]);
     expect(child?.boosterColumn).toBe(1);
-    expect(helper?.fills.every((fill) => fill === COLOURS.staff)).toBe(true);
     const older = { ...document, plainTime: '' };
     expect(bodyRow(older, document.rows[1] ?? [], []).fills[6]).toBeNull();
+  });
+
+  it('merges the staff names over booster and child, and the rest into notes', () => {
+    expect(staffSpans([...EXPORT_COLUMNS])).toEqual({ nameEnd: 2, notesStart: 3 });
+    expect(staffSpans(['Child', 'Seat'])).toEqual({ nameEnd: 1, notesStart: 2 });
+  });
+
+  it('keeps the notes typed for the trip', () => {
+    expect(buildRouteDocument({ ...trip, notes: 'Gate B today' }, settings).notes).toBe(
+      'Gate B today'
+    );
   });
 
   it('renders a PDF', async () => {

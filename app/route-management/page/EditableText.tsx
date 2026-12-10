@@ -7,12 +7,13 @@ interface EditableTextProps {
   value: string;
   placeholder?: string;
   className?: string;
+  maxLength?: number;
   onSave: (value: string) => void;
 }
 
 /** A small text box that saves on Enter or when left, if it changed. */
 export function EditableText(props: EditableTextProps) {
-  const { label, value, placeholder, className = '', onSave } = props;
+  const { label, value, placeholder, className = '', onSave, maxLength = 50 } = props;
   const [draft, setDraft] = useState(value);
   const [saved, setSaved] = useState(value);
   // Follow a change made elsewhere, such as a school-wide one.
@@ -33,7 +34,7 @@ export function EditableText(props: EditableTextProps) {
       aria-label={label}
       placeholder={placeholder}
       value={draft}
-      maxLength={50}
+      maxLength={maxLength}
       onClick={(event) => event.stopPropagation()}
       onChange={(event) => setDraft(event.target.value)}
       onKeyDown={onKeyDown}

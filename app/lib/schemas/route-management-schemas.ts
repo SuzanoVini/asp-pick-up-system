@@ -81,6 +81,11 @@ export type AddTripInput = z.infer<typeof addTripSchema>;
 export type RemoveTripInput = z.infer<typeof removeTripSchema>;
 export type SetTripVehicleInput = z.infer<typeof setTripVehicleSchema>;
 export type SetTripStaffInput = z.infer<typeof setTripStaffSchema>;
+export const setTripNotesSchema = z.object({
+  routeId: uuidSchema,
+  notes: z.string().trim().max(300),
+});
+export type SetTripNotesInput = z.infer<typeof setTripNotesSchema>;
 export type SetTripLabelInput = z.infer<typeof setTripLabelSchema>;
 export type AssignStudentInput = z.infer<typeof assignStudentSchema>;
 export type AssignSchoolGroupInput = z.infer<typeof assignSchoolGroupSchema>;

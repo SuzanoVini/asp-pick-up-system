@@ -141,6 +141,7 @@ export function buildRouteManagementView(input: RouteManagementInput) {
       label: route.label,
       tripCount: route.tripCount,
       typedLabel: route.trip_label,
+      notes: route.trip_notes,
       driverId: route.driver_staff_id,
       helperId: route.helper_staff_id,
       isWalking: vehicle?.is_walking ?? false,

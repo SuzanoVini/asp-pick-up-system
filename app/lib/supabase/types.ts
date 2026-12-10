@@ -561,6 +561,7 @@ export type Database = {
           status: 'draft' | 'active' | 'completed' | 'stale';
           total_distance_km: number | null;
           trip_label: string | null;
+          trip_notes: string | null;
           updated_at: string;
           updated_by: string | null;
           vehicle_id: string | null;
@@ -583,6 +584,7 @@ export type Database = {
           status?: 'draft' | 'active' | 'completed' | 'stale' | undefined;
           total_distance_km?: number | null | undefined;
           trip_label?: string | null | undefined;
+          trip_notes?: string | null | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
           vehicle_id?: string | null | undefined;
@@ -605,6 +607,7 @@ export type Database = {
           status?: 'draft' | 'active' | 'completed' | 'stale' | undefined;
           total_distance_km?: number | null | undefined;
           trip_label?: string | null | undefined;
+          trip_notes?: string | null | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
           vehicle_id?: string | null | undefined;
@@ -1065,6 +1068,7 @@ export type Database = {
       asp_set_responsible: { Args: { p_stop_id: string | null; p_staff_id: string | null; p_whole_school: boolean | null }; Returns: undefined };
       asp_set_stop_order: { Args: { p_stop_id: string | null; p_order: string | null; p_whole_school: boolean | null }; Returns: undefined };
       asp_set_trip_label: { Args: { p_route_id: string | null; p_label: string | null }; Returns: undefined };
+      asp_set_trip_notes: { Args: { p_route_id: string | null; p_notes: string | null }; Returns: undefined };
       asp_set_trip_staff: { Args: { p_route_id: string | null; p_role: string | null; p_staff_id: string | null }; Returns: undefined };
       assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
       assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };

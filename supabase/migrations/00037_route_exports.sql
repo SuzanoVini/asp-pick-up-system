@@ -42,7 +42,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Route not found'; END IF;
   IF p_checked IS DISTINCT FROM (
     SELECT jsonb_build_object('driver', route.driver_staff_id, 'helper', route.helper_staff_id,
-      'vehicle', route.vehicle_id, 'label', route.trip_label,
+      'vehicle', route.vehicle_id, 'label', route.trip_label, 'notes', route.trip_notes,
       'seats', COALESCE((SELECT jsonb_agg(concat_ws(':', stop.student_id, stop.seat_number,
           COALESCE(stop.stop_order, ''), COALESCE(stop.responsible_staff_id::text, ''),
           COALESCE(stop.dismissal_time_snapshot::text, ''), stop.needs_booster::text,

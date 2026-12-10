@@ -9,6 +9,7 @@ const EMPTY = {
   helper: null,
   vehicle: ids.vehicle,
   label: null,
+  notes: null,
   seats: [] as string[],
 };
 
