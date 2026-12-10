@@ -68,3 +68,22 @@ describe('saving exports', () => {
     expect(await save(db, route, 'a', { checked })).toMatchObject({ version: 1 });
   });
 });
+
+describe('trip notes', () => {
+  it('keep one short paragraph', async () => {
+    const db = await seed();
+    await createPlan(db, WEEK_1);
+    const route = await trip(db, WEEK_1);
+    await db.query('SELECT public.asp_set_trip_notes($1, $2)', [
+      route,
+      `a\n\nb  ${'c'.repeat(400)}`,
+    ]);
+    const saved = await queryOne<{ notes: string }>(
+      db,
+      `SELECT trip_notes AS notes FROM asp_routes WHERE id = '${route}'`
+    );
+    expect(saved.notes.startsWith('a b c')).toBe(true);
+    expect(saved.notes).toHaveLength(300);
+    await db.close();
+  });
+});

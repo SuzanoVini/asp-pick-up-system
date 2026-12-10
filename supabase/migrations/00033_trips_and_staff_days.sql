@@ -152,7 +152,10 @@ SET search_path = public
 AS $$
 BEGIN
   PERFORM public.asp_edit_trip(p_route_id);
-  UPDATE asp_routes SET trip_notes = NULLIF(trim(p_notes), ''), updated_by = auth.uid()
+  -- One paragraph of at most 300 characters, so the notes always fit on the page.
+  UPDATE asp_routes
+  SET trip_notes = NULLIF(left(trim(regexp_replace(p_notes, '\s+', ' ', 'g')), 300), ''),
+    updated_by = auth.uid()
   WHERE id = p_route_id;
   PERFORM public.write_rpc_audit('route', p_route_id, 'update',
     jsonb_build_object('trip_notes', p_notes));

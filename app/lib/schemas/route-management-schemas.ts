@@ -83,7 +83,12 @@ export type SetTripVehicleInput = z.infer<typeof setTripVehicleSchema>;
 export type SetTripStaffInput = z.infer<typeof setTripStaffSchema>;
 export const setTripNotesSchema = z.object({
   routeId: uuidSchema,
-  notes: z.string().trim().max(300),
+  // One paragraph, so the notes always fit on the page.
+  notes: z
+    .string()
+    .trim()
+    .max(300)
+    .transform((notes) => notes.replace(/\s+/g, ' ')),
 });
 export type SetTripNotesInput = z.infer<typeof setTripNotesSchema>;
 export type SetTripLabelInput = z.infer<typeof setTripLabelSchema>;
