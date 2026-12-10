@@ -7,7 +7,7 @@ type PdfDoc = InstanceType<typeof PDFDocument>;
 const MARGINS = { top: 54, bottom: 54, left: 50.4, right: 50.4 };
 const PADDING = 3;
 const FONT_SIZE = 9;
-const BOOSTER_SIZE = 10;
+const BOOSTER_SIZE = 12;
 
 export const COLOURS = {
   heading: '#ececec',
@@ -45,12 +45,30 @@ function widthsFor(doc: PdfDoc, header: string[]): number[] {
   return weights.map((weight) => (space * weight) / total);
 }
 
-/** A small booster seat: a cushion with a low back. */
+// A backless booster seat with raised armrests, seen from the front, on a 32 by 20 grid.
+const BOOSTER_PARTS: [string, string][] = [
+  [
+    '#3a3a3a',
+    'M3 11 Q3 9 5.5 9 L26.5 9 Q29 9 29 11 L28.4 16.2 Q28.1 18 25.8 18 L6.2 18 Q3.9 18 3.6 16.2 Z',
+  ],
+  ['#242424', 'M3 13 L3 6.2 Q3 3.6 5.6 3.6 L8.4 3.6 Q11 3.6 11 6.2 L11 10.2 Q11 12 9.2 12.4 Z'],
+  [
+    '#242424',
+    'M29 13 L29 6.2 Q29 3.6 26.4 3.6 L23.6 3.6 Q21 3.6 21 6.2 L21 10.2 Q21 12 22.8 12.4 Z',
+  ],
+  ['#5c5c5c', 'M4 5.8 Q4.2 4.4 5.7 4.4 L8.3 4.4 Q9.8 4.4 10 5.8 Q7 5.2 4 5.8 Z'],
+  ['#5c5c5c', 'M28 5.8 Q27.8 4.4 26.3 4.4 L23.7 4.4 Q22.2 4.4 22 5.8 Q25 5.2 28 5.8 Z'],
+  ['#666666', 'M11 10.4 Q16 12.6 21 10.4 L21 12.4 Q16 14.8 11 12.4 Z'],
+  ['#7a7a7a', 'M6 15.6 Q16 16.6 26 15.6 L26 16.1 Q16 17.1 6 16.1 Z'],
+];
+
+/** A small booster seat, as on the sheet. */
 function drawBooster(doc: PdfDoc, x: number, y: number) {
-  const unit = BOOSTER_SIZE / 10;
-  doc.save().fillColor('#555555');
-  doc.roundedRect(x, y + 6 * unit, 10 * unit, 3 * unit, unit).fill();
-  doc.roundedRect(x + 7 * unit, y, 3 * unit, 7 * unit, unit).fill();
+  const scale = BOOSTER_SIZE / 20;
+  doc.save().translate(x, y).scale(scale);
+  for (const [colour, path] of BOOSTER_PARTS) {
+    doc.path(path).fill(colour);
+  }
   doc.restore();
 }
 
