@@ -1,7 +1,7 @@
 import { buildFileName, buildRouteDocument, fingerprint } from '@/lib/routes/route-document';
 import type { Seat } from '@/lib/routes/seat-template';
-import { EXPORT_COLUMNS, SETTINGS } from '@/lib/settings/definitions';
-import { bodyRow, COLOURS, renderRoutePdf, staffSpans } from '../route-pdf';
+import { SETTINGS } from '@/lib/settings/definitions';
+import { bodyRow, COLOURS, renderRoutePdf } from '../route-pdf';
 
 const child: NonNullable<Seat['occupant']> = {
   stopId: 'stop-1',
@@ -114,11 +114,6 @@ describe('the route PDF', () => {
     expect(child?.boosterColumn).toBe(1);
     const older = { ...document, plainTime: '' };
     expect(bodyRow(older, document.rows[1] ?? [], []).fills[6]).toBeNull();
-  });
-
-  it('merges the staff names over booster and child, and the rest into notes', () => {
-    expect(staffSpans([...EXPORT_COLUMNS])).toEqual({ nameEnd: 2, notesStart: 3 });
-    expect(staffSpans(['Child', 'Seat'])).toEqual({ nameEnd: 1, notesStart: 2 });
   });
 
   it('keeps the notes typed for the trip', () => {

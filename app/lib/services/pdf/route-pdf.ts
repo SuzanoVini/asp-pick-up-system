@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import type { RouteDocument } from '@/lib/routes/route-document';
+import { layoutStaffBlock, NOTES_LABEL_HEIGHT, type StaffBlock } from './staff-block';
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
@@ -132,19 +133,6 @@ export function bodyRow(route: RouteDocument, cells: string[], widths: number[])
 
 const STAFF_ROLES = ['HELPER', 'DRIVER'];
 
-/**
- * Where the helper and driver rows split: the name spans from the second column through the child's
- * column, and the notes take the rest, across both rows.
- */
-export function staffSpans(header: string[]) {
-  const nameEnd = Math.max(header.indexOf('Child'), 1);
-  return { nameEnd: Math.min(nameEnd, header.length - 1), notesStart: nameEnd + 1 };
-}
-
-function span(widths: number[], from: number, to: number): number {
-  return widths.slice(from, to + 1).reduce((sum, width) => sum + width, 0);
-}
-
 function box(
   doc: PdfDoc,
   area: { x: number; y: number; width: number; height: number },
@@ -154,53 +142,69 @@ function box(
   doc.rect(area.x, area.y, area.width, area.height).stroke();
 }
 
+type Area = { x: number; y: number; width: number; height: number };
+
+/** Writes text in the middle of an area, top to bottom. */
+function middleTop(doc: PdfDoc, area: Area, text: string) {
+  return area.y + (area.height - doc.heightOfString(text, { width: area.width - 2 * PADDING })) / 2;
+}
+
+function drawStaffRow(doc: PdfDoc, row: StaffBlock['rows'][number], at: (area: Area) => Area) {
+  const label = at(row.labelArea);
+  const name = at(row.nameArea);
+  box(doc, label, COLOURS.staff);
+  box(doc, name, COLOURS.staff);
+  doc.fillColor('black').text(row.label, label.x + PADDING, middleTop(doc, label, row.label), {
+    width: label.width - 2 * PADDING,
+  });
+  doc.text(row.name, name.x + PADDING, middleTop(doc, name, row.name), {
+    width: name.width - 2 * PADDING,
+    align: 'center',
+  });
+}
+
+function drawNotes(doc: PdfDoc, notes: Area, text: string) {
+  box(doc, notes, '#ffffff');
+  doc
+    .fillColor('#777777')
+    .fontSize(7)
+    .text('Notes', notes.x + PADDING, notes.y + PADDING);
+  doc.fillColor('black').fontSize(FONT_SIZE);
+  doc.text(text, notes.x + PADDING, notes.y + PADDING + NOTES_LABEL_HEIGHT, {
+    width: notes.width - 2 * PADDING,
+  });
+}
+
 /** The helper and driver, each name centred across the booster and child cells, then a notes space. */
 function drawStaffBlock(
   doc: PdfDoc,
   { route, widths, y }: { route: RouteDocument; widths: number[]; y: number },
   rows: string[][]
 ) {
-  const { nameEnd, notesStart } = staffSpans(route.header);
-  const rowHeight = FONT_SIZE + BOOSTER_SIZE / 2 + 2 * PADDING;
-  const notesX = MARGINS.left + span(widths, 0, nameEnd);
-  const notesWidth = span(widths, notesStart, widths.length - 1);
   doc.font('Helvetica').fontSize(FONT_SIZE);
-  const notesHeight = doc.heightOfString(route.notes ?? '', { width: notesWidth - 2 * PADDING });
-  const height = Math.max(rowHeight * rows.length, notesHeight + FONT_SIZE + 3 * PADDING);
-  const top = y + height > doc.page.height - MARGINS.bottom ? MARGINS.top : y;
+  const block = layoutStaffBlock({
+    header: route.header,
+    widths,
+    rows,
+    notes: route.notes ?? '',
+    measure: (text, width) => doc.heightOfString(text, { width }),
+    minRowHeight: FONT_SIZE + BOOSTER_SIZE / 2 + 2 * PADDING,
+    padding: PADDING,
+  });
+  const top = y + block.height > doc.page.height - MARGINS.bottom ? MARGINS.top : y;
   if (top !== y) {
     doc.addPage();
   }
-  const each = height / Math.max(rows.length, 1);
-  rows.forEach((cells, index) => {
-    const rowTop = top + index * each;
-    const labelWidth = widths[0] ?? 0;
-    const nameWidth = span(widths, 1, nameEnd);
-    box(doc, { x: MARGINS.left, y: rowTop, width: labelWidth, height: each }, COLOURS.staff);
-    box(
-      doc,
-      { x: MARGINS.left + labelWidth, y: rowTop, width: nameWidth, height: each },
-      COLOURS.staff
-    );
-    const textTop = rowTop + (each - FONT_SIZE) / 2;
-    doc.fillColor('black').text(cells[0] ?? '', MARGINS.left + PADDING, textTop, {
-      width: labelWidth - 2 * PADDING,
-    });
-    const name = cells.slice(1).find(Boolean) ?? '';
-    doc.text(name, MARGINS.left + labelWidth, textTop, { width: nameWidth, align: 'center' });
+  const at = (area: Area): Area => ({
+    ...area,
+    x: MARGINS.left + area.x,
+    y: top + area.y,
   });
-  if (notesWidth > 0) {
-    box(doc, { x: notesX, y: top, width: notesWidth, height }, '#ffffff');
-    doc
-      .fillColor('#777777')
-      .fontSize(7)
-      .text('Notes', notesX + PADDING, top + PADDING);
-    doc.fillColor('black').fontSize(FONT_SIZE);
-    doc.text(route.notes ?? '', notesX + PADDING, top + PADDING + 9, {
-      width: notesWidth - 2 * PADDING,
-    });
+  for (const row of block.rows) {
+    drawStaffRow(doc, row, at);
   }
-  return top + height;
+  drawNotes(doc, at(block.notes), route.notes ?? '');
+  return top + block.height;
 }
 
 /** The title, vehicle and header rows, then a row per seat and for the helper and driver. */
