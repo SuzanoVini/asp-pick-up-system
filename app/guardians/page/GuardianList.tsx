@@ -129,6 +129,7 @@ export function GuardianList({ guardians, students, studentNames }: Props) {
         message={`Are you sure you want to delete "${deleting?.name}"?`}
         confirmLabel="Delete"
         destructive
+        typeToConfirm="DELETE"
         onConfirm={handleDelete}
         onCancel={() => setDeleting(null)}
       />

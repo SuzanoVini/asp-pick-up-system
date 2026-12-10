@@ -7,6 +7,7 @@ import { type Column, DataTable } from '@/components/ui/DataTable';
 import { FilterTabs } from '@/components/ui/FilterTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { AddChildForm, type NewChildDefaults } from './AddChildForm';
+import { DeleteStudentButton } from './DeleteStudentButton';
 import { StudentDetail } from './StudentDetail';
 import { StudentForm } from './StudentForm';
 
@@ -145,6 +146,7 @@ export function StudentList({
           >
             <Pencil size={16} />
           </button>
+          <DeleteStudentButton student={r} />
         </div>
       ),
     },

@@ -155,6 +155,7 @@ export function SchoolList({ schools, defaultTimes }: SchoolListProps) {
         message={`Are you sure you want to delete "${deleting?.name}"? This action cannot be undone.`}
         confirmLabel="Delete"
         destructive
+        typeToConfirm="DELETE"
         onConfirm={handleDelete}
         onCancel={() => setDeleting(null)}
       />

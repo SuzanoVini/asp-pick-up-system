@@ -5,6 +5,7 @@ import {
   changes,
   createPlan,
   HELPER,
+  kid,
   list,
   OTHER_SCHOOL,
   SMALL_CAR,
@@ -153,6 +154,22 @@ describe('the route board', () => {
     });
   });
 
+  describe('deleting a child', () => {
+    it('removes them, leaving their seats empty', async () => {
+      const van = await trip(db, WEEK_1);
+      for (const number of [1, 2, 3]) {
+        await seat(db, van, number);
+      }
+      await db.query('SELECT public.asp_delete_student($1)', [kid(1)]);
+      expect(await seats(db, WEEK_1)).toEqual(['Van 2: Kid 2', 'Van 3: Kid 3']);
+      const left = await queryOne<{ count: number }>(
+        db,
+        `SELECT count(*)::int AS count FROM asp_students WHERE id = '${kid(1)}'`
+      );
+      expect(left.count).toBe(0);
+    });
+  });
+
   describe('stop order and responsible person', () => {
     async function order(number: number, text: string, wholeSchool = false) {
       const stop = await stopId(db, WEEK_1, number);
@@ -202,6 +219,12 @@ describe('the route board', () => {
 
       await responsible(1, ids.driver, false);
       expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
+
+      // A schoolmate who already has someone keeps them.
+      await responsible(2, ids.driver, true);
+      expect(await list(db, names)).toEqual(['Driver One', 'Driver One', '-', '-']);
+      await responsible(2, HELPER, true);
+      expect(await list(db, names)).toEqual(['Driver One', 'Helper One', '-', '-']);
     });
 
     it('takes the helper from the seats after the driver first', async () => {

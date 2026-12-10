@@ -1061,6 +1061,7 @@ export type Database = {
       asp_add_child: { Args: { p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null }; Returns: string };
       asp_change_attendance: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_dismissal_time: string | null; p_rows: Json | null }; Returns: undefined };
       asp_create_plan: { Args: { p_date: string | null; p_rows: Json | null; p_copy_last_week: boolean | null }; Returns: string };
+      asp_delete_student: { Args: { p_student_id: string | null }; Returns: undefined };
       asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
       asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
       asp_save_export: { Args: { p_route_id: string | null; p_fingerprint: string | null; p_filename: string | null; p_document: Json | null; p_override_reason: string | null; p_checked: Json | null }; Returns: Database['public']['Tables']['asp_route_exports']['Row'] };

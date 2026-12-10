@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { recalculatePlans } from '@/lib/routes/open-plan';
 import { type AddChildInput, addChildSchema, missingRequired } from '@/lib/schemas/add-child';
 import { createStudentSchema, updateStudentSchema } from '@/lib/schemas/student';
@@ -62,6 +63,23 @@ export async function addChildAction(form: AddChildInput) {
     return { error: { _form: ['Could not add the child. Please try again.'] } };
   }
   await recalculatePlans(supabase);
+  revalidatePath('/', 'layout');
+  return {};
+}
+
+/** Deletes a child and everything about them. The screen asks for DELETE to be typed first. */
+export async function deleteStudentAction(id: string) {
+  if (!z.guid().safeParse(id).success) {
+    return { error: 'That is not a valid child.' };
+  }
+  const supabase = await createClient();
+  requireOwner(await getAuthorizedUser(supabase));
+  const { error } = await supabase.rpc('asp_delete_student', { p_student_id: id });
+  if (error) {
+    return {
+      error: error.code === 'P0001' ? error.message : 'Could not delete. Please try again.',
+    };
+  }
   revalidatePath('/', 'layout');
   return {};
 }
