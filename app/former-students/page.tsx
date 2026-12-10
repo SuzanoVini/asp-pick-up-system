@@ -6,7 +6,7 @@ export default async function FormerStudentsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Former Students</h1>
+      <h1 className="mb-6 page-title">Former Students</h1>
       <FormerStudentList {...data} />
     </div>
   );

@@ -6,7 +6,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-2 text-2xl font-bold text-gray-900">Settings</h1>
+      <h1 className="mb-2 page-title">Settings</h1>
       <p className="mb-6 text-sm text-gray-600">
         These apply to the whole app. Each tab has its own Settings button for the rest.
       </p>

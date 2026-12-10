@@ -6,7 +6,7 @@ export default async function WaitlistPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Waitlist</h1>
+      <h1 className="mb-6 page-title">Waitlist</h1>
       <WaitlistList entries={entries} />
     </div>
   );

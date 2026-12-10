@@ -6,7 +6,7 @@ export default async function EnrollmentsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Enrollments</h1>
+      <h1 className="mb-6 page-title">Enrollments</h1>
       <EnrollmentList {...data} />
     </div>
   );

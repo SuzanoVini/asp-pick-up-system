@@ -1,114 +1,55 @@
 @import "tailwindcss";
 
+/* The gym system's design, so the two apps look like one: an accent ladder in GB red. The full
+   hue goes only on small marks (the primary button, the active nav icon, a bad-news figure); its
+   pale tints carry the areas. Surfaces are flat: white on a faintly cool ground, one hairline, no
+   shadow. Only things that truly float (dialogs, menus) cast one. Values match the gym app's
+   app/globals.css. */
+
 :root {
-  --color-primary: #b85c38;
-  --color-primary-deep: #7a2e0e;
-  --color-primary-foreground: #fbf3e7;
-  --color-secondary: #6b8f71;
-  --color-accent: #6b8f71;
+  /* Roles: GB red on the action, the main data and bad news; navy on the shell and titles. */
+  --ground: #f4f6f9;
+  --surface: #ffffff;
+  --raised: #f6f8fb;
+  --hover: #eef2f7;
+  --border: #e2e7ee;
+  --rule: #edf0f5;
+  --control-border: #d3dae4;
+  --text: #172033;
+  --muted: #5d6675;
+  --label: #3f4859;
+  --navy: #1e3a8a;
+  --navy-ink: #172554;
+  --navy-50: #eef3fb;
+  --navy-100: #dbe5f6;
+  --navy-300: #93a9d8;
+  --accent: #dc2626;
+  --accent-hover: #b91c1c;
+  --accent-ink: #991b1b;
+  --accent-50: #fef4f4;
+  --accent-100: #fde3e3;
+  --accent-200: #fbc9c9;
+  --positive: #15803d;
+  --negative: #b91c1c;
+  --radius-card: 10px;
+  --radius-control: 6px;
 
-  --color-sidebar-bg: #2b2118;
-  --color-sidebar-text: #d9c9a3;
-  --color-sidebar-active: #b85c38;
-
-  --color-background: #fbf3e7;
-  --color-background-recessed: #f6ecd9;
-  --color-foreground: #2b2118;
-  --color-muted: #8a7a5c;
-
-  --color-success: #567359;
-  --color-warning: #b8860b;
-  --color-error: #b23a24;
-
-  --font-sans: var(--font-karla), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", monospace;
-
-  --radius-sm: 0.125rem;
-  --radius-md: 0.1875rem;
-  --radius-lg: 0.25rem;
-
-  /* Tailwind's built-in `gray` scale, overridden to a warm stone/greige ramp.
-	   500 and 900 intentionally match --color-muted and --color-foreground above
-	   so `text-gray-500`/`text-gray-900` stay visually interchangeable with the
-	   semantic tokens. */
-  --color-gray-50: #faf6f0;
-  --color-gray-100: #f3ece0;
-  --color-gray-200: #e6d9c7;
-  --color-gray-300: #d3c0a4;
-  --color-gray-400: #b8a183;
-  --color-gray-500: #8a7a5c;
-  --color-gray-600: #6e6249;
-  --color-gray-700: #574d3a;
-  --color-gray-800: #423a2c;
-  --color-gray-900: #2b2118;
-  --color-gray-950: #1c150f;
-
-  /* Success — muted sage, not stock vivid green. 500 matches --color-success. */
-  --color-green-50: #f2f6f0;
-  --color-green-100: #e1ebdd;
-  --color-green-200: #c3d7bc;
-  --color-green-300: #9fbb9f;
-  --color-green-400: #86a886;
-  --color-green-500: #567359;
-  --color-green-600: #47603a;
-  --color-green-700: #384b2e;
-  --color-green-800: #2b3924;
-  --color-green-900: #202b1a;
-  --color-green-950: #131a0f;
-
-  /* Error — brick red, not stock vivid red. 500 matches --color-error. */
-  --color-red-50: #fbf0ed;
-  --color-red-100: #f4dad3;
-  --color-red-200: #e7b6a8;
-  --color-red-300: #d68d76;
-  --color-red-400: #c2624a;
-  --color-red-500: #b23a24;
-  --color-red-600: #922e1c;
-  --color-red-700: #742517;
-  --color-red-800: #591c11;
-  --color-red-900: #40140c;
-  --color-red-950: #290c07;
-
-  /* Warning — amber-gold, not stock vivid yellow/amber. 500 matches --color-warning. */
-  --color-amber-50: #fbf4e6;
-  --color-amber-100: #f5e3bd;
-  --color-amber-200: #eccb84;
-  --color-amber-300: #deac4c;
-  --color-amber-400: #c99524;
-  --color-amber-500: #b8860b;
-  --color-amber-600: #966d09;
-  --color-amber-700: #755408;
-  --color-amber-800: #573e06;
-  --color-amber-900: #3d2b04;
-  --color-amber-950: #241902;
-  /* `yellow-*` classes alias the same ramp, since this codebase only uses
-	   yellow for the same "early dismissal"/pending-style badges amber covers. */
-  --color-yellow-50: var(--color-amber-50);
-  --color-yellow-100: var(--color-amber-100);
-  --color-yellow-200: var(--color-amber-200);
-  --color-yellow-300: var(--color-amber-300);
-  --color-yellow-400: var(--color-amber-400);
-  --color-yellow-500: var(--color-amber-500);
-  --color-yellow-600: var(--color-amber-600);
-  --color-yellow-700: var(--color-amber-700);
-  --color-yellow-800: var(--color-amber-800);
-  --color-yellow-900: var(--color-amber-900);
-  --color-yellow-950: var(--color-amber-950);
-
-  /* Info — muted dusty teal, so "blue" badges (e.g. waitlisted/not-scheduled)
-	   don't read as a cold, out-of-palette accent next to terracotta/sage/cream. */
-  --color-blue-50: #eef4f3;
-  --color-blue-100: #d3e4e1;
-  --color-blue-200: #a9cac4;
-  --color-blue-300: #7cada5;
-  --color-blue-400: #56928a;
-  --color-blue-500: #3f766f;
-  --color-blue-600: #335f59;
-  --color-blue-700: #294b46;
-  --color-blue-800: #1f3835;
-  --color-blue-900: #162624;
-  --color-blue-950: #0d1615;
+  /* The names this app's screens already use, pointing at the roles above. */
+  --color-primary: var(--accent);
+  --color-primary-deep: var(--accent-ink);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--navy);
+  --color-accent: var(--navy);
+  --color-sidebar-bg: var(--navy);
+  --color-sidebar-text: rgba(255, 255, 255, 0.82);
+  --color-sidebar-active: rgba(255, 255, 255, 0.14);
+  --color-background: var(--ground);
+  --color-background-recessed: var(--raised);
+  --color-foreground: var(--text);
+  --color-muted: var(--muted);
+  --color-success: var(--positive);
+  --color-warning: #b45309;
+  --color-error: var(--negative);
 }
 
 @theme inline {
@@ -124,60 +65,177 @@
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-error: var(--color-error);
-  --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-body {
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-sans);
+@layer base {
+  body {
+    margin: 0;
+    color: var(--text);
+    background-color: var(--ground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* An app screen has no hero: the page title is 24px, panel titles 18px. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--text);
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Tables: rules and alignment. Grey sentence-case headers, no band, no zebra. */
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--rule);
+  }
+  tbody tr:hover {
+    background-color: var(--raised);
+  }
+  th {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    border-color: var(--control-border);
+    border-radius: var(--radius-control);
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-100);
+  }
+
+  label {
+    color: var(--label);
+  }
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
+/* The one title row each screen opens with. */
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  margin: 0;
 }
 
-.motif-card {
-  border: 1.5px dashed var(--color-gray-400);
-  border-radius: var(--radius-lg);
-  background: white;
+.page-subtitle {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
 }
 
-.motif-grain {
-  background-image: radial-gradient(rgba(122, 46, 14, 0.05) 1px, transparent 1px);
-  background-size: 3px 3px;
+/* Figures line up digit for digit wherever they appear. */
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
-.motif-button-primary {
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
-  border-radius: var(--radius-md);
-  box-shadow: 2px 2px 0 var(--color-foreground);
+/* The panel every block sits in: white on the ground, one hairline, nothing else. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
-.motif-hover-lift {
+/* Buttons: flat fills, one radius. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
   transition:
-    transform 150ms ease,
-    box-shadow 150ms ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
-.motif-hover-lift:hover {
-  transform: translateY(-2px);
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--control-border);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--hover);
 }
 
-@keyframes motif-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Fields */
+.form-input {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
 }
-.motif-fade-in {
-  animation: motif-fade-in 200ms ease-out both;
+.form-input:hover {
+  border-color: #b9c2cf;
+}
+.form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--label);
+  margin-bottom: 0.375rem;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cfd6e0;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #aab4c2;
 }

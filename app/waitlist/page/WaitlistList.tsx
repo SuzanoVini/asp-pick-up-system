@@ -27,7 +27,7 @@ const STATUS_ACTIONS = [
     from: 'waiting',
     to: 'offered',
     label: 'Offer',
-    color: 'bg-[#f3ece0] text-[#7a2e0e] hover:bg-[#e6d9c7]',
+    color: 'bg-[var(--navy-50)] text-[var(--navy-ink)] hover:bg-[var(--navy-100)]',
   },
   {
     from: 'offered',

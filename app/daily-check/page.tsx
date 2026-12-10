@@ -13,7 +13,7 @@ export default async function DailyCheckPage({ searchParams }: PageProps) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Daily Check</h1>
+        <h1 className="page-title">Daily Check</h1>
         <form className="flex items-center gap-2">
           <input
             type="date"

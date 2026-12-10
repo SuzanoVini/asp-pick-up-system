@@ -6,7 +6,7 @@ export default async function GuardiansPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Guardians</h1>
+      <h1 className="mb-6 page-title">Guardians</h1>
       <GuardianList {...data} />
     </div>
   );

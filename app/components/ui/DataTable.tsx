@@ -88,14 +88,14 @@ export function DataTable<T extends Record<string, unknown>>({
           />
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
+      <div className="card overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+          <thead>
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 ${
+                  className={`px-4 py-2.5 text-left text-xs font-medium text-[var(--muted)] ${
                     col.sortable ? 'cursor-pointer select-none hover:text-gray-700' : ''
                   }`}
                   onClick={col.sortable ? () => handleSort(col.key) : undefined}

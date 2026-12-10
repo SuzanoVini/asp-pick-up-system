@@ -14,19 +14,19 @@ interface TodaySummaryProps {
 
 export function TodaySummary({ cards, ...counts }: TodaySummaryProps) {
   const all = {
-    'Schools served': { value: counts.schoolsServed, icon: School, color: 'text-blue-500' },
-    Present: { value: counts.presentCount, icon: UserCheck, color: 'text-green-500' },
-    Absent: { value: counts.absentCount, icon: UserX, color: 'text-red-500' },
-    'Drop-off': { value: counts.dropOffCount, icon: Truck, color: 'text-gray-500' },
+    'Schools served': { value: counts.schoolsServed, icon: School },
+    Present: { value: counts.presentCount, icon: UserCheck },
+    Absent: { value: counts.absentCount, icon: UserX },
+    'Drop-off': { value: counts.dropOffCount, icon: Truck },
     'Total expected': {
       value: counts.totalExpected,
       icon: Users,
-      color: 'text-[var(--color-primary)]',
     },
     'To seat': {
       value: counts.unroutedCount,
       icon: AlertCircle,
-      color: counts.unroutedCount > 0 ? 'text-red-500' : 'text-gray-400',
+      // The one red figure: children still without a seat.
+      color: counts.unroutedCount > 0 ? 'text-[var(--accent)]' : 'text-[var(--text)]',
     },
   };
   return (

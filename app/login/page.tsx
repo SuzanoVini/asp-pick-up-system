@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Logo } from '@/components/layout/Logo';
 import { signIn } from '@/lib/supabase/auth';
+
+const appName = process.env.NEXT_PUBLIC_APP_NAME || 'ASP Manager';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -29,80 +30,47 @@ export default function LoginPage() {
     router.refresh();
   };
 
+  const field = (
+    id: 'email' | 'password',
+    label: string,
+    value: string,
+    set: (v: string) => void
+  ) => (
+    <div>
+      <label htmlFor={id} className="form-label">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={id}
+        value={value}
+        onChange={(event) => set(event.target.value)}
+        required
+        autoComplete={id === 'email' ? 'email' : 'current-password'}
+        className="form-input"
+      />
+    </div>
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div
-        className="w-full max-w-sm rounded-lg border p-8"
-        style={{
-          backgroundColor: 'white',
-          borderColor: 'var(--color-gray-200)',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-        }}
-      >
-        <div className="mb-6 flex justify-center">
-          <div className="rounded-lg p-1" style={{ backgroundColor: 'var(--color-sidebar-bg)' }}>
-            <Logo />
-          </div>
-        </div>
-
-        <h2 className="mb-6 text-center text-xl font-semibold">Sign in</h2>
-
+    <div className="flex min-h-[70vh] items-center justify-center px-4">
+      <div className="card w-full max-w-sm p-8">
+        <p className="mb-6 text-center text-2xl font-extrabold tracking-tight text-[var(--accent)]">
+          {appName}
+        </p>
+        <h2 className="mb-6 text-center text-lg">Sign in</h2>
         {error && (
           <div
-            className="mb-4 rounded-md px-4 py-3 text-sm"
-            style={{
-              backgroundColor: 'var(--color-red-50)',
-              color: 'var(--color-error)',
-              border: '1px solid var(--color-red-200)',
-            }}
+            role="alert"
+            className="mb-4 rounded-md border border-[var(--accent-100)] bg-[var(--accent-50)] px-4 py-3 text-sm text-[var(--accent-ink)]"
           >
             {error}
           </div>
         )}
-
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
-          <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-              className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2"
-              style={{
-                borderColor: 'var(--color-gray-300)',
-              }}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2"
-              style={{
-                borderColor: 'var(--color-gray-300)',
-              }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-md px-4 py-2 text-sm font-medium text-white transition-opacity disabled:opacity-50"
-            style={{ backgroundColor: 'var(--color-primary)' }}
-          >
+          {field('email', 'Email', email, setEmail)}
+          {field('password', 'Password', password, setPassword)}
+          <button type="submit" disabled={loading} className="btn btn-primary w-full">
             {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>

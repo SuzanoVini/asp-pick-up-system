@@ -12,7 +12,7 @@ export default async function AuditLogPage({ searchParams }: PageProps) {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Audit Log</h1>
+      <h1 className="mb-6 page-title">Audit Log</h1>
 
       <form className="mb-4 flex flex-wrap items-end gap-3">
         <div>
