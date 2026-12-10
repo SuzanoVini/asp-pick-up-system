@@ -14,16 +14,16 @@ COMMENT ON COLUMN asp_routes.helper_is_manual IS 'Chosen by hand, so seat change
 -- Staff already chosen by hand on a trip from today on stay chosen: the last choice in the log for
 -- that trip and role is the one it still has.
 UPDATE asp_routes route SET
-  driver_is_manual = route.driver_staff_id IS NOT NULL AND route.driver_staff_id::text = (
+  driver_is_manual = route.driver_staff_id IS NOT NULL AND COALESCE(route.driver_staff_id::text = (
     SELECT event.changes->>'staff_id' FROM asp_audit_events event
     WHERE event.entity_type = 'route' AND event.entity_id = route.id
       AND event.changes->>'role' = 'driver'
-    ORDER BY event.performed_at DESC LIMIT 1),
-  helper_is_manual = route.helper_staff_id IS NOT NULL AND route.helper_staff_id::text = (
+    ORDER BY event.performed_at DESC LIMIT 1), false),
+  helper_is_manual = route.helper_staff_id IS NOT NULL AND COALESCE(route.helper_staff_id::text = (
     SELECT event.changes->>'staff_id' FROM asp_audit_events event
     WHERE event.entity_type = 'route' AND event.entity_id = route.id
       AND event.changes->>'role' = 'helper'
-    ORDER BY event.performed_at DESC LIMIT 1)
+    ORDER BY event.performed_at DESC LIMIT 1), false)
 WHERE route.date >= public.asp_today();
 
 CREATE OR REPLACE FUNCTION public.asp_prefill_driver(p_route_id uuid)
@@ -37,7 +37,8 @@ DECLARE
   v_driver uuid;
   v_helper uuid;
 BEGIN
-  SELECT * INTO v_route FROM asp_routes WHERE id = p_route_id;
+  -- Locked, so two changes to the same trip work it out one after the other.
+  SELECT * INTO v_route FROM asp_routes WHERE id = p_route_id FOR UPDATE;
   -- Past days and finished trips stay as they were.
   IF NOT FOUND OR v_route.date < public.asp_today() OR v_route.status = 'completed' THEN
     RETURN;
@@ -91,7 +92,10 @@ BEGIN
   END IF;
 
   IF v_driver IS DISTINCT FROM v_route.driver_staff_id
-     OR v_helper IS DISTINCT FROM v_route.helper_staff_id THEN
+     OR v_helper IS DISTINCT FROM v_route.helper_staff_id
+     OR v_route.driver_name_snapshot IS DISTINCT FROM (SELECT name FROM asp_staff WHERE id = v_driver)
+     OR v_route.helper_name_snapshot IS DISTINCT FROM (SELECT name FROM asp_staff WHERE id = v_helper)
+  THEN
     UPDATE asp_routes SET
       driver_staff_id = v_driver,
       driver_name_snapshot = (SELECT name FROM asp_staff WHERE id = v_driver),
@@ -127,6 +131,28 @@ CREATE CONSTRAINT TRIGGER trip_staff_follow_seats
   AFTER INSERT OR UPDATE OR DELETE ON asp_route_stops
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION public.asp_trip_staff_follow_seats();
+
+-- Staff the previous version of the app sets for a vehicle and day stand in through the rules
+-- above, so a choice made by hand is never replaced.
+CREATE OR REPLACE FUNCTION public.asp_copy_vehicle_staff()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_row asp_staff_assignments%ROWTYPE := COALESCE(NEW, OLD);
+  v_route_id uuid;
+BEGIN
+  FOR v_route_id IN
+    SELECT id FROM asp_routes
+    WHERE date = v_row.date AND vehicle_id = v_row.vehicle_id AND status <> 'completed'
+  LOOP
+    PERFORM public.asp_prefill_driver(v_route_id);
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
 
 -- A different vehicle brings its own default staff.
 CREATE FUNCTION public.asp_trip_staff_follow_vehicle()

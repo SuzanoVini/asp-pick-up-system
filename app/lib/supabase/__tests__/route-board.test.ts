@@ -71,6 +71,14 @@ describe('the route board', () => {
       const sql = `SELECT driver_staff_id || ' ' || driver_name_snapshot AS text
         FROM asp_routes WHERE id = '${other}'`;
       expect(await list(db, sql)).toEqual([`${ids.driver} Driver One`]);
+
+      // Never in place of someone chosen by hand. (One vehicle a day each, so the car loses them.)
+      const van = await trip(db, WEEK_1);
+      await setStaff(db, van, 'driver', HELPER);
+      await db.exec(
+        `SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`
+      );
+      expect(await list(db, driver)).toEqual([HELPER, '-', '-']);
     });
 
     it('refuses a driver who is not working', async () => {
