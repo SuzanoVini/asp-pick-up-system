@@ -8,6 +8,9 @@ export interface DailyStudent {
   schoolName: string;
   schoolAddress: string | null;
   responsible: string | null;
+  /** The vehicle and trip the child rides in, if seated. */
+  trip: string | null;
+  isManualOverride: boolean;
   status: AttendanceStatus;
   dismissalTime: string | null;
   isUnusualTime: boolean;
@@ -32,6 +35,12 @@ const SECTION_BY_STATUS: Record<AttendanceStatus, Section> = {
 export interface SeatedStudent {
   student_id: string;
   responsible_staff_name_snapshot: string | null;
+  asp_routes?: { vehicle_name_snapshot: string | null; trip_label: string | null } | null;
+}
+
+function tripName(seat: SeatedStudent | undefined) {
+  const route = seat?.asp_routes;
+  return route ? [route.vehicle_name_snapshot, route.trip_label].filter(Boolean).join(' ') : null;
 }
 
 interface Details {
@@ -49,6 +58,8 @@ function toDailyStudent(result: AttendanceResult, details: Details): DailyStuden
     schoolName: school?.name ?? 'No school',
     schoolAddress: school?.address ?? null,
     responsible: seat?.responsible_staff_name_snapshot ?? null,
+    trip: tripName(seat),
+    isManualOverride: result.isManualOverride,
     status: result.status,
     dismissalTime: result.dismissalTime,
     isUnusualTime: result.dismissalTime !== null && result.dismissalTime !== plainTime,

@@ -2,6 +2,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { Settings } from '@/lib/settings/definitions';
 import { formatTime } from '@/lib/utils/times';
 import { AbsenceButton } from './AbsenceButton';
+import { ChangeStatusButton } from './ChangeStatusButton';
 import type { DailyStudent } from './categorize';
 
 export type DailyListColumn = Settings['dailyListColumns'][number];
@@ -31,7 +32,8 @@ interface StudentRowProps {
 function RowDetails({ student, options }: StudentRowProps) {
   const shows = (column: DailyListColumn) => options.columns.includes(column);
   return (
-    <div className="flex items-center gap-3 text-sm text-gray-500">
+    <div className="flex flex-wrap items-center justify-end gap-3 text-sm text-[var(--muted)]">
+      {student.trip && <span className="font-medium text-[var(--text)]">{student.trip}</span>}
       {shows('Responsible') && <span>{student.responsible}</span>}
       {shows('Address') && <span>{student.schoolAddress}</span>}
       {shows('Pickup time') && (
@@ -44,6 +46,7 @@ function RowDetails({ student, options }: StudentRowProps) {
         </span>
       )}
       <StatusBadge status={student.status} type="attendance" />
+      {student.isManualOverride && <span title="Status set by hand">✎</span>}
       {student.status !== 'A' && student.status !== 'N' && (
         <AbsenceButton
           date={options.date}
@@ -51,26 +54,29 @@ function RowDetails({ student, options }: StudentRowProps) {
           siblings={options.siblings[student.studentId] ?? []}
         />
       )}
+      <ChangeStatusButton student={student} date={options.date} />
     </div>
   );
 }
 
-/** Blue once the child has a seat. Yellow time when it is not the usual one. */
+/** Red when a child who is picked up has no seat yet. Yellow time when it is not the usual one. */
 export function StudentRow({ student, options }: StudentRowProps) {
   const { columns } = options;
   const shows = (column: DailyListColumn) => columns.includes(column);
+  const needsSeat = !student.isOnRoute && ['P', 'E', 'ED'].includes(student.status);
   return (
     <div
-      className={`flex items-center justify-between rounded-md border px-3 py-2 ${
-        student.isOnRoute ? 'border-blue-200 bg-blue-50' : 'border-gray-100 bg-white'
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 ${
+        needsSeat
+          ? 'border-[var(--accent-200)] bg-[var(--accent-50)]'
+          : 'border-[var(--rule)] bg-white'
       }`}
     >
       <div className="flex items-center gap-2">
-        <span
-          className={`text-sm font-medium ${student.isOnRoute ? 'text-blue-700' : 'text-gray-900'}`}
-        >
-          {student.studentName}
-        </span>
+        <span className="text-sm font-medium text-[var(--text)]">{student.studentName}</span>
+        {needsSeat && (
+          <Tag label="No seat" color="bg-[var(--accent-100)] text-[var(--accent-ink)]" />
+        )}
         {shows('Booster') && student.needsBooster && (
           <Tag label="Booster" color="bg-orange-100 text-orange-700" />
         )}

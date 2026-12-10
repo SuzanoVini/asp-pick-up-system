@@ -18,6 +18,8 @@ const student: DailyStudent = {
   needsBooster: true,
   usesHomeDropOff: false,
   isOnRoute: true,
+  trip: 'Van',
+  isManualOverride: false,
   reason: null,
 };
 

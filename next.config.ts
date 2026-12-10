@@ -31,6 +31,9 @@ const nextConfig: NextConfig = {
         destination: '/route-management',
         permanent: false,
       },
+      // Attendance and Daily Check were folded into Kids & Schools.
+      { source: '/attendance', destination: '/kids-and-schools', permanent: false },
+      { source: '/daily-check', destination: '/kids-and-schools', permanent: false },
     ];
   },
 };

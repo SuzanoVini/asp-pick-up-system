@@ -3,15 +3,9 @@
 import { useState } from 'react';
 import { clearManualOverrideAction, saveManualOverrideAction } from '@/actions/attendance';
 import { Modal } from '@/components/ui/Modal';
+import { ATTENDANCE_LABELS } from '@/components/ui/StatusBadge';
 
-const STATUSES = [
-  { value: 'P', label: 'Present' },
-  { value: 'A', label: 'Absent' },
-  { value: 'N', label: 'Not Scheduled' },
-  { value: 'E', label: 'Extra' },
-  { value: 'ED', label: 'Early Dismissal' },
-  { value: 'D', label: 'Drop-off only' },
-] as const;
+const STATUSES = Object.entries(ATTENDANCE_LABELS).map(([value, label]) => ({ value, label }));
 
 const PICKED_UP = ['P', 'E', 'ED'];
 

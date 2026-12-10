@@ -1,10 +1,12 @@
+// The sheet's colours: green present, red absent, yellow extra pick-up, blue non-attending day,
+// light magenta early dismissal, grey drop-off only.
 const attendanceColors: Record<string, { bg: string; text: string }> = {
-  P: { bg: 'bg-green-100', text: 'text-green-800' },
-  A: { bg: 'bg-red-100', text: 'text-red-800' },
-  N: { bg: 'bg-blue-100', text: 'text-blue-800' },
-  E: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
-  ED: { bg: 'bg-amber-50', text: 'text-amber-800' },
-  D: { bg: 'bg-gray-100', text: 'text-gray-800' },
+  P: { bg: 'bg-[#70ad47]', text: 'text-gray-950' },
+  A: { bg: 'bg-[#dc2626]', text: 'text-white' },
+  N: { bg: 'bg-[#4472c4]', text: 'text-white' },
+  E: { bg: 'bg-[#ffc000]', text: 'text-gray-950' },
+  ED: { bg: 'bg-[#c27ba0]', text: 'text-gray-950' },
+  D: { bg: 'bg-[#a5a5a5]', text: 'text-gray-950' },
 };
 
 const entityColors: Record<string, { bg: string; text: string }> = {
@@ -19,13 +21,13 @@ const entityColors: Record<string, { bg: string; text: string }> = {
   declined: { bg: 'bg-gray-100', text: 'text-gray-600' },
 };
 
-const attendanceLabels: Record<string, string> = {
+export const ATTENDANCE_LABELS: Record<string, string> = {
   P: 'Present',
   A: 'Absent',
-  N: 'Not Scheduled',
-  E: 'Extra',
-  ED: 'Early Dismissal',
-  D: 'Drop-off',
+  N: 'Non-attending day',
+  E: 'Extra pick-up',
+  ED: 'Early dismissal',
+  D: 'Drop-off only',
 };
 
 interface StatusBadgeProps {
@@ -36,11 +38,11 @@ interface StatusBadgeProps {
 export function StatusBadge({ status, type = 'entity' }: StatusBadgeProps) {
   const colors = type === 'attendance' ? attendanceColors : entityColors;
   const style = colors[status] ?? { bg: 'bg-gray-100', text: 'text-gray-800' };
-  const label = type === 'attendance' ? (attendanceLabels[status] ?? status) : status;
+  const label = type === 'attendance' ? (ATTENDANCE_LABELS[status] ?? status) : status;
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${style.bg} ${style.text}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${type === 'entity' ? 'capitalize' : ''} ${style.bg} ${style.text}`}
     >
       {label}
     </span>

@@ -47,9 +47,16 @@ describe('categorizeStudents', () => {
   });
 
   it('knows who is seated, and with whom', () => {
-    const seats = [{ student_id: 'E', responsible_staff_name_snapshot: 'Driver One' }];
+    const seats = [
+      {
+        student_id: 'E',
+        responsible_staff_name_snapshot: 'Driver One',
+        asp_routes: { vehicle_name_snapshot: 'Van', trip_label: '2nd' },
+      },
+    ];
     const { present } = categorizeStudents(day(), seats);
     expect(present.map((student) => student.isOnRoute)).toEqual([false, true, false]);
     expect(present[1]?.responsible).toBe('Driver One');
+    expect(present.map((student) => student.trip)).toEqual([null, 'Van 2nd', null]);
   });
 });

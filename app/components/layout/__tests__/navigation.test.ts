@@ -13,11 +13,11 @@ describe('navigation grouping', () => {
     expect(new Set(grouped.map((item) => item.href)).size).toBe(navItems.length);
   });
 
-  it('keeps Route Management, Calendar Rules, and Attendance flat in Daily', () => {
+  it('keeps Route Management, Calendar Rules, and Kids & Schools flat in Daily', () => {
     expect(DAILY_NAV_ITEMS.map((item) => item.href)).toEqual([
       '/route-management',
       '/calendar-rules',
-      '/attendance',
+      '/kids-and-schools',
     ]);
   });
 
@@ -32,7 +32,6 @@ describe('navigation grouping', () => {
         '/schools',
         '/guardians',
         '/enrollments',
-        '/kids-and-schools',
         '/waitlist',
         '/former-students',
       ])

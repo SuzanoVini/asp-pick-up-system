@@ -12,13 +12,15 @@ describe('route management navigation', () => {
     expect(hrefs).not.toContain('/routes');
   });
 
-  test('redirects the removed legacy route planner', async () => {
+  test('redirects removed screens to the ones that replaced them', async () => {
     await expect(nextConfig.redirects?.()).resolves.toEqual([
       {
         source: '/routes/:path*',
         destination: '/route-management',
         permanent: false,
       },
+      { source: '/attendance', destination: '/kids-and-schools', permanent: false },
+      { source: '/daily-check', destination: '/kids-and-schools', permanent: false },
     ]);
   });
 });

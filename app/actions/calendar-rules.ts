@@ -20,7 +20,7 @@ export async function createCalendarRuleAction(formData: Record<string, unknown>
     const data = await rulesDb.createCalendarRule(supabase, parsed.data);
     await recalculatePlans(supabase);
     revalidatePath('/calendar-rules');
-    revalidatePath('/attendance');
+    revalidatePath('/kids-and-schools');
     return { data };
   } catch {
     return { error: { _form: ['Could not create calendar rule. Please try again.'] } };
@@ -38,7 +38,7 @@ export async function updateCalendarRuleAction(id: string, formData: Record<stri
     const data = await rulesDb.updateCalendarRule(supabase, id, parsed.data);
     await recalculatePlans(supabase);
     revalidatePath('/calendar-rules');
-    revalidatePath('/attendance');
+    revalidatePath('/kids-and-schools');
     return { data };
   } catch {
     return { error: { _form: ['Could not update calendar rule. Please try again.'] } };
@@ -51,7 +51,7 @@ export async function toggleRuleActiveAction(id: string, isActive: boolean) {
   await recalculatePlans(supabase);
 
   revalidatePath('/calendar-rules');
-  revalidatePath('/attendance');
+  revalidatePath('/kids-and-schools');
   return { data };
 }
 
@@ -61,7 +61,7 @@ export async function deleteCalendarRuleAction(id: string) {
   await recalculatePlans(supabase);
 
   revalidatePath('/calendar-rules');
-  revalidatePath('/attendance');
+  revalidatePath('/kids-and-schools');
 }
 
 /** Who a rule would affect, before it is saved. */

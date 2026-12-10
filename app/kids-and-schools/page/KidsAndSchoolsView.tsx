@@ -42,23 +42,27 @@ export function KidsAndSchoolsView({
 }: KidsAndSchoolsViewProps) {
   const [sortBy, setSortBy] = useState<'school' | 'name'>('school');
 
-  const sortedPresent = sortStudents(present, sortBy);
-  const sortedDropOff = sortStudents(dropOff, sortBy);
-  const sortedAbsent = sortStudents(absent, sortBy);
-
-  const presentBySchool = groupBySchool(sortedPresent);
-  const dropOffBySchool = groupBySchool(sortedDropOff);
-
   const unrouted = present.filter((s) => !s.isOnRoute);
+  const sections = [
+    { title: 'Picked up', icon: Users, color: 'text-[#70ad47]', students: present },
+    { title: 'Drop-off only', icon: Users, color: 'text-[#a5a5a5]', students: dropOff },
+    { title: 'Absent', icon: UserX, color: 'text-[#dc2626]', students: absent },
+    {
+      title: 'Non-attending day',
+      icon: CalendarOff,
+      color: 'text-[#4472c4]',
+      students: notScheduled,
+    },
+  ];
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-4 text-sm text-gray-600">
-          <span>Present: {present.length}</span>
-          <span>Drop-off: {dropOff.length}</span>
+          <span>Picked up: {present.length}</span>
+          <span>Drop-off only: {dropOff.length}</span>
           <span>Absent: {absent.length}</span>
-          <span>Not Scheduled: {notScheduled.length}</span>
+          <span>Non-attending day: {notScheduled.length}</span>
           {unrouted.length > 0 && (
             <span className="font-medium text-red-600">To seat: {unrouted.length}</span>
           )}
@@ -81,100 +85,30 @@ export function KidsAndSchoolsView({
         </div>
       </div>
 
-      {/* Present Section */}
-      {present.length > 0 && (
-        <div className="mb-6">
-          <div className="mb-3 flex items-center gap-2">
-            <Users size={18} className="text-green-600" />
-            <h2 className="text-lg font-semibold text-gray-800">Present ({present.length})</h2>
-          </div>
-          <div className="space-y-3">
-            {Object.entries(presentBySchool)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([schoolName, students]) => (
-                <SchoolGroup
-                  key={schoolName}
-                  schoolName={schoolName}
-                  students={students}
-                  options={options}
-                />
-              ))}
-          </div>
-        </div>
-      )}
-
-      {/* Drop-off Only Section */}
-      {dropOff.length > 0 && (
-        <div className="mb-6">
-          <div className="mb-3 flex items-center gap-2">
-            <Users size={18} className="text-gray-500" />
-            <h2 className="text-lg font-semibold text-gray-800">
-              Drop-off Only ({dropOff.length})
-            </h2>
-          </div>
-          <div className="space-y-3">
-            {Object.entries(dropOffBySchool)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([schoolName, students]) => (
-                <SchoolGroup
-                  key={schoolName}
-                  schoolName={schoolName}
-                  students={students}
-                  options={options}
-                />
-              ))}
-          </div>
-        </div>
-      )}
-
-      {/* Absent Section */}
-      {absent.length > 0 && (
-        <div className="mb-6">
-          <div className="mb-3 flex items-center gap-2">
-            <UserX size={18} className="text-red-500" />
-            <h2 className="text-lg font-semibold text-gray-800">Absent ({absent.length})</h2>
-          </div>
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <div className="space-y-1">
-              {sortedAbsent.map((s) => (
-                <div
-                  key={s.studentId}
-                  className="flex items-center justify-between text-sm text-red-700"
-                >
-                  <span>{s.studentName}</span>
-                  <span className="text-gray-500">{s.schoolName}</span>
-                </div>
-              ))}
+      {sections.map(
+        ({ title, icon: Icon, color, students }) =>
+          students.length > 0 && (
+            <div key={title} className="mb-6">
+              <div className="mb-3 flex items-center gap-2">
+                <Icon size={18} className={color} />
+                <h2>
+                  {title} ({students.length})
+                </h2>
+              </div>
+              <div className="space-y-3">
+                {Object.entries(groupBySchool(sortStudents(students, sortBy)))
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([schoolName, group]) => (
+                    <SchoolGroup
+                      key={schoolName}
+                      schoolName={schoolName}
+                      students={group}
+                      options={options}
+                    />
+                  ))}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Not Scheduled Section */}
-      {notScheduled.length > 0 && (
-        <div className="mb-6">
-          <div className="mb-3 flex items-center gap-2">
-            <CalendarOff size={18} className="text-blue-500" />
-            <h2 className="text-lg font-semibold text-gray-800">
-              Not Scheduled ({notScheduled.length})
-            </h2>
-          </div>
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <div className="space-y-1">
-              {[...notScheduled]
-                .sort((a, b) => a.studentName.localeCompare(b.studentName))
-                .map((s) => (
-                  <div
-                    key={s.studentId}
-                    className="flex items-center justify-between text-sm text-blue-700"
-                  >
-                    <span>{s.studentName}</span>
-                    <span className="text-gray-500">{s.reason ?? s.schoolName}</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-        </div>
+          )
       )}
 
       {present.length === 0 &&
