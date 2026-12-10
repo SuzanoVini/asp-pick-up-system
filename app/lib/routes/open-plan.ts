@@ -67,7 +67,8 @@ export async function recalculatePlans(supabase: Db) {
     for (const date of await getDraftPlanDates(supabase, todayInTimeZone(timezone))) {
       await materializeAttendanceForDate(supabase, date);
     }
-  } catch {
-    // The change itself is saved, and opening a plan recalculates it again.
+  } catch (error) {
+    // The change itself is saved, and the board and every export recalculate it again.
+    logger.error('Plan recalculation failed', error);
   }
 }

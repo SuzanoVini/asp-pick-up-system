@@ -160,7 +160,16 @@ describe('the route board', () => {
       for (const number of [1, 2, 3]) {
         await seat(db, van, number);
       }
+      const present = `SELECT present_count AS count FROM asp_route_plans WHERE plan_date = '${WEEK_1}'`;
+      const before = (await queryOne<{ count: number }>(db, present)).count;
+      await db.query(
+        `INSERT INTO asp_plan_changes(plan_id, kind, subject_id, subject_name, detail)
+         SELECT id, 'time', $1, 'Kid 1', 'later' FROM asp_route_plans WHERE plan_date = $2`,
+        [kid(1), WEEK_1]
+      );
       await db.query('SELECT public.asp_delete_student($1)', [kid(1)]);
+      expect((await queryOne<{ count: number }>(db, present)).count).toBe(before - 1);
+      expect(await changes(db, WEEK_1)).toEqual([]);
       expect(await seats(db, WEEK_1)).toEqual(['Van 2: Kid 2', 'Van 3: Kid 3']);
       const left = await queryOne<{ count: number }>(
         db,
