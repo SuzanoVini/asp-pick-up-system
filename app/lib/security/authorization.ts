@@ -9,17 +9,17 @@ export interface AuthorizedUser {
 }
 
 export async function getAuthorizedUser(supabase: Db): Promise<AuthorizedUser> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  // The token is checked against the project's public signing key here, without a trip to the
+  // auth server on every request.
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims.sub;
+  if (!userId) {
     throw new Error('Not authenticated');
   }
 
   return {
-    id: user.id,
-    role: (await getUserRole(supabase, user.id)) ?? 'staff',
+    id: userId,
+    role: (await getUserRole(supabase, userId)) ?? 'staff',
   };
 }
 

@@ -1,3 +1,5 @@
+import { after } from 'next/server';
+import { logger } from '@/lib/logger';
 import { loadAttendanceDay } from '@/lib/services/attendance/loadAttendanceDay';
 import type { Db } from '@/lib/supabase/db';
 import {
@@ -15,18 +17,39 @@ async function startPlan(supabase: Db, date: string) {
   return createPlan(supabase, date, toRows(results), settings.newDayStartsWith === 'last_week');
 }
 
+interface OpenOptions {
+  start?: boolean;
+  /**
+   * Bring attendance up to date after the page is sent rather than before. Every change that
+   * affects attendance already does this itself, so a page only repeats it as a safety net, and
+   * waiting for it made every click on the route board slow.
+   */
+  syncLater?: boolean;
+}
+
 /**
  * A day's plan, up to date with attendance. Today's is started if there is none. Another day's is
  * started only on request, so that it doesn't copy last week's seats too soon.
  */
-export async function openPlan(supabase: Db, date: string, options: { start?: boolean } = {}) {
-  const plan = await getPlanForDate(supabase, date);
-  const today = todayInTimeZone((await getSystemSettings(supabase)).timezone);
+export async function openPlan(supabase: Db, date: string, options: OpenOptions = {}) {
+  const [plan, settings] = await Promise.all([
+    getPlanForDate(supabase, date),
+    getSystemSettings(supabase),
+  ]);
+  const today = todayInTimeZone(settings.timezone);
   if (date < today) {
     return plan;
   }
   if (plan?.status === 'draft') {
-    await materializeAttendanceForDate(supabase, date);
+    if (options.syncLater) {
+      after(() =>
+        materializeAttendanceForDate(supabase, date).catch((error: unknown) =>
+          logger.error('Attendance sync failed', error)
+        )
+      );
+    } else {
+      await materializeAttendanceForDate(supabase, date);
+    }
     return plan;
   }
   if (!plan && weekdayOf(date) && (options.start || date === today)) {

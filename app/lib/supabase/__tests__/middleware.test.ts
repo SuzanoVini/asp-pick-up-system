@@ -1,10 +1,10 @@
 import { NextRequest } from 'next/server';
 
-const getUser = jest.fn();
+const getClaims = jest.fn();
 const maybeSingle = jest.fn();
 jest.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
-    auth: { getUser },
+    auth: { getClaims },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
   }),
 }));
@@ -53,7 +53,7 @@ describe('supabase auth middleware', () => {
     ['a signed-out visitor', null, '/no-access', '/login'],
     ['a signed-out visitor', null, '/login', null],
   ])('%s opening a page (%#)', async (_label, profile, path, redirect) => {
-    getUser.mockResolvedValue({ data: { user: profile ? { id: 'user-1' } : null } });
+    getClaims.mockResolvedValue({ data: profile ? { claims: { sub: 'user-1' } } : null });
     maybeSingle.mockResolvedValue(profile);
 
     const response = await updateSession(new NextRequest(`https://example.test${path}`));

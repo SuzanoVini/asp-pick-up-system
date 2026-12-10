@@ -15,6 +15,7 @@ jest.mock('@/lib/supabase/route-plans', () => ({
   getPlanById: jest.fn(),
   getDraftPlanDates: jest.fn(),
 }));
+jest.mock('next/server', () => ({ after: jest.fn() }));
 jest.mock('../materialize-attendance', () => ({
   materializeAttendanceForDate: jest.fn(),
   toRows: () => [],
@@ -52,6 +53,17 @@ beforeEach(() => {
 });
 
 describe('openPlan', () => {
+  it('brings a draft up to date after the page is sent when asked to', async () => {
+    const { after } = jest.requireMock<{ after: jest.Mock }>('next/server');
+    mockPlans.mockResolvedValue({ id: 'plan-1', status: 'draft' });
+    mockMaterialize.mockResolvedValue([]);
+    await openPlan(supabase, MONDAY, { syncLater: true });
+    expect(mockMaterialize).not.toHaveBeenCalled();
+    const [[later]] = after.mock.calls as [[() => Promise<void>]];
+    await later();
+    expect(mockMaterialize).toHaveBeenCalledWith(supabase, MONDAY);
+  });
+
   it("starts today's plan from last week's, and returns it fetched by id", async () => {
     mockCreate.mockResolvedValue('plan-1');
     mockById.mockResolvedValue({ id: 'plan-1' });

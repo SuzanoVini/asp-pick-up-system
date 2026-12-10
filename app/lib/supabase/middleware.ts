@@ -37,12 +37,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Verified locally with the project's public signing key; it still refreshes an expired session.
+  const { data } = await supabase.auth.getClaims();
 
   const { pathname } = request.nextUrl;
-  const allowedPath = await pathFor(supabase, user?.id, pathname);
+  const allowedPath = await pathFor(supabase, data?.claims.sub, pathname);
   if (allowedPath !== pathname) {
     const url = request.nextUrl.clone();
     url.pathname = allowedPath;

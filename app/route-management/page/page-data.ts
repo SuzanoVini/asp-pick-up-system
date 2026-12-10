@@ -15,7 +15,7 @@ export async function loadRouteManagementPageData(searchDate: string | undefined
   const today = todayInTimeZone(settings.timezone);
   const date = isoDateSchema.safeParse(searchDate).data ?? today;
 
-  const plan = await openPlan(supabase, date);
+  const plan = await openPlan(supabase, date, { syncLater: true });
   const canStart = date >= today && weekdayOf(date) !== null;
   if (plan) {
     return { date, canStart, planId: plan.id, ...(await loadBoard(supabase, plan, settings)) };
