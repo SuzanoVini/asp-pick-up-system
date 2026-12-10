@@ -68,7 +68,7 @@ export function RouteManagementBoard({ planId, trips, unroutedStudents, ...props
           Add trip
         </button>
         <Checkbox checked={wholeSchool} onChange={setWholeSchool}>
-          Order and responsible apply to the whole school
+          Fill in the whole school (responsible only where nobody is chosen yet)
         </Checkbox>
         {armed && <span className="text-xs text-gray-500">Pick a seat…</span>}
         <div className="ml-auto">
