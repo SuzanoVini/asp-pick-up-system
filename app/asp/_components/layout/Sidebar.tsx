@@ -34,10 +34,19 @@ function NavLink({
   );
 }
 
-/** `backLink` leads out of the pick-up section when it sits inside a bigger app. */
-export function Sidebar({ backLink }: { backLink?: NavItem }) {
+interface SidebarProps {
+  /** Leads out of the pick-up section when it sits inside a bigger app. */
+  backLink?: NavItem;
+  /** On phones, a host app's own menu button can open and close the sidebar instead of ours. */
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+}
+
+export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const hosted = hostOpen !== undefined;
+  const mobileOpen = hosted ? hostOpen : ownOpen;
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -63,7 +72,7 @@ export function Sidebar({ backLink }: { backLink?: NavItem }) {
     });
   };
 
-  const closeMobile = () => setMobileOpen(false);
+  const closeMobile = () => (hosted ? onMobileClose?.() : setOwnOpen(false));
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
@@ -121,14 +130,16 @@ export function Sidebar({ backLink }: { backLink?: NavItem }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        className="fixed top-3 left-3 z-50 rounded-md p-2 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)] lg:hidden"
-        aria-label="Open navigation"
-      >
-        <Menu size={20} />
-      </button>
+      {!hosted && (
+        <button
+          type="button"
+          onClick={() => setOwnOpen(true)}
+          className="fixed top-3 left-3 z-50 rounded-md p-2 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)] lg:hidden"
+          aria-label="Open navigation"
+        >
+          <Menu size={20} />
+        </button>
+      )}
 
       {mobileOpen && (
         <button
@@ -145,7 +156,8 @@ export function Sidebar({ backLink }: { backLink?: NavItem }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col bg-[var(--navy)] pt-2 transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 ${
+        // A host app with a fixed top bar sets --asp-top so the sidebar opens below it.
+        className={`fixed top-[var(--asp-top,0px)] bottom-0 left-0 z-50 flex w-60 flex-col bg-[var(--navy)] pt-2 transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
