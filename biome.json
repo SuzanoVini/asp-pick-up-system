@@ -14,7 +14,7 @@
       "!dist",
       "!build",
       "!eslint-rules",
-      "!app/lib/supabase/types.ts"
+      "!app/asp/_lib/supabase/types.ts"
     ]
   },
   "formatter": {

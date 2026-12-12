@@ -42,8 +42,8 @@ export default defineConfig([
           basePath: import.meta.dirname,
           zones: [
             {
-              target: ['./app/components/**/*', './app/**/page.tsx', './app/**/layout.tsx'],
-              from: ['./app/lib/supabase/client.ts', './app/lib/supabase/server.ts'],
+              target: ['./app/asp/_components/**/*', './app/**/page.tsx', './app/**/layout.tsx'],
+              from: ['./app/asp/_lib/supabase/client.ts', './app/asp/_lib/supabase/server.ts'],
               message: 'Use a data hook, repository, or service from presentation code.',
             },
           ],
@@ -80,7 +80,7 @@ export default defineConfig([
         {
           modules: ['@/lib/supabase/client', '@/lib/supabase/server'],
           bindings: ['createClient'],
-          layers: ['/app/components/'],
+          layers: ['/app/asp/_components/'],
           extensions: ['.tsx'],
         },
       ],
@@ -92,7 +92,7 @@ export default defineConfig([
     // that turns the rule on: for a file matched by both, flat config applies
     // the later block's rules last, so an "off" placed earlier is silently
     // overridden by the "error" that follows it.
-    files: ['app/lib/logger.ts'],
+    files: ['app/asp/_lib/logger.ts'],
     rules: {
       'quality/no-direct-console': 'off',
     },
@@ -160,7 +160,7 @@ export default defineConfig([
     '**/*.tsbuildinfo',
     'package-lock.json',
     'app/generated/**',
-    'app/lib/supabase/types.ts', // Generated database schema, not hand-maintained source.
+    'app/asp/_lib/supabase/types.ts', // Generated database schema, not hand-maintained source.
     '.next/**',
     'out/**',
     '.vercel/**',

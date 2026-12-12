@@ -1,5 +1,24 @@
 import type { NextConfig } from 'next';
 
+const ASP_PAGES = [
+  'audit',
+  'calendar-rules',
+  'enrollments',
+  'former-students',
+  'guardians',
+  'import',
+  'kids-and-schools',
+  'route-history',
+  'route-management',
+  'schools',
+  'settings',
+  'staff',
+  'staff-schedule',
+  'students',
+  'vehicles',
+  'waitlist',
+];
+
 const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
@@ -26,14 +45,20 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      {
-        source: '/routes/:path*',
-        destination: '/route-management',
-        permanent: false,
-      },
+      // The pick-up screens live under /asp, as they do inside the gym app; old links still work.
+      { source: '/', destination: '/asp', permanent: false },
+      ...ASP_PAGES.map((page) => ({
+        source: `/${page}/:path*`,
+        destination: `/asp/${page}/:path*`,
+        permanent: true,
+      })),
+      { source: '/routes/:path*', destination: '/asp/route-management', permanent: false },
       // Attendance and Daily Check were folded into Kids & Schools.
-      { source: '/attendance', destination: '/kids-and-schools', permanent: false },
-      { source: '/daily-check', destination: '/kids-and-schools', permanent: false },
+      ...['/attendance', '/daily-check', '/asp/attendance', '/asp/daily-check'].map((source) => ({
+        source,
+        destination: '/asp/kids-and-schools',
+        permanent: false,
+      })),
     ];
   },
 };

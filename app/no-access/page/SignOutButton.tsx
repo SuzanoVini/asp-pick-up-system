@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { signOut } from '@/lib/supabase/auth';
+import { signOut } from '@/asp/_lib/supabase/auth';
 
 export function SignOutButton() {
   const router = useRouter();

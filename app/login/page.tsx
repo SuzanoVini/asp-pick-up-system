@@ -2,9 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { signIn } from '@/lib/supabase/auth';
+import { signIn } from '@/asp/_lib/supabase/auth';
 
 const appName = process.env.NEXT_PUBLIC_APP_NAME || 'ASP Manager';
+// Set only on the public demo site, whose data is all made up.
+const demoEmail = process.env.NEXT_PUBLIC_DEMO_EMAIL;
+const demoPassword = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -15,10 +18,14 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    await signInWith(email, password);
+  };
+
+  const signInWith = async (withEmail: string, withPassword: string) => {
     setError('');
     setLoading(true);
 
-    const signInError = await signIn(email, password);
+    const signInError = await signIn(withEmail, withPassword);
 
     if (signInError) {
       setError(signInError);
@@ -26,7 +33,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push('/');
+    router.push('/asp');
     router.refresh();
   };
 
@@ -53,7 +60,7 @@ export default function LoginPage() {
   );
 
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--ground)] px-4">
       <div className="card w-full max-w-sm p-8">
         <p className="mb-6 text-center text-2xl font-extrabold tracking-tight text-[var(--accent)]">
           {appName}
@@ -74,6 +81,16 @@ export default function LoginPage() {
             {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
+        {demoEmail && demoPassword && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void signInWith(demoEmail, demoPassword)}
+            className="btn btn-secondary mt-3 w-full"
+          >
+            Explore the demo
+          </button>
+        )}
       </div>
     </div>
   );
