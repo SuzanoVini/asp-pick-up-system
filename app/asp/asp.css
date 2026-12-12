@@ -1,0 +1,212 @@
+/* The pick-up section's look, scoped to .asp-root so it never reaches other screens of an app
+   that hosts it. The gym system's design, so the two read as one: an accent ladder in GB red.
+   The full hue goes only on small marks; its pale tints carry the areas. Surfaces are flat:
+   white on a faintly cool ground, one hairline, no shadow. Values match the gym app's. */
+
+.asp-root {
+  /* Roles: GB red on the action, the main data and bad news; navy on the shell and titles. */
+  --ground: #f4f6f9;
+  --surface: #ffffff;
+  --raised: #f6f8fb;
+  --hover: #eef2f7;
+  --border: #e2e7ee;
+  --rule: #edf0f5;
+  --control-border: #d3dae4;
+  --text: #172033;
+  --muted: #5d6675;
+  --label: #3f4859;
+  --navy: #1e3a8a;
+  --navy-ink: #172554;
+  --navy-50: #eef3fb;
+  --navy-100: #dbe5f6;
+  --navy-300: #93a9d8;
+  --accent: #dc2626;
+  --accent-hover: #b91c1c;
+  --accent-ink: #991b1b;
+  --accent-50: #fef4f4;
+  --accent-100: #fde3e3;
+  --accent-200: #fbc9c9;
+  --positive: #15803d;
+  --negative: #b91c1c;
+  --radius-card: 10px;
+  --radius-control: 6px;
+
+  /* The names this app's screens already use, pointing at the roles above. */
+  --color-primary: var(--accent);
+  --color-primary-deep: var(--accent-ink);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--navy);
+  --color-accent: var(--navy);
+  --color-sidebar-bg: var(--navy);
+  --color-sidebar-text: rgba(255, 255, 255, 0.82);
+  --color-sidebar-active: rgba(255, 255, 255, 0.14);
+  --color-background: var(--ground);
+  --color-background-recessed: var(--raised);
+  --color-foreground: var(--text);
+  --color-muted: var(--muted);
+  --color-success: var(--positive);
+  --color-warning: #b45309;
+  --color-error: var(--negative);
+
+  color: var(--text);
+  background-color: var(--ground);
+  font-family: var(--font-sans, inherit);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* An app screen has no hero: the page title is 24px, panel titles 18px. */
+.asp-root h1,
+.asp-root h2,
+.asp-root h3,
+.asp-root h4 {
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.asp-root button:focus-visible,
+.asp-root a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tables: rules and alignment. Grey sentence-case headers, no band, no zebra. */
+.asp-root table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.asp-root tbody tr {
+  border-bottom: 1px solid var(--rule);
+}
+
+.asp-root tbody tr:hover {
+  background-color: var(--raised);
+}
+
+.asp-root th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.asp-root input,
+.asp-root select,
+.asp-root textarea {
+  font-family: inherit;
+  border-color: var(--control-border);
+  border-radius: var(--radius-control);
+}
+
+.asp-root input:focus,
+.asp-root select:focus,
+.asp-root textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-100);
+}
+
+.asp-root label {
+  color: var(--label);
+}
+
+/* The one title row each screen opens with. */
+.asp-root .page-title {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  margin: 0;
+}
+
+.asp-root .page-subtitle {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+/* Figures line up digit for digit wherever they appear. */
+.asp-root .num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The panel every block sits in: white on the ground, one hairline, nothing else. */
+.asp-root .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+/* Buttons: flat fills, one radius. */
+.asp-root .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.asp-root .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.asp-root .btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.asp-root .btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.asp-root .btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--control-border);
+}
+
+.asp-root .btn-secondary:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* Fields */
+.asp-root .form-input {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+}
+
+.asp-root .form-input:hover {
+  border-color: #b9c2cf;
+}
+
+.asp-root .form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--label);
+  margin-bottom: 0.375rem;
+}
