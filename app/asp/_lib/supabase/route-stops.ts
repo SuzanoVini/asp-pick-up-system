@@ -51,7 +51,7 @@ export async function assignRouteStudent(
     seatNumber?: number | null | undefined;
   }
 ) {
-  const { data, error } = await supabase.rpc('assign_route_student', {
+  const { data, error } = await supabase.rpc('asp_assign_route_student', {
     p_route_id: seat.routeId,
     p_student_id: seat.studentId,
     p_responsible_staff_id: seat.responsibleStaffId,
@@ -64,7 +64,7 @@ export async function assignRouteStudent(
 }
 
 export async function assignRouteSchoolGroup(supabase: Db, routeId: string, schoolId: string) {
-  const { data, error } = await supabase.rpc('assign_route_school_group', {
+  const { data, error } = await supabase.rpc('asp_assign_route_school_group', {
     p_route_id: routeId,
     p_school_id: schoolId,
   });
@@ -75,7 +75,7 @@ export async function assignRouteSchoolGroup(supabase: Db, routeId: string, scho
 }
 
 export async function removeRouteStop(supabase: Db, stopId: string) {
-  const { data, error } = await supabase.rpc('remove_route_stop', { p_stop_id: stopId });
+  const { data, error } = await supabase.rpc('asp_remove_route_stop', { p_stop_id: stopId });
   if (error) {
     throw error;
   }
@@ -88,7 +88,7 @@ export async function moveRouteStop(
   targetRouteId: string,
   seatNumber?: number | null
 ) {
-  const { data, error } = await supabase.rpc('move_route_stop', {
+  const { data, error } = await supabase.rpc('asp_move_route_stop', {
     p_stop_id: stopId,
     p_target_route_id: targetRouteId,
     p_seat_number: seatNumber ?? null,
@@ -100,7 +100,7 @@ export async function moveRouteStop(
 }
 
 export async function repositionRouteStopSeat(supabase: Db, stopId: string, seatNumber: number) {
-  const { data, error } = await supabase.rpc('reposition_route_stop_seat', {
+  const { data, error } = await supabase.rpc('asp_reposition_route_stop_seat', {
     p_stop_id: stopId,
     p_seat_number: seatNumber,
   });

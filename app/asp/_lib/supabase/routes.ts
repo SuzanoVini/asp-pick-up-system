@@ -14,7 +14,7 @@ export async function getRoutesForPlan(supabase: Db, planId: string): Promise<Ma
 }
 
 export async function createRouteLane(supabase: Db, planId: string) {
-  const { data, error } = await supabase.rpc('create_route_lane', { p_plan_id: planId });
+  const { data, error } = await supabase.rpc('asp_create_route_lane', { p_plan_id: planId });
   if (error) {
     throw error;
   }
@@ -22,7 +22,7 @@ export async function createRouteLane(supabase: Db, planId: string) {
 }
 
 export async function setRouteVehicle(supabase: Db, routeId: string, vehicleId: string | null) {
-  const { data, error } = await supabase.rpc('set_route_vehicle', {
+  const { data, error } = await supabase.rpc('asp_set_route_vehicle', {
     p_route_id: routeId,
     p_vehicle_id: vehicleId,
   });
@@ -33,7 +33,7 @@ export async function setRouteVehicle(supabase: Db, routeId: string, vehicleId: 
 }
 
 export async function deleteRouteLane(supabase: Db, routeId: string, confirmNonempty: boolean) {
-  const { data, error } = await supabase.rpc('delete_route_lane', {
+  const { data, error } = await supabase.rpc('asp_delete_route_lane', {
     p_route_id: routeId,
     p_confirm_nonempty: confirmNonempty,
   });

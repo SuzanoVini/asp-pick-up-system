@@ -27,7 +27,7 @@ describe('adding a child', () => {
     db = await createTestDatabase();
     await db.exec(`
       INSERT INTO auth.users(id) VALUES ('${ids.owner}');
-      INSERT INTO user_profiles(id, role) VALUES ('${ids.owner}', 'owner');
+      INSERT INTO user_profiles(id, full_name, role) VALUES ('${ids.owner}', 'Test User', 'owner');
       INSERT INTO asp_schools(id, name) VALUES ('${ids.school}', 'School One');
     `);
     await actAs(db, ids.owner);

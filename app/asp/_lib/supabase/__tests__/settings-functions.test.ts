@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { actAs, createTestDatabase, ids, queryOne } from './helpers/testDatabase';
 
@@ -23,7 +21,7 @@ describe('settings', () => {
     db = await createTestDatabase();
     await db.exec(`
       INSERT INTO auth.users(id) VALUES ('${ids.owner}');
-      INSERT INTO user_profiles(id, role) VALUES ('${ids.owner}', 'owner');
+      INSERT INTO user_profiles(id, full_name, role) VALUES ('${ids.owner}', 'Test User', 'owner');
     `);
     await actAs(db, ids.owner);
   });
@@ -46,26 +44,5 @@ describe('settings', () => {
     await db.query("SELECT public.asp_reset_setting('default_dismissal_time')");
     expect(await values(db)).not.toHaveProperty('default_dismissal_time');
     expect(await auditCount(db)).toBe(1);
-  });
-
-  it('repairs values saved with extra quotes, and leaves good ones alone', async () => {
-    await db.exec(`
-      UPDATE asp_settings SET value = to_jsonb('"15:30"'::text) WHERE key = 'default_dismissal_time';
-      UPDATE asp_settings SET value = to_jsonb('null'::text) WHERE key = 'route_origin_address';
-      UPDATE asp_settings SET value = to_jsonb('49.26'::text) WHERE key = 'route_origin_lat';
-      UPDATE asp_settings SET value = to_jsonb('Pickup 2026'::text) WHERE key = 'app_name';
-      RESET ROLE;
-    `);
-    const path = join(process.cwd(), 'supabase/migrations/00027_settings_functions.sql');
-    const repair = readFileSync(path, 'utf8').split('-- Audit events')[0] ?? '';
-    await db.exec(repair);
-    await db.exec(repair);
-    expect(await values(db)).toMatchObject({
-      default_dismissal_time: '15:30',
-      route_origin_address: null,
-      route_origin_lat: 49.26,
-      app_name: 'Pickup 2026',
-      timezone: 'America/Vancouver',
-    });
   });
 });

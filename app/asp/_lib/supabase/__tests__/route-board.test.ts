@@ -54,17 +54,17 @@ describe('the route board', () => {
 
     it('follows staff set by the previous version of the app', async () => {
       await db.exec(`INSERT INTO asp_staff_availability(staff_id, date) VALUES ('${ids.driver}', '${WEEK_1}');
-        SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`);
+        SELECT public.asp_upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`);
       const driver = `SELECT COALESCE(driver_staff_id::text, '-') AS text FROM asp_routes ORDER BY run_number`;
       expect(await list(db, driver)).toEqual([ids.driver, '-']);
       await db.exec(
-        `SELECT public.remove_staff_assignment_for_vehicle_date_role('${WEEK_1}', '${ids.vehicle}', 'driver')`
+        `SELECT public.asp_remove_staff_assignment_for_vehicle_date_role('${WEEK_1}', '${ids.vehicle}', 'driver')`
       );
       expect(await list(db, driver)).toEqual(['-', '-']);
 
       // A trip that gets that vehicle later picks the driver up too.
       await db.exec(
-        `SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${SMALL_CAR}', 'driver')`
+        `SELECT public.asp_upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${SMALL_CAR}', 'driver')`
       );
       expect(await list(db, driver)).toEqual(['-', ids.driver]);
       const other = await addTrip(db, WEEK_1, SMALL_CAR);
@@ -76,13 +76,13 @@ describe('the route board', () => {
       const van = await trip(db, WEEK_1);
       await setStaff(db, van, 'driver', HELPER);
       await db.exec(
-        `SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`
+        `SELECT public.asp_upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`
       );
       expect(await list(db, driver)).toEqual([HELPER, '-', '-']);
       const names = `SELECT COALESCE(driver_name_snapshot, '-') AS text FROM asp_routes ORDER BY run_number`;
       expect(await list(db, names)).toEqual(['Helper One', '-', '-']);
       await db.exec(
-        `SELECT public.remove_staff_assignment_for_vehicle_date_role('${WEEK_1}', '${ids.vehicle}', 'driver')`
+        `SELECT public.asp_remove_staff_assignment_for_vehicle_date_role('${WEEK_1}', '${ids.vehicle}', 'driver')`
       );
       expect(await list(db, names)).toEqual(['Helper One', '-', '-']);
     });
@@ -119,9 +119,9 @@ describe('the route board', () => {
     it('seats as many of a school as fit', async () => {
       const car = await trip(db, WEEK_1, SMALL_CAR);
       await seat(db, car, 1, 2);
-      await db.query('SELECT public.assign_route_school_group($1, $2)', [car, OTHER_SCHOOL]);
+      await db.query('SELECT public.asp_assign_route_school_group($1, $2)', [car, OTHER_SCHOOL]);
       expect(await seats(db, WEEK_1)).toEqual(['Car 1: Kid 3', 'Car 2: Kid 1']);
-      const again = db.query('SELECT public.assign_route_school_group($1, $2)', [
+      const again = db.query('SELECT public.asp_assign_route_school_group($1, $2)', [
         car,
         OTHER_SCHOOL,
       ]);
@@ -129,7 +129,7 @@ describe('the route board', () => {
     });
 
     it('needs a vehicle', async () => {
-      const sql = `SELECT (public.create_route_lane(id)).id FROM asp_route_plans`;
+      const sql = `SELECT (public.asp_create_route_lane(id)).id FROM asp_route_plans`;
       const { id } = await queryOne<{ id: string }>(db, sql);
       await expect(seat(db, id, 1)).rejects.toThrow('Choose a vehicle');
     });
@@ -139,7 +139,7 @@ describe('the route board', () => {
       await seat(db, van, 1, 4);
       await seat(db, van, 2, 2);
       await seat(db, van, 3, 3);
-      await db.query('SELECT public.set_route_vehicle($1, $2)', [van, SMALL_CAR]);
+      await db.query('SELECT public.asp_set_route_vehicle($1, $2)', [van, SMALL_CAR]);
       expect(await seats(db, WEEK_1)).toEqual(['Car 1: Kid 3', 'Car 2: Kid 2']);
       const named = ['unseated: Kid 1, No seat after the vehicle changed'];
       expect(await changes(db, WEEK_1)).toEqual(named);
@@ -154,7 +154,7 @@ describe('the route board', () => {
       await expect(shrink()).rejects.toThrow(
         'On January 5, Van has a child in a seat above number 3'
       );
-      await db.query('SELECT public.remove_route_stop($1)', [await stopId(db, WEEK_1, 1)]);
+      await db.query('SELECT public.asp_remove_route_stop($1)', [await stopId(db, WEEK_1, 1)]);
       await shrink();
     });
 
@@ -163,7 +163,7 @@ describe('the route board', () => {
       await seat(db, car, 1);
       await seat(db, car, 2);
       const stop = await stopId(db, WEEK_1, 1);
-      await db.query('SELECT public.reposition_route_stop_seat($1, 2)', [stop]);
+      await db.query('SELECT public.asp_reposition_route_stop_seat($1, 2)', [stop]);
       expect(await seats(db, WEEK_1)).toEqual(['Car 1: Kid 2', 'Car 2: Kid 1']);
     });
   });
@@ -258,7 +258,9 @@ describe('the route board', () => {
         await db.query('SELECT public.asp_set_responsible($1, $2, false)', [stop, staff]);
       };
       const remove = async (number: number) => {
-        await db.query('SELECT public.remove_route_stop($1)', [await stopId(db, WEEK_1, number)]);
+        await db.query('SELECT public.asp_remove_route_stop($1)', [
+          await stopId(db, WEEK_1, number),
+        ]);
       };
       await responsible(1, HELPER);
       await responsible(3, ids.driver);

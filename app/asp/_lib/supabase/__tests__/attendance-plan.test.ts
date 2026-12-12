@@ -54,7 +54,7 @@ async function seedPlan() {
   const db = await createTestDatabase();
   await db.exec(`
     INSERT INTO auth.users(id) VALUES ('${ids.owner}');
-    INSERT INTO user_profiles(id, role) VALUES ('${ids.owner}', 'owner');
+    INSERT INTO user_profiles(id, full_name, role) VALUES ('${ids.owner}', 'Test User', 'owner');
     INSERT INTO asp_schools(id, name, standard_dismissal_time)
       VALUES ('${ids.school}', 'School One', '15:00');
     INSERT INTO asp_students(id, name, school_id) VALUES
@@ -65,16 +65,16 @@ async function seedPlan() {
   `);
   await actAs(db, ids.owner);
   await db.exec(`
-    SELECT public.replace_route_plan_snapshot('${date}', '[]');
-    SELECT public.create_route_lane((SELECT id FROM asp_route_plans));
-    SELECT public.set_route_vehicle((SELECT id FROM asp_routes), '${ids.vehicle}');
+    SELECT public.asp_replace_route_plan_snapshot('${date}', '[]');
+    SELECT public.asp_create_route_lane((SELECT id FROM asp_route_plans));
+    SELECT public.asp_set_route_vehicle((SELECT id FROM asp_routes), '${ids.vehicle}');
   `);
   await save(db, [present(ids.student, '14:00', 'ED'), present(studentTwo, '15:20')]);
   return db;
 }
 
 async function seat(db: PGlite, studentId: string) {
-  const sql = `SELECT public.assign_route_student((SELECT id FROM asp_routes), '${studentId}', NULL)`;
+  const sql = `SELECT public.asp_assign_route_student((SELECT id FROM asp_routes), '${studentId}', NULL)`;
   await db.query(sql);
 }
 
@@ -197,7 +197,7 @@ describe('attendance and the route plan', () => {
   });
 
   it('still accepts the calls the previous version of the app makes', async () => {
-    await db.query('SELECT public.persist_materialized_attendance_and_sync_plan($1, $2)', [
+    await db.query('SELECT public.asp_persist_materialized_attendance_and_sync_plan($1, $2)', [
       '2099-01-06',
       JSON.stringify([{ student_id: ids.student, status: 'P', is_manual_override: false }]),
     ]);

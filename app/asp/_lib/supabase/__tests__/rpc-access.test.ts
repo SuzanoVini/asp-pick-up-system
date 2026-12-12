@@ -17,7 +17,7 @@ describe('route management migrations in PostgreSQL', () => {
 			INSERT INTO auth.users(id, email) VALUES
 				('${ids.owner}', 'owner@example.test'),
 				('${ids.staffUser}', 'staff@example.test');
-			INSERT INTO user_profiles(id, email, role) VALUES
+			INSERT INTO user_profiles(id, full_name, role) VALUES
 				('${ids.owner}', 'owner@example.test', 'owner'),
 				('${ids.staffUser}', 'staff@example.test', 'staff');
 			INSERT INTO asp_schools(id, name, address) VALUES
@@ -35,7 +35,7 @@ describe('route management migrations in PostgreSQL', () => {
 		`);
 
     await db.exec(`
-			SELECT public.replace_route_plan_snapshot(
+			SELECT public.asp_replace_route_plan_snapshot(
 				'${date}',
 				jsonb_build_array(jsonb_build_object(
 					'student_id', '${ids.student}', 'school_id', '${ids.school}',
@@ -43,11 +43,11 @@ describe('route management migrations in PostgreSQL', () => {
 					'student_name_snapshot', 'Student One', 'school_name_snapshot', 'School One'
 				))
 			);
-			SELECT public.create_route_lane((SELECT id FROM asp_route_plans WHERE plan_date = '${date}'));
-			SELECT public.set_route_vehicle((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.vehicle}');
-			SELECT public.upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${date}', '${ids.vehicle}', 'driver');
-			SELECT public.assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.student}', NULL);
-			SELECT public.finalize_route_plan(
+			SELECT public.asp_create_route_lane((SELECT id FROM asp_route_plans WHERE plan_date = '${date}'));
+			SELECT public.asp_set_route_vehicle((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.vehicle}');
+			SELECT public.asp_upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${date}', '${ids.vehicle}', 'driver');
+			SELECT public.asp_assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.student}', NULL);
+			SELECT public.asp_finalize_route_plan(
 				(SELECT id FROM asp_route_plans WHERE plan_date = '${date}'),
 				ARRAY[]::text[], ARRAY[]::text[], NULL
 			);
@@ -71,19 +71,19 @@ describe('route management migrations in PostgreSQL', () => {
     ]);
     await expectSqlFailure(
       db,
-      `SELECT public.assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.student}', NULL);`,
+      `SELECT public.asp_assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.student}', NULL);`,
       'not editable'
     );
 
     await db.exec(`
-			SELECT public.reopen_route_plan(
+			SELECT public.asp_reopen_route_plan(
 				(SELECT id FROM asp_route_plans WHERE plan_date = '${date}'), 'Owner correction'
 			);
 			UPDATE asp_routes SET status = 'completed' WHERE date = '${date}';
 		`);
     await expectSqlFailure(
       db,
-      'SELECT public.remove_route_stop((SELECT id FROM asp_route_stops LIMIT 1));',
+      'SELECT public.asp_remove_route_stop((SELECT id FROM asp_route_stops LIMIT 1));',
       'not editable'
     );
 
@@ -106,17 +106,21 @@ describe('route management migrations in PostgreSQL', () => {
 			SET ROLE authenticated;
 		`);
 
-    await expectSqlFailure(db, `SELECT public.create_route_lane('${planId}');`, 'Not authorized');
     await expectSqlFailure(
       db,
-      `SELECT public.persist_materialized_attendance_and_sync_plan('${date}', jsonb_build_array(
+      `SELECT public.asp_create_route_lane('${planId}');`,
+      'Not authorized'
+    );
+    await expectSqlFailure(
+      db,
+      `SELECT public.asp_persist_materialized_attendance_and_sync_plan('${date}', jsonb_build_array(
 				jsonb_build_object('student_id', '${ids.student}', 'status', 'A', 'modified_by', 'system')
 			));`,
       'Not authorized'
     );
     await expectSqlFailure(
       db,
-      `SELECT public.save_attendance_override_and_sync_plan('${ids.student}', '${date}', 'A', NULL);`,
+      `SELECT public.asp_save_attendance_override_and_sync_plan('${ids.student}', '${date}', 'A', NULL);`,
       'Not authorized'
     );
 

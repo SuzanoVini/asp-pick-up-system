@@ -735,6 +735,7 @@ export type Database = {
           updated_by?: string | null | undefined;
         };
         Relationships: [
+          { foreignKeyName: 'asp_staff_staff_member_id_fkey'; columns: ['staff_member_id']; isOneToOne: false; referencedRelation: 'staff_members'; referencedColumns: ['id'] },
         ];
       };
       asp_staff_assignments: {
@@ -876,6 +877,7 @@ export type Database = {
           uses_home_drop_off?: boolean | undefined;
         };
         Relationships: [
+          { foreignKeyName: 'asp_students_member_id_fkey'; columns: ['member_id']; isOneToOne: false; referencedRelation: 'members'; referencedColumns: ['id'] },
           { foreignKeyName: 'asp_students_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
         ];
       };
@@ -1032,27 +1034,62 @@ export type Database = {
         Relationships: [
         ];
       };
+      members: {
+        Row: {
+          first_name: string | null;
+          id: string;
+          last_name: string | null;
+        };
+        Insert: {
+          first_name?: string | null | undefined;
+          id?: string | undefined;
+          last_name?: string | null | undefined;
+        };
+        Update: {
+          first_name?: string | null | undefined;
+          id?: string | undefined;
+          last_name?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      staff_members: {
+        Row: {
+          full_name: string;
+          id: string;
+        };
+        Insert: {
+          full_name: string;
+          id?: string | undefined;
+        };
+        Update: {
+          full_name?: string | undefined;
+          id?: string | undefined;
+        };
+        Relationships: [
+        ];
+      };
       user_profiles: {
         Row: {
+          avatar_url: string | null;
           created_at: string;
-          email: string | null;
-          full_name: string | null;
+          full_name: string;
           id: string;
           role: 'owner' | 'staff';
           updated_at: string;
         };
         Insert: {
+          avatar_url?: string | null | undefined;
           created_at?: string | undefined;
-          email?: string | null | undefined;
-          full_name?: string | null | undefined;
+          full_name: string;
           id: string;
           role?: 'owner' | 'staff' | undefined;
           updated_at?: string | undefined;
         };
         Update: {
+          avatar_url?: string | null | undefined;
           created_at?: string | undefined;
-          email?: string | null | undefined;
-          full_name?: string | null | undefined;
+          full_name?: string | undefined;
           id?: string | undefined;
           role?: 'owner' | 'staff' | undefined;
           updated_at?: string | undefined;
@@ -1065,36 +1102,36 @@ export type Database = {
     };
     Functions: {
       asp_add_child: { Args: { p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null }; Returns: string };
+      asp_assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
+      asp_assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_change_attendance: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_dismissal_time: string | null; p_rows: Json | null }; Returns: undefined };
       asp_create_plan: { Args: { p_date: string | null; p_rows: Json | null; p_copy_last_week: boolean | null }; Returns: string };
+      asp_create_route_lane: { Args: { p_plan_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
+      asp_delete_route_lane: { Args: { p_route_id: string | null; p_confirm_nonempty: boolean | null }; Returns: string };
       asp_delete_student: { Args: { p_student_id: string | null }; Returns: undefined };
+      asp_finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      asp_persist_materialized_attendance_and_sync_plan: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
+      asp_remove_route_stop: { Args: { p_stop_id: string | null }; Returns: string };
+      asp_remove_staff_assignment_for_vehicle_date_role: { Args: { p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: string };
+      asp_reopen_route_plan: { Args: { p_plan_id: string | null; p_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      asp_reorder_route_stops: { Args: { p_route_id: string | null; p_stop_ids: string[] | null }; Returns: number };
+      asp_replace_route_plan_snapshot: { Args: { p_plan_date: string | null; p_students: Json | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      asp_reposition_route_stop_seat: { Args: { p_stop_id: string | null; p_seat_number: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
       asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
+      asp_save_attendance_override_and_sync_plan: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_effective_dismissal_time: string | null }; Returns: Database['public']['Tables']['asp_daily_attendance']['Row'] };
       asp_save_export: { Args: { p_route_id: string | null; p_fingerprint: string | null; p_filename: string | null; p_document: Json | null; p_override_reason: string | null; p_checked: Json | null }; Returns: Database['public']['Tables']['asp_route_exports']['Row'] };
       asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };
       asp_set_responsible: { Args: { p_stop_id: string | null; p_staff_id: string | null; p_whole_school: boolean | null }; Returns: undefined };
+      asp_set_route_stop_responsible_staff: { Args: { p_stop_id: string | null; p_staff_id: string | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      asp_set_route_vehicle: { Args: { p_route_id: string | null; p_vehicle_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
       asp_set_stop_order: { Args: { p_stop_id: string | null; p_order: string | null; p_whole_school: boolean | null }; Returns: undefined };
       asp_set_trip_label: { Args: { p_route_id: string | null; p_label: string | null }; Returns: undefined };
       asp_set_trip_notes: { Args: { p_route_id: string | null; p_notes: string | null }; Returns: undefined };
       asp_set_trip_staff: { Args: { p_route_id: string | null; p_role: string | null; p_staff_id: string | null }; Returns: undefined };
-      assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
-      assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
-      auth_role: { Args: Record<PropertyKey, never>; Returns: string };
-      create_route_lane: { Args: { p_plan_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
-      delete_route_lane: { Args: { p_route_id: string | null; p_confirm_nonempty: boolean | null }; Returns: string };
-      finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
-      move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
-      persist_materialized_attendance_and_sync_plan: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
-      remove_route_stop: { Args: { p_stop_id: string | null }; Returns: string };
-      remove_staff_assignment_for_vehicle_date_role: { Args: { p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: string };
-      reopen_route_plan: { Args: { p_plan_id: string | null; p_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
-      reorder_route_stops: { Args: { p_route_id: string | null; p_stop_ids: string[] | null }; Returns: number };
-      replace_route_plan_snapshot: { Args: { p_plan_date: string | null; p_students: Json | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
-      reposition_route_stop_seat: { Args: { p_stop_id: string | null; p_seat_number: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
-      save_attendance_override_and_sync_plan: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_effective_dismissal_time: string | null }; Returns: Database['public']['Tables']['asp_daily_attendance']['Row'] };
-      set_route_stop_responsible_staff: { Args: { p_stop_id: string | null; p_staff_id: string | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
-      set_route_vehicle: { Args: { p_route_id: string | null; p_vehicle_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
-      upsert_staff_assignment_for_vehicle_date: { Args: { p_staff_id: string | null; p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: Database['public']['Tables']['asp_staff_assignments']['Row'] };
+      asp_upsert_staff_assignment_for_vehicle_date: { Args: { p_staff_id: string | null; p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: Database['public']['Tables']['asp_staff_assignments']['Row'] };
+      is_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

@@ -11,13 +11,13 @@ const RELATIONS = `
   WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'v', 'm')
     AND relname LIKE 'asp\\_%' ORDER BY relname`;
 
-// auth_role() only reveals the caller's own role. Triggers cannot be called directly.
+// is_owner() only reveals the caller's own role. Triggers cannot be called directly.
 const CALLS = `
   SELECT format('SELECT public.%I(%s)', p.proname,
     (SELECT string_agg('NULL::' || format_type(t, NULL), ', ') FROM unnest(p.proargtypes) t)) AS sql
   FROM pg_proc p
   WHERE p.pronamespace = 'public'::regnamespace AND p.prorettype <> 'trigger'::regtype
-    AND p.proname <> 'auth_role'
+    AND p.proname <> 'is_owner'
     AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')`;
 
 async function list(db: PGlite, sql: string): Promise<string[]> {
@@ -42,7 +42,7 @@ async function fillEveryTable(db: PGlite) {
   await db.exec(`
     RESET ROLE;
     INSERT INTO auth.users(id) VALUES ('${ids.staffUser}'), ('${noProfile}');
-    INSERT INTO user_profiles(id, role) VALUES ('${ids.staffUser}', 'staff');
+    INSERT INTO user_profiles(id, full_name, role) VALUES ('${ids.staffUser}', 'Test User', 'staff');
     INSERT INTO asp_guardians(student_id, name) VALUES ('${ids.student}', 'Guardian One');
     INSERT INTO asp_enrollments(student_id, start_date, contract_days)
       VALUES ('${ids.student}', '2026-01-01', ARRAY['Mon']);
@@ -86,6 +86,18 @@ describe('owner-only access', () => {
       expect([relation, await countRows(db, relation)]).not.toEqual([relation, 0]);
     }
     expect(calls.length).toBeGreaterThan(10);
+  });
+
+  // Inside the gym app, staff can read the gym's own tables. None of them may lead to pick-up data.
+  it('adds nothing to tables outside the pick-up section', async () => {
+    await db.exec('RESET ROLE');
+    const links = await list(
+      db,
+      `SELECT conrelid::regclass::text FROM pg_constraint
+       WHERE contype = 'f' AND confrelid::regclass::text LIKE 'asp\\_%'
+         AND conrelid::regclass::text NOT LIKE 'asp\\_%'`
+    );
+    expect(links).toEqual([]);
   });
 
   it('lets the owner read', async () => {

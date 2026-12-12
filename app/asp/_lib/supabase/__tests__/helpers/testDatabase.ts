@@ -68,7 +68,7 @@ export async function actAs(db: PGlite, userId: string | null) {
 
 // Bootstraps a fresh PGlite database, runs all migrations, seeds an owner/school/vehicle,
 // and routes 3 base students (seats 1, 2, 3 in that order). Any extraStudents are added to
-// the plan snapshot but left unrouted. replace_route_plan_snapshot refuses to run again once
+// the plan snapshot but left unrouted. asp_replace_route_plan_snapshot refuses to run again once
 // a route lane exists, so every student a test needs — routed or not — must be listed here.
 export async function seedThreeStudentRoute(
   extraStudents: Array<{ id: string; name: string }> = []
@@ -76,7 +76,7 @@ export async function seedThreeStudentRoute(
   const db = await createTestDatabase();
   await db.exec(`
 		INSERT INTO auth.users(id, email) VALUES ('${ids.owner}', 'owner@example.test');
-		INSERT INTO user_profiles(id, email, role) VALUES ('${ids.owner}', 'owner@example.test', 'owner');
+		INSERT INTO user_profiles(id, full_name, role) VALUES ('${ids.owner}', 'owner@example.test', 'owner');
 		INSERT INTO asp_schools(id, name, address) VALUES ('${ids.school}', 'School One', '1 School Street');
 		INSERT INTO asp_students(id, name, school_id, date_of_birth) VALUES
 			('${ids.student}', 'Student One', '${ids.school}', '2020-01-01'),
@@ -101,14 +101,14 @@ export async function seedThreeStudentRoute(
     )
     .join(',\n\t\t\t');
   await db.exec(`
-		SELECT public.replace_route_plan_snapshot('${date}', jsonb_build_array(
+		SELECT public.asp_replace_route_plan_snapshot('${date}', jsonb_build_array(
 			${snapshotStudents}
 		));
-		SELECT public.create_route_lane((SELECT id FROM asp_route_plans WHERE plan_date = '${date}'));
-		SELECT public.set_route_vehicle((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.vehicle}');
-		SELECT public.assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.student}', NULL);
-		SELECT public.assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${studentTwo}', NULL);
-		SELECT public.assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${studentThree}', NULL);
+		SELECT public.asp_create_route_lane((SELECT id FROM asp_route_plans WHERE plan_date = '${date}'));
+		SELECT public.asp_set_route_vehicle((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.vehicle}');
+		SELECT public.asp_assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${ids.student}', NULL);
+		SELECT public.asp_assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${studentTwo}', NULL);
+		SELECT public.asp_assign_route_student((SELECT id FROM asp_routes WHERE date = '${date}'), '${studentThree}', NULL);
 	`);
 
   const routeId = await queryId(db, `SELECT id FROM asp_routes WHERE date = '${date}'`);

@@ -33,7 +33,7 @@ export async function seed() {
   const db = await createTestDatabase();
   await db.exec(`
     INSERT INTO auth.users(id) VALUES ('${ids.owner}');
-    INSERT INTO user_profiles(id, role) VALUES ('${ids.owner}', 'owner');
+    INSERT INTO user_profiles(id, full_name, role) VALUES ('${ids.owner}', 'Test User', 'owner');
     INSERT INTO asp_schools(id, name, standard_dismissal_time) VALUES
       ('${ids.school}', 'School One', '15:00'), ('${OTHER_SCHOOL}', 'School Two', '15:00');
     INSERT INTO asp_students(id, name, school_id) VALUES
@@ -69,7 +69,7 @@ export async function seat(
   number: number,
   seatNumber: number | null = null
 ) {
-  await db.query('SELECT public.assign_route_student($1, $2, NULL, $3)', [
+  await db.query('SELECT public.asp_assign_route_student($1, $2, NULL, $3)', [
     route,
     kid(number),
     seatNumber,
@@ -115,9 +115,9 @@ export function changes(db: PGlite, date: string) {
 }
 
 export async function addTrip(db: PGlite, date: string, vehicle: string) {
-  const sql = `SELECT (public.create_route_lane(id)).id FROM asp_route_plans WHERE plan_date = '${date}'`;
+  const sql = `SELECT (public.asp_create_route_lane(id)).id FROM asp_route_plans WHERE plan_date = '${date}'`;
   const { id } = await queryOne<{ id: string }>(db, sql);
-  await db.query('SELECT public.set_route_vehicle($1, $2)', [id, vehicle]);
+  await db.query('SELECT public.asp_set_route_vehicle($1, $2)', [id, vehicle]);
   return id;
 }
 
