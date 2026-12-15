@@ -22,7 +22,7 @@ export function SavedExports({ route, stops, exports }: HistoryRoute) {
       const result = await downloadExport(id);
       setError(result.error ?? '');
       if (result.files) {
-        downloadFiles(result.files);
+        void downloadFiles(result.files);
       }
     });
 

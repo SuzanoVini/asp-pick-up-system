@@ -34,7 +34,7 @@ export function ExportButton({ planId, routeId, label, whatsApp = false }: Expor
         if (whatsApp) {
           setToShare(exported.files);
         } else {
-          downloadFiles(exported.files);
+          void downloadFiles(exported.files);
         }
       }
     });
