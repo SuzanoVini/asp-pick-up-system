@@ -1,0 +1,119 @@
+import { format, parseISO } from 'date-fns';
+import { ATTENDANCE_LABELS, attendanceColors } from '@/asp/_components/ui/StatusBadge';
+import { AbsenceButton } from '@/asp/kids-and-schools/page/AbsenceButton';
+
+interface AttendanceGridProps {
+  /** Monday to Friday. */
+  days: string[];
+  /** The day shown on the dashboard, highlighted and the one the Absent button marks. */
+  date: string;
+  kids: { id: string; name: string; school: string; statuses: string[] }[];
+  siblings: Record<string, { id: string; name: string }[]>;
+}
+
+/** The sheet's grid: each child, their school, and the week's letters in the sheet's colours. */
+export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridProps) {
+  const today = days.indexOf(date);
+  return (
+    <section className="mt-8">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 id="attendance-heading">Attendance</h2>
+          <p className="text-sm text-[var(--muted)]">
+            {kids.length} {kids.length === 1 ? 'child' : 'children'}, week of{' '}
+            {format(parseISO(days[0] ?? date), 'MMMM d')}
+            {today === -1 && `. ${format(parseISO(date), 'EEEE')} has no pick-ups.`}
+          </p>
+        </div>
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+          {Object.entries(ATTENDANCE_LABELS).map(([letter, label]) => (
+            <span key={letter} className="flex items-center gap-1">
+              <span
+                className={`inline-block h-3 w-3 rounded-sm ${attendanceColors[letter]?.bg ?? ''}`}
+              />
+              {letter} {label}
+            </span>
+          ))}
+        </p>
+      </div>
+      {kids.length === 0 ? (
+        <p className="card p-4 text-sm text-[var(--muted)]">No enrolled children yet.</p>
+      ) : (
+        <div className="card relative overflow-x-auto">
+          <table aria-labelledby="attendance-heading" className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[var(--rule)] text-left text-xs text-[var(--muted)]">
+                <th scope="col" className="sticky left-0 bg-white px-3 py-2 font-medium">
+                  Child
+                </th>
+                <th scope="col" className="hidden px-3 py-2 font-medium sm:table-cell">
+                  School
+                </th>
+                {days.map((day, index) => (
+                  <th
+                    key={day}
+                    scope="col"
+                    aria-current={index === today ? 'date' : undefined}
+                    className={`w-12 whitespace-nowrap px-1 py-2 text-center font-medium ${index === today ? 'text-[var(--text)]' : ''}`}
+                  >
+                    {format(parseISO(day), 'EEE d')}
+                  </th>
+                ))}
+                <th className="w-full px-3 py-2">
+                  <span className="sr-only">Mark absent</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {kids.map((kid) => {
+                const status = kid.statuses[today];
+                return (
+                  <tr key={kid.id} className="border-b border-[var(--rule)] last:border-0">
+                    <th
+                      scope="row"
+                      className="sticky left-0 bg-white px-3 py-1.5 text-left font-normal [tr:hover>&]:bg-[var(--raised)]"
+                    >
+                      <span className="block whitespace-nowrap text-sm font-medium normal-case tracking-normal text-[var(--text)]">
+                        {kid.name}
+                      </span>
+                      <span className="block whitespace-nowrap text-xs text-[var(--muted)] sm:hidden">
+                        {kid.school}
+                      </span>
+                    </th>
+                    <td className="hidden whitespace-nowrap px-3 py-1.5 text-[var(--muted)] sm:table-cell">
+                      {kid.school}
+                    </td>
+                    {kid.statuses.map((letter, index) => {
+                      const colors = attendanceColors[letter];
+                      return (
+                        <td key={days[index]} className="px-1 py-1 text-center">
+                          <span
+                            aria-hidden="true"
+                            title={ATTENDANCE_LABELS[letter] ?? letter}
+                            className={`inline-flex h-7 w-10 items-center justify-center rounded text-xs font-semibold ${colors?.bg ?? 'bg-gray-100'} ${colors?.text ?? ''} ${index === today ? 'ring-2 ring-[var(--navy)] ring-offset-1' : ''}`}
+                          >
+                            {letter}
+                          </span>
+                          <span className="sr-only">{ATTENDANCE_LABELS[letter] ?? letter}</span>
+                        </td>
+                      );
+                    })}
+                    <td className="px-3 py-1.5 text-right">
+                      {status && status !== 'A' && status !== 'N' && (
+                        <AbsenceButton
+                          date={date}
+                          student={{ id: kid.id, name: kid.name }}
+                          siblings={siblings[kid.id] ?? []}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -15,6 +15,20 @@ function keysOf(parent: Parent): string[] {
   ].filter(Boolean);
 }
 
+/** Each child's siblings by id and name, for marking them absent together. */
+export function siblingNames(
+  parents: readonly Parent[],
+  students: readonly { id: string; name: string }[]
+): Record<string, { id: string; name: string }[]> {
+  const names = new Map(students.map((student) => [student.id, student.name]));
+  return Object.fromEntries(
+    [...findSiblings(parents)].map(([child, others]) => [
+      child,
+      others.flatMap((id) => (names.has(id) ? [{ id, name: names.get(id) ?? '' }] : [])),
+    ])
+  );
+}
+
 /** For each child, the other children who share a parent. */
 export function findSiblings(parents: readonly Parent[]): Map<string, string[]> {
   const byKey = new Map<string, Set<string>>();

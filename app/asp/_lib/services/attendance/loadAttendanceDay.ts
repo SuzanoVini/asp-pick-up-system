@@ -28,13 +28,13 @@ export interface AttendanceDay {
 }
 
 /** Everything that decides attendance, apart from the date and what was set by hand. */
-export async function loadAttendanceInput(supabase: Db) {
+export async function loadAttendanceInput(supabase: Db, knownSettings?: Settings) {
   const [students, enrollments, rules, schools, settings] = await Promise.all([
     getStudents(supabase, { status: 'active' }),
     getEnrollments(supabase, { status: 'active' }),
     getCalendarRules(supabase, { isActive: true }),
     getSchools(supabase),
-    getSystemSettings(supabase),
+    knownSettings ?? getSystemSettings(supabase),
   ]);
   return {
     rows: { students, rules, schools, settings },

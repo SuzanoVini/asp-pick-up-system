@@ -1,6 +1,6 @@
 // The sheet's colours: green present, red absent, yellow extra pick-up, blue non-attending day,
 // light magenta early dismissal, grey drop-off only.
-const attendanceColors: Record<string, { bg: string; text: string }> = {
+export const attendanceColors: Record<string, { bg: string; text: string }> = {
   P: { bg: 'bg-[#70ad47]', text: 'text-gray-950' },
   A: { bg: 'bg-[#dc2626]', text: 'text-white' },
   N: { bg: 'bg-[#4472c4]', text: 'text-white' },

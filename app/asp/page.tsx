@@ -1,8 +1,10 @@
 import { format } from 'date-fns';
+import { AttendanceGrid } from '@/asp/_components/dashboard/AttendanceGrid';
 import { TodayRoutes } from '@/asp/_components/dashboard/TodayRoutes';
 import { TodaySummary } from '@/asp/_components/dashboard/TodaySummary';
 import { PageTitle } from '@/asp/_components/settings/PageTitle';
-import { loadAttendancePage } from '@/asp/_lib/services/attendance/loadAttendancePage';
+import { loadAttendanceWeek } from '@/asp/_lib/services/attendance/loadAttendanceWeek';
+import { siblingNames } from '@/asp/kids-and-schools/page/siblings';
 
 interface PageProps {
   searchParams: Promise<{ date?: string }>;
@@ -10,13 +12,18 @@ interface PageProps {
 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const {
-    date: dateStr,
-    results,
-    students,
-    seats,
-    settings,
-  } = await loadAttendancePage(params.date);
+  const week = await loadAttendanceWeek(params.date);
+  const { date: dateStr, results, students, schools, settings, seats, parents } = week;
+  const schoolNames = new Map(schools.map((school) => [school.id, school.name]));
+  const gridKids = students
+    .filter((student) => week.statuses.has(student.id))
+    .map((student) => ({
+      id: student.id,
+      name: student.name,
+      school: schoolNames.get(student.school_id ?? '') ?? '-',
+      statuses: week.statuses.get(student.id) ?? [],
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const date = new Date(`${dateStr}T00:00:00`);
   const studentMap = new Map(students.map((s) => [s.id, s]));
 
@@ -40,7 +47,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <PageTitle title="Dashboard" scope="dashboard" />
           <p className="-mt-4 text-gray-500">{format(date, 'EEEE, MMMM d, yyyy')}</p>
@@ -69,6 +76,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         totalExpected={totalExpected}
         unroutedCount={unroutedCount}
         cards={settings.dashboardCards}
+      />
+
+      <AttendanceGrid
+        days={week.days}
+        date={dateStr}
+        kids={gridKids}
+        siblings={siblingNames(parents, students)}
       />
 
       <TodayRoutes seats={seats} date={dateStr} plainTime={settings.plainTime} />

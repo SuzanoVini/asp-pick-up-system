@@ -1110,6 +1110,7 @@ export type Database = {
       asp_delete_route_lane: { Args: { p_route_id: string | null; p_confirm_nonempty: boolean | null }; Returns: string };
       asp_delete_student: { Args: { p_student_id: string | null }; Returns: undefined };
       asp_finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      asp_mark_absent: { Args: { p_student_ids: string[] | null; p_start_date: string | null; p_end_date: string | null }; Returns: undefined };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_persist_materialized_attendance_and_sync_plan: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
       asp_remove_route_stop: { Args: { p_stop_id: string | null }; Returns: string };

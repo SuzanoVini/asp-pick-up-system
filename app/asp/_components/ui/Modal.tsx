@@ -22,7 +22,8 @@ export function Modal({ title, onClose, children }: ModalProps) {
       ref={ref}
       aria-label={title}
       onClose={onClose}
-      className="m-auto max-h-[90vh] w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl backdrop:bg-black/50"
+      // Left-aligned: a dialog opened from a right-aligned cell would inherit its alignment.
+      className="m-auto max-h-[90vh] w-full max-w-2xl text-left rounded-lg bg-white p-6 shadow-xl backdrop:bg-black/50"
     >
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold">{title}</h2>

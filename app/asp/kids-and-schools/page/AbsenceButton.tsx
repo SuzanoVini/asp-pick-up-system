@@ -38,7 +38,8 @@ export function AbsenceButton({ date, student, siblings }: AbsenceButtonProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded border border-gray-300 px-2 py-0.5 text-xs hover:bg-gray-50"
+        aria-label={`Mark ${student.name} absent`}
+        className="min-h-8 rounded border border-gray-300 px-3 text-xs hover:bg-gray-50"
       >
         Absent
       </button>
