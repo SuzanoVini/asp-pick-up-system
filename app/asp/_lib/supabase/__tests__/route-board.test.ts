@@ -41,7 +41,7 @@ describe('the route board', () => {
       const second = await addTrip(db, WEEK_1, ids.vehicle);
       const third = await addTrip(db, WEEK_1, ids.vehicle);
       await setStaff(db, first, 'driver', ids.driver);
-      await setStaff(db, second, 'driver', HELPER);
+      await setStaff(db, second, 'helper', HELPER);
       await setStaff(db, third, 'driver', ids.driver);
       await db.query("SELECT public.asp_set_trip_label($1, ' 2nd Group ')", [second]);
       expect(await trips(db, WEEK_1)).toEqual([
@@ -74,6 +74,7 @@ describe('the route board', () => {
 
       // Never in place of someone chosen by hand. (One vehicle a day each, so the car loses them.)
       const van = await trip(db, WEEK_1);
+      await db.exec(`UPDATE asp_staff SET capabilities = '{driver,helper}' WHERE id = '${HELPER}'`);
       await setStaff(db, van, 'driver', HELPER);
       await db.exec(
         `SELECT public.asp_upsert_staff_assignment_for_vehicle_date('${ids.driver}', '${WEEK_1}', '${ids.vehicle}', 'driver')`
@@ -262,22 +263,37 @@ describe('the route board', () => {
           await stopId(db, WEEK_1, number),
         ]);
       };
-      await responsible(1, HELPER);
-      await responsible(3, ids.driver);
-      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
+      await responsible(1, ids.driver);
+      await responsible(3, HELPER);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Driver One, Helper One', 'Car']);
 
-      // The first seat's person leaves: the next one drives, and nobody is left to help.
+      // The driver's seat empties: nobody left can drive, and the helper still helps.
       await remove(1);
-      expect(await trips(db, WEEK_1)).toEqual(['Van, Driver One', 'Car']);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One', 'Car']);
       await remove(3);
       expect(await trips(db, WEEK_1)).toEqual(['Van', 'Car']);
 
       // Chosen by hand: stays through seat changes, until set back to automatic.
-      await setStaff(db, van, 'driver', HELPER);
-      await responsible(2, ids.driver);
-      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Driver One', 'Car']);
-      await setStaff(db, van, 'driver', null);
+      await setStaff(db, van, 'helper', ids.driver);
+      await responsible(2, HELPER);
       expect(await trips(db, WEEK_1)).toEqual(['Van, Driver One', 'Car']);
+      await setStaff(db, van, 'helper', null);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One', 'Car']);
+    });
+
+    it('lets a driver help, but never lets a helper drive', async () => {
+      const van = await trip(db, WEEK_1);
+      await expect(setStaff(db, van, 'driver', HELPER)).rejects.toThrow('Only a driver can drive');
+      await setStaff(db, van, 'helper', ids.driver);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Driver One', 'Car']);
+      // Responsible for seat 1, a helper still does not take the wheel.
+      const stop = await stopId(db, WEEK_1, 1);
+      await db.query('SELECT public.asp_set_responsible($1, $2, false)', [stop, HELPER]);
+      await setStaff(db, van, 'helper', null);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One', 'Car']);
+      const driverId = `SELECT COALESCE(driver_staff_id::text, '-') AS text FROM asp_routes
+        WHERE id = '${van}'`;
+      expect(await list(db, driverId)).toEqual(['-']);
     });
 
     it('takes the helper from the seats after the driver first', async () => {
@@ -285,15 +301,14 @@ describe('the route board', () => {
         const stop = await stopId(db, WEEK_1, number);
         await db.query('SELECT public.asp_set_responsible($1, $2, false)', [stop, staff]);
       };
-      const van = await trip(db, WEEK_1);
-      await setStaff(db, van, 'driver', HELPER);
-      await responsible(1, ids.driver);
-      await responsible(3, HELPER);
-      await setStaff(db, van, 'helper', null);
       await db.exec(`INSERT INTO asp_staff(id, name, capabilities)
-        VALUES ('50000000-0000-4000-8000-000000000003', 'Staff Three', '{helper}')`);
-      await responsible(4, '50000000-0000-4000-8000-000000000003');
-      expect(await trips(db, WEEK_1)).toEqual(['Van, Helper One, Staff Three', 'Car']);
+        VALUES ('50000000-0000-4000-8000-000000000003', 'Staff Three', '{driver,helper}')`);
+      const van = await trip(db, WEEK_1);
+      await setStaff(db, van, 'driver', '50000000-0000-4000-8000-000000000003');
+      await responsible(1, ids.driver);
+      await responsible(3, '50000000-0000-4000-8000-000000000003');
+      await responsible(4, HELPER);
+      expect(await trips(db, WEEK_1)).toEqual(['Van, Staff Three, Helper One', 'Car']);
     });
   });
 

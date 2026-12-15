@@ -4,7 +4,7 @@ import type { StaffOnDate } from '@/asp/_lib/routes/management-types';
 
 interface StaffSelectProps {
   label: string;
-  /** Anyone can be chosen, but someone without this role is marked. */
+  /** Lists only who can fill this role. */
   role?: 'driver' | 'helper';
   value: string | null;
   staff: StaffOnDate[];
@@ -13,13 +13,13 @@ interface StaffSelectProps {
   onChange: (staffId: string | null) => void;
 }
 
-function describe(member: StaffOnDate, role: StaffSelectProps['role']): string {
-  if (!member.isWorking) {
-    return `${member.name} (not working)`;
-  }
-  return role && !member.capabilities.includes(role)
-    ? `${member.name} (not a ${role})`
-    : member.name;
+/** A driver can also help; someone who is only a helper cannot drive. The database holds to this too. */
+export function canFill(capabilities: string[], role: 'driver' | 'helper'): boolean {
+  return capabilities.includes('driver') || (role === 'helper' && capabilities.includes('helper'));
+}
+
+function describe(member: StaffOnDate): string {
+  return member.isWorking ? member.name : `${member.name} (not working)`;
 }
 
 /** Picks from whoever works that day. */
@@ -31,7 +31,10 @@ export function StaffSelect({
   emptyLabel = '-',
   onChange,
 }: StaffSelectProps) {
-  const options = staff.filter((member) => member.isWorking || member.id === value);
+  const options = staff.filter(
+    (member) =>
+      member.id === value || (member.isWorking && (!role || canFill(member.capabilities, role)))
+  );
   return (
     <select
       aria-label={label}
@@ -45,7 +48,7 @@ export function StaffSelect({
       <option value="">{emptyLabel}</option>
       {options.map((member) => (
         <option key={member.id} value={member.id}>
-          {describe(member, role)}
+          {describe(member)}
         </option>
       ))}
     </select>

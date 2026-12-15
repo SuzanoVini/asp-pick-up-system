@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { updateVehicleAction } from '@/asp/_actions/vehicles';
 import { Checkbox } from '@/asp/_components/ui/RecordForm/fields';
 import type { ManagedVehicleRow, StaffOnDate } from '@/asp/_lib/routes/management-types';
+import { canFill } from './StaffSelect';
 
 interface RowProps {
   vehicle: ManagedVehicleRow;
@@ -56,11 +57,16 @@ function VehicleDefaultsRow({ vehicle, staff }: RowProps) {
               className={inputClass}
             >
               <option value="">-</option>
-              {staff.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
+              {staff
+                .filter(
+                  (member) =>
+                    member.id === values[`default_${role}_id`] || canFill(member.capabilities, role)
+                )
+                .map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
             </select>
           </label>
         ))}

@@ -93,7 +93,7 @@ describe('carrying over a route', () => {
 
     it('starts empty when not copying', async () => {
       await db.exec(`UPDATE asp_vehicles SET is_automatic = false WHERE id = '${SMALL_CAR}';
-        UPDATE asp_vehicles SET default_driver_id = '${HELPER}' WHERE id = '${ids.vehicle}'`);
+        UPDATE asp_vehicles SET default_helper_id = '${HELPER}' WHERE id = '${ids.vehicle}'`);
       await createPlan(db, WEEK_2, ALL, false);
       expect(await trips(db, WEEK_2)).toEqual(['Van, Helper One']);
       expect(await seats(db, WEEK_2)).toEqual([]);
