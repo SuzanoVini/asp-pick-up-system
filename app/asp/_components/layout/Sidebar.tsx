@@ -20,6 +20,9 @@ function NavLink({
   return (
     <Link
       href={item.href}
+      // Hovering loads the whole page ahead, so the click shows it at once. The app router's Link
+      // takes this, but next/link's types do not list it yet.
+      {...{ unstable_dynamicOnHover: true }}
       onClick={onNavigate}
       // As in the gym app: white labels on navy; the active row a lighter step with a light-red icon.
       className={`flex min-h-9 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${

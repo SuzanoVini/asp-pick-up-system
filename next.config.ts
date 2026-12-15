@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // A page seen in the last 30 seconds, or loaded ahead on hover, shows at once. Every save clears this.
+  experimental: { staleTimes: { dynamic: 30, static: 60 }, dynamicOnHover: true },
   // Bundling pdfkit rewrites the folder it loads its fonts from, so every PDF fails. Load it as is.
   serverExternalPackages: ['pdfkit'],
   // pdfkit reads its font metrics from disk at runtime; the .afm files are not
