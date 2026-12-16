@@ -1,4 +1,4 @@
-import { RULE_TYPES } from '@/asp/_lib/schemas/calendar-rule';
+import { RULE_TYPES, STUDENT_ONLY_TYPES } from '@/asp/_lib/schemas/calendar-rule';
 
 interface NamedRecord {
   id: string;
@@ -8,8 +8,8 @@ interface NamedRecord {
 const RULE_DEFAULTS = {
   rule_type: 'District-Wide Break',
   target_type: 'all',
-  target_school_id: '',
-  target_student_id: '',
+  /** The schools or children ticked; each gets its own copy of the rule. */
+  targets: [] as string[],
   start_date: '',
   end_date: '',
   days_of_week: [] as string[],
@@ -17,8 +17,6 @@ const RULE_DEFAULTS = {
   description: '',
   start_week: '',
   early_dismissal_time: '',
-  /** More children to give the same rule, each their own copy. Only when creating. */
-  also_for: [] as string[],
 };
 
 export type RuleTypeNames = Partial<Record<string, string>>;
@@ -50,32 +48,81 @@ export function ruleFields(ruleType: string) {
   };
 }
 
-function target(
-  values: typeof RULE_DEFAULTS,
-  records: { schools: NamedRecord[]; students: NamedRecord[] }
-) {
-  const nameOf = (list: NamedRecord[], id: string) =>
-    list.find((record) => record.id === id)?.name ?? '';
-  const { target_school_id: school, target_student_id: student } = values;
+type Records = {
+  schools: NamedRecord[];
+  students: NamedRecord[];
+  /** Editing one saved rule: it stays for its one school or child, never widened to everyone. */
+  isEditing?: boolean;
+};
 
-  if (values.target_type === 'school') {
-    const name = nameOf(records.schools, school);
-    return { target_school_id: school || null, target_student_id: null, target_name: name };
+function listFor(targetType: string, records: Records): NamedRecord[] {
+  if (targetType === 'school') {
+    return records.schools;
   }
-  if (values.target_type === 'student') {
-    const name = nameOf(records.students, student);
-    return { target_school_id: null, target_student_id: student || null, target_name: name };
-  }
-  return { target_school_id: null, target_student_id: null, target_name: 'ALL' };
+  return targetType === 'student' ? records.students : [];
 }
 
-export function toRulePayload(
-  values: typeof RULE_DEFAULTS,
-  records: { schools: NamedRecord[]; students: NamedRecord[] }
-) {
+/**
+ * Every school, or every child, ticked on a new rule: the rule is simply for everyone. Not a rule
+ * only a child can have (a moved day, an extra pick-up), and never an edit.
+ */
+export function coversEveryone(values: typeof RULE_DEFAULTS, records: Records): boolean {
+  if (records.isEditing || STUDENT_ONLY_TYPES.includes(values.rule_type)) {
+    return false;
+  }
+  const list = listFor(values.target_type, records);
+  return list.length > 1 && list.every((record) => values.targets.includes(record.id));
+}
+
+/** Who the rule is for: everyone, or its first school or child (the rest become copies). */
+function target(values: typeof RULE_DEFAULTS, records: Records) {
+  const first = values.targets[0] ?? '';
+  const name = listFor(values.target_type, records).find((record) => record.id === first)?.name;
+  if (values.target_type === 'school' && !coversEveryone(values, records)) {
+    return {
+      target_type: 'school',
+      target_school_id: first || null,
+      target_student_id: null,
+      target_name: name ?? '',
+    };
+  }
+  if (values.target_type === 'student' && !coversEveryone(values, records)) {
+    return {
+      target_type: 'student',
+      target_school_id: null,
+      target_student_id: first || null,
+      target_name: name ?? '',
+    };
+  }
+  return {
+    target_type: 'all',
+    target_school_id: null,
+    target_student_id: null,
+    target_name: 'ALL',
+  };
+}
+
+/** The other schools or children ticked, each to get its own copy. None when it is everyone. */
+export function copyIds(values: typeof RULE_DEFAULTS, records: Records): string[] {
+  if (values.target_type === 'all' || coversEveryone(values, records)) {
+    return [];
+  }
+  return values.targets.slice(1);
+}
+
+/** A saved rule's values for the form: its one school or child, ticked. */
+export function ruleValues(
+  defaults: typeof RULE_DEFAULTS,
+  rule: { target_school_id: string | null; target_student_id: string | null } | undefined
+): typeof RULE_DEFAULTS {
+  const id = rule?.target_school_id ?? rule?.target_student_id;
+  return { ...defaults, targets: id ? [id] : [] };
+}
+
+export function toRulePayload(values: typeof RULE_DEFAULTS, records: Records) {
   const uses = ruleFields(values.rule_type);
   const when = (used: boolean, value: string) => (used && value ? value : null);
-  const { also_for: _alsoFor, ...rest } = values;
+  const { targets: _targets, ...rest } = values;
   return {
     ...rest,
     ...target(values, records),

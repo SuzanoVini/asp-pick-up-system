@@ -5,22 +5,24 @@ import { FormField } from '@/asp/_components/ui/FormField';
 import { RecordForm } from '@/asp/_components/ui/RecordForm';
 import {
   Checkbox,
-  nameOptions,
   SelectField,
   TextAreaField,
   TextField,
 } from '@/asp/_components/ui/RecordForm/fields';
-import { type FieldBinding, initialValues, useRecordForm } from '@/asp/_hooks/useRecordForm';
+import { initialValues, useRecordForm } from '@/asp/_hooks/useRecordForm';
 import type { RuleType } from '@/asp/_lib/engine/types';
 import { STUDENT_ONLY_TYPES } from '@/asp/_lib/schemas/calendar-rule';
 import { WEEKDAYS } from '@/asp/_lib/utils/weekdays';
 import type { CalendarRuleRecord } from '@/asp/_types/calendar-rule';
 import { RulePreview } from './RuleForm/RulePreview';
 import {
+  copyIds,
+  coversEveryone,
   newRuleValues,
   type RuleTypeNames,
   ruleFields,
   ruleTypeName,
+  ruleValues,
   selectableTypes,
   targetTypeFor,
   toRulePayload,
@@ -29,6 +31,8 @@ import {
 interface NamedRecord {
   id: string;
   name: string;
+  /** No longer active, shown only because the rule being edited is for it. */
+  inactive?: boolean;
 }
 
 interface RuleFormProps {
@@ -96,38 +100,49 @@ function SwitchDays({ value, onChange, error }: SwitchDaysProps) {
   );
 }
 
-/** The other children ticked, for a rule for one student only. */
-function alsoForOf(values: { target_type: string; target_student_id: string; also_for: string[] }) {
-  return values.target_type === 'student'
-    ? values.also_for.filter((id) => id !== values.target_student_id)
-    : [];
-}
-
-interface OtherChildrenProps {
-  students: NamedRecord[];
-  chosen: string;
+interface TargetListProps {
+  label: string;
+  records: NamedRecord[];
   selected: string[];
-  onToggle: (id: string) => void;
+  /** Editing one saved rule: ticking another swaps it. */
+  isSingle: boolean;
+  everyone: boolean;
+  error: string[] | undefined;
+  onChange: (selected: string[]) => void;
 }
 
-/** More children to give the same rule, siblings for example. Each gets its own copy. */
-function OtherChildren({ students, chosen, selected, onToggle }: OtherChildrenProps) {
-  const others = students.filter((student) => student.id !== chosen);
+/** The schools or children a rule is for, ticked. Each gets its own copy of the rule. */
+function TargetList(props: TargetListProps) {
+  const { label, records, selected, isSingle, everyone, error, onChange } = props;
+  const toggle = (id: string) => {
+    if (selected.includes(id)) {
+      onChange(selected.filter((item) => item !== id));
+    } else {
+      onChange(isSingle ? [id] : [...selected, id]);
+    }
+  };
   return (
-    <FormField label="Same rule for other children too (siblings, for example)" error={undefined}>
-      <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2">
-        {others.map((student) => (
-          <div key={student.id}>
-            <Checkbox checked={selected.includes(student.id)} onChange={() => onToggle(student.id)}>
-              {student.name}
+    <FormField label={label} error={error}>
+      <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2">
+        {records.map((record) => (
+          <div key={record.id}>
+            <Checkbox checked={selected.includes(record.id)} onChange={() => toggle(record.id)}>
+              {record.name}
+              {record.inactive && ' (inactive)'}
             </Checkbox>
           </div>
         ))}
       </div>
-      {selected.length > 0 && (
-        <p className="mt-1 text-xs text-gray-500">
-          Saves {selected.length + 1} rules, one per child, each editable on its own.
+      {everyone ? (
+        <p className="mt-1 text-xs font-medium text-gray-700">
+          All ticked, so this saves as one rule for everyone.
         </p>
+      ) : (
+        selected.length > 1 && (
+          <p className="mt-1 text-xs text-gray-500">
+            Saves {selected.length} rules, one each, so each can be changed on its own later.
+          </p>
+        )
       )}
     </FormField>
   );
@@ -136,12 +151,19 @@ function OtherChildren({ students, chosen, selected, onToggle }: OtherChildrenPr
 interface RuleTargetProps {
   ruleType: string;
   targetType: string;
-  field: (name: 'target_type' | 'target_school_id' | 'target_student_id') => FieldBinding;
+  targets: string[];
+  isEditing: boolean;
+  everyone: boolean;
+  errors: Record<string, string[] | undefined>;
   schools: NamedRecord[];
   students: NamedRecord[];
+  onTargetType: (targetType: string) => void;
+  onTargets: (targets: string[]) => void;
 }
 
-function RuleTarget({ ruleType, targetType, field, schools, students }: RuleTargetProps) {
+function RuleTarget(props: RuleTargetProps) {
+  const { ruleType, targetType, schools, students, errors } = props;
+  const isSchool = targetType === 'school';
   return (
     <>
       {!STUDENT_ONLY_TYPES.includes(ruleType) && (
@@ -149,26 +171,23 @@ function RuleTarget({ ruleType, targetType, field, schools, students }: RuleTarg
           label="Applies to"
           options={[
             { value: 'all', label: 'Everyone' },
-            { value: 'school', label: 'One school' },
-            { value: 'student', label: 'One student' },
+            { value: 'school', label: 'Schools' },
+            { value: 'student', label: 'Students' },
           ]}
-          {...field('target_type')}
+          value={targetType}
+          onChange={props.onTargetType}
+          error={errors.target_type}
         />
       )}
-      {targetType === 'school' && (
-        <SelectField
-          label="School"
-          placeholder="Select school..."
-          options={nameOptions(schools)}
-          {...field('target_school_id')}
-        />
-      )}
-      {targetType === 'student' && (
-        <SelectField
-          label="Student"
-          placeholder="Select student..."
-          options={nameOptions(students)}
-          {...field('target_student_id')}
+      {targetType !== 'all' && (
+        <TargetList
+          label={isSchool ? 'Schools' : 'Students'}
+          records={isSchool ? schools : students}
+          selected={props.targets}
+          isSingle={props.isEditing}
+          everyone={props.everyone}
+          error={isSchool ? errors.target_school_id : errors.target_student_id}
+          onChange={props.onTargets}
         />
       )}
     </>
@@ -184,15 +203,24 @@ export function RuleForm({
   onClose,
 }: RuleFormProps) {
   const types = selectableTypes(offeredTypes, rule?.rule_type);
+  // A saved rule's school or child stays listed while editing, even if no longer active.
+  const keep = (list: NamedRecord[], id: string | null | undefined) =>
+    id && rule && !list.some((record) => record.id === id)
+      ? [{ id, name: rule.target_name ?? 'Unknown', inactive: true }, ...list]
+      : list;
+  const records = {
+    schools: keep(schools, rule?.target_school_id),
+    students: keep(students, rule?.target_student_id),
+    isEditing: rule !== undefined,
+  };
   const form = useRecordForm({
-    initial: initialValues(newRuleValues(types), rule),
+    initial: ruleValues(initialValues(newRuleValues(types), rule), rule),
     onClose,
     save: (values) => {
-      const records = { schools, students };
       const payload = toRulePayload(values, records);
       return rule
         ? updateCalendarRuleAction(rule.id, payload)
-        : createCalendarRuleAction(payload, alsoForOf(values));
+        : createCalendarRuleAction(payload, copyIds(values, records));
     },
   });
   const { values } = form;
@@ -203,10 +231,10 @@ export function RuleForm({
     changeTarget(targetTypeFor(ruleType));
   }
 
-  // Children ticked for one student's rule do not carry over to a rule for a school or everyone.
+  // Schools ticked do not carry over to children, nor the other way round.
   function changeTarget(targetType: string) {
     form.set('target_type', targetType);
-    form.set('also_for', []);
+    form.set('targets', []);
   }
 
   return (
@@ -227,22 +255,15 @@ export function RuleForm({
       <RuleTarget
         ruleType={values.rule_type}
         targetType={values.target_type}
-        field={(name) =>
-          name === 'target_type'
-            ? { ...form.field('target_type'), onChange: changeTarget }
-            : form.field(name)
-        }
-        schools={schools}
-        students={students}
+        targets={values.targets}
+        isEditing={rule !== undefined}
+        everyone={coversEveryone(values, records)}
+        errors={form.errors}
+        schools={records.schools}
+        students={records.students}
+        onTargetType={changeTarget}
+        onTargets={(targets) => form.set('targets', targets)}
       />
-      {!rule && values.target_type === 'student' && (
-        <OtherChildren
-          students={students}
-          chosen={values.target_student_id}
-          selected={values.also_for.filter((id) => id !== values.target_student_id)}
-          onToggle={(id) => form.toggleItem('also_for', id)}
-        />
-      )}
       <div className="grid grid-cols-2 gap-4">
         <TextField label="Start Date" type="date" {...form.field('start_date')} />
         <TextField label="End Date" type="date" {...form.field('end_date')} />
@@ -282,8 +303,8 @@ export function RuleForm({
       )}
       <RulePreview
         ruleId={rule?.id}
-        payload={() => toRulePayload(values, { schools, students })}
-        alsoFor={() => alsoForOf(values)}
+        payload={() => toRulePayload(values, records)}
+        alsoFor={() => copyIds(values, records)}
       />
       <TextAreaField
         label="Description"

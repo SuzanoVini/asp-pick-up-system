@@ -55,7 +55,7 @@ function problems(rule: RuleFields): [keyof RuleFields, string][] {
     [
       STUDENT_ONLY_TYPES.includes(type) && target !== 'student',
       'target_type',
-      'This rule is for one student',
+      'This rule is for students',
     ],
     [
       isSwitch && !parseSwitch(rule.switch_from_to ?? null),
@@ -78,21 +78,32 @@ export const calendarRuleSchema = fields.superRefine((rule, context) => {
   }
 });
 
-/** Other children to give a student rule to (siblings, say): at most a class's worth, each once. */
-export const alsoForSchema = z.array(z.guid()).max(100);
+/** More schools or children to give the same rule to: at most a list's worth, each once. */
+export const alsoForSchema = z.array(z.guid()).max(200);
+
+type Copyable = {
+  target_type: string;
+  target_school_id: string | null;
+  target_student_id: string | null;
+};
 
 /**
- * The same student rule for each other child, named for that child. Only a rule for one student is
- * copied; a rule for a school or everyone already reaches them.
+ * The same rule for each other school or child, named for it. A rule for everyone already reaches
+ * them all, so it has no copies.
  */
-export function ruleCopies<T extends { target_type: string; target_student_id: string | null }>(
+export function ruleCopies<T extends Copyable>(
   rule: T,
   others: readonly { id: string; name: string }[]
 ): (T & { target_name: string })[] {
-  if (rule.target_type !== 'student') {
-    return [];
+  if (rule.target_type === 'school') {
+    return others
+      .filter((school) => school.id !== rule.target_school_id)
+      .map((school) => ({ ...rule, target_school_id: school.id, target_name: school.name }));
   }
-  return others
-    .filter((child) => child.id !== rule.target_student_id)
-    .map((child) => ({ ...rule, target_student_id: child.id, target_name: child.name }));
+  if (rule.target_type === 'student') {
+    return others
+      .filter((child) => child.id !== rule.target_student_id)
+      .map((child) => ({ ...rule, target_student_id: child.id, target_name: child.name }));
+  }
+  return [];
 }

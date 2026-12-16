@@ -79,12 +79,15 @@ export async function previewRule(
     earlyDismissalTime: null,
     isActive: true,
   };
-  // The same rule for the other children chosen, as it would be saved.
-  const copies =
-    rule.targetType === 'student'
-      ? alsoFor
-          .filter((id) => id !== rule.targetStudentId)
-          .map((id) => ({ ...rule, id: `preview-${id}`, targetStudentId: id }))
-      : [];
+  // The same rule for the other schools or children chosen, as it would be saved.
+  const copies = alsoFor.flatMap((id): CalendarRule[] => {
+    if (rule.targetType === 'school' && id !== rule.targetSchoolId) {
+      return [{ ...rule, id: `preview-${id}`, targetSchoolId: id }];
+    }
+    if (rule.targetType === 'student' && id !== rule.targetStudentId) {
+      return [{ ...rule, id: `preview-${id}`, targetStudentId: id }];
+    }
+    return [];
+  });
   return findAffected({ ...input, rules }, rule, todayInTimeZone(rows.settings.timezone), copies);
 }

@@ -10,8 +10,8 @@ import * as rulesDb from '@/asp/_lib/supabase/calendar-rules';
 import { createClient } from '@/asp/_lib/supabase/server';
 
 /**
- * One rule, plus the same rule for more children (siblings, say): all saved together or none. The
- * copies are built here from the children's ids, never taken from the form.
+ * One rule, plus the same rule for more schools or children (siblings, say): all saved together or
+ * none. The copies are built here from their ids, never taken from the form.
  */
 export async function createCalendarRuleAction(
   formData: Record<string, unknown>,
@@ -23,14 +23,17 @@ export async function createCalendarRuleAction(
     return { error: parsed.error.flatten().fieldErrors };
   }
   if (!others.success) {
-    return { error: { _form: ['Choose the other children again.'] } };
+    return { error: { _form: ['Choose the schools or children again.'] } };
   }
 
   const supabase = await createClient();
   try {
-    const named = await rulesDb.getStudentNames(supabase, others.data);
-    if (parsed.data.target_type === 'student' && named.length < new Set(others.data).size) {
-      return { error: { _form: ['One of the other children no longer exists.'] } };
+    const { target_type: targetType } = parsed.data;
+    const table = targetType === 'school' ? 'asp_schools' : 'asp_students';
+    const ids = targetType === 'all' ? [] : others.data;
+    const named = await rulesDb.getTargetNames(supabase, table, ids);
+    if (named.length < new Set(ids).size) {
+      return { error: { _form: ['One of the schools or children chosen no longer exists.'] } };
     }
     // One insert, so the copies are saved together or not at all.
     const data = await rulesDb.createCalendarRules(supabase, [
