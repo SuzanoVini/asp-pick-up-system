@@ -117,6 +117,18 @@ describe('acceptance list', () => {
     expect(statusOf({ date: WED, ...wednesdayOff, override: { status: 'A' } })).toBe('N');
   });
 
+  it('goes back to a pickup once a drop-off no longer applies', () => {
+    // A drop-off day from the schedule, then the schedule without it.
+    expect(statusOf({ date: MON, ...mondayDropOff })).toBe('D');
+    expect(statusOf({ date: MON })).toBe('P');
+    // A drop-off set by hand covers its own date only.
+    expect(statusOf({ date: TUE, override: { status: 'D' } })).toBe('D');
+    expect(statusOf({ date: NEXT_MON })).toBe('P');
+    // Absent on a drop-off day, then the absence ends: a drop-off again, then a pickup.
+    const away: Rule = { ruleType: 'Student Temporary Absence', targetType: 'student' };
+    expect(statusOf({ date: MON, ...mondayDropOff, rules: [away] })).toBe('A');
+  });
+
   it('cancels an extra pickup set by hand when a closure covers it', () => {
     const closed = {
       date: WED,
