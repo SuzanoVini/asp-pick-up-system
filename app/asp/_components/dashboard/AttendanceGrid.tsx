@@ -8,7 +8,15 @@ interface AttendanceGridProps {
   /** The day shown on the dashboard, highlighted and the one the Absent button marks. */
   date: string;
   /** canBeAbsent: scheduled that day (P or D) and not already absent. */
-  kids: { id: string; name: string; school: string; statuses: string[]; canBeAbsent: boolean }[];
+  kids: {
+    id: string;
+    name: string;
+    school: string;
+    statuses: string[];
+    canBeAbsent: boolean;
+    /** The rules on this child this week, in plain words. */
+    notes: string[];
+  }[];
   siblings: Record<string, { id: string; name: string }[]>;
 }
 
@@ -60,7 +68,10 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
                     {format(parseISO(day), 'EEE d')}
                   </th>
                 ))}
-                <th className="w-full px-3 py-2">
+                <th scope="col" className="w-full px-3 py-2 font-medium">
+                  Rules
+                </th>
+                <th className="px-3 py-2">
                   <span className="sr-only">Mark absent</span>
                 </th>
               </tr>
@@ -98,6 +109,13 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
                         </td>
                       );
                     })}
+                    <td className="min-w-48 px-3 py-1.5 text-xs text-[var(--muted)]">
+                      {kid.notes.map((note) => (
+                        <span key={note} className="block">
+                          {note}
+                        </span>
+                      ))}
+                    </td>
                     <td className="px-3 py-1.5 text-right">
                       {kid.canBeAbsent && (
                         <AbsenceButton

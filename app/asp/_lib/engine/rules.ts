@@ -20,7 +20,7 @@ export function parseSwitch(value: string | null): { from: DayOfWeek; to: DayOfW
   return { from: match[1] as DayOfWeek, to: match[2] as DayOfWeek };
 }
 
-function isTarget(rule: CalendarRule, student: Student): boolean {
+export function isTarget(rule: CalendarRule, student: Pick<Student, 'id' | 'schoolId'>): boolean {
   if (rule.targetType === 'all') {
     return true;
   }
@@ -29,17 +29,17 @@ function isTarget(rule: CalendarRule, student: Student): boolean {
     : rule.targetStudentId === student.id;
 }
 
-function isInDates(rule: CalendarRule, date: string): boolean {
+export function isInDates(rule: CalendarRule, date: string): boolean {
   return rule.isActive && date >= rule.startDate && date <= rule.endDate;
 }
 
-function isOnWeekday(rule: CalendarRule, date: string): boolean {
+export function isOnWeekday(rule: CalendarRule, date: string): boolean {
   const weekday = weekdayOf(date);
   return !rule.daysOfWeek?.length || (weekday !== null && rule.daysOfWeek.includes(weekday));
 }
 
 /** Weeks are 7-day blocks from the rule's start date, not calendar weeks. */
-function isOffWeek(rule: CalendarRule, date: string): boolean {
+export function isOffWeek(rule: CalendarRule, date: string): boolean {
   if (!rule.startWeek) {
     return false;
   }

@@ -1,4 +1,5 @@
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
+import type { DayFacts } from '@/asp/_components/dashboard/rule-summary';
 import { computeAttendance } from '@/asp/_lib/engine/compute-attendance';
 import type { AttendanceResult, AttendanceStatus } from '@/asp/_lib/engine/types';
 import { loadSettings } from '@/asp/_lib/settings/load';
@@ -40,10 +41,31 @@ export async function loadAttendanceWeek(requestedDate: string | undefined) {
       overrides: saved.filter((row) => row.date === day).map(toOverride),
     });
   const statuses = new Map<string, AttendanceStatus[]>();
+  /** Each child's days as the engine worked them out, for the rules summary. */
+  const weekOf = new Map<string, DayFacts[]>();
   for (const day of days) {
     for (const result of on(day)) {
       statuses.set(result.studentId, [...(statuses.get(result.studentId) ?? []), result.status]);
+      const facts: DayFacts = {
+        date: day,
+        scheduled: result.scheduledStatus,
+        applied: result.appliedRules,
+        status: result.status,
+        setByHand: result.isManualOverride,
+      };
+      weekOf.set(result.studentId, [...(weekOf.get(result.studentId) ?? []), facts]);
     }
   }
-  return { ...rows, date, days, statuses, results: on(date), seats, parents };
+  return {
+    ...rows,
+    date,
+    days,
+    statuses,
+    weekOf,
+    results: on(date),
+    seats,
+    parents,
+    calendarRules: input.rules,
+    today: todayInTimeZone(settings.timezone),
+  };
 }

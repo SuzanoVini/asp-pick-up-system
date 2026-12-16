@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { AttendanceGrid } from '@/asp/_components/dashboard/AttendanceGrid';
+import { summarizeChild } from '@/asp/_components/dashboard/rule-summary';
 import { TodayRoutes } from '@/asp/_components/dashboard/TodayRoutes';
 import { TodaySummary } from '@/asp/_components/dashboard/TodaySummary';
 import { PageTitle } from '@/asp/_components/settings/PageTitle';
@@ -20,6 +21,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       .filter((result) => result.status !== 'A' && canMarkAbsent(result.scheduledStatus))
       .map((result) => result.studentId)
   );
+  const setByHand = new Map(
+    results.flatMap((result) =>
+      // What was set by hand, not what the day made of it (a closure cancels a hand-set extra).
+      result.isManualOverride && result.savedOverride
+        ? [[result.studentId, result.savedOverride.status] as const]
+        : []
+    )
+  );
   const schoolNames = new Map(schools.map((school) => [school.id, school.name]));
   const gridKids = students
     .filter((student) => week.statuses.has(student.id))
@@ -29,6 +38,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       school: schoolNames.get(student.school_id ?? '') ?? '-',
       statuses: week.statuses.get(student.id) ?? [],
       canBeAbsent: absentable.has(student.id),
+      notes: summarizeChild({
+        child: { id: student.id, schoolId: student.school_id ?? '' },
+        rules: week.calendarRules,
+        week: week.weekOf.get(student.id) ?? [],
+        date: dateStr,
+        today: week.today,
+        setByHand: setByHand.get(student.id) ?? null,
+      }),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const date = new Date(`${dateStr}T00:00:00`);
