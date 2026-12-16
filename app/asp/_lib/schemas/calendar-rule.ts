@@ -77,3 +77,22 @@ export const calendarRuleSchema = fields.superRefine((rule, context) => {
     context.addIssue({ code: 'custom', path: [field], message });
   }
 });
+
+/** Other children to give a student rule to (siblings, say): at most a class's worth, each once. */
+export const alsoForSchema = z.array(z.guid()).max(100);
+
+/**
+ * The same student rule for each other child, named for that child. Only a rule for one student is
+ * copied; a rule for a school or everyone already reaches them.
+ */
+export function ruleCopies<T extends { target_type: string; target_student_id: string | null }>(
+  rule: T,
+  others: readonly { id: string; name: string }[]
+): (T & { target_name: string })[] {
+  if (rule.target_type !== 'student') {
+    return [];
+  }
+  return others
+    .filter((child) => child.id !== rule.target_student_id)
+    .map((child) => ({ ...rule, target_student_id: child.id, target_name: child.name }));
+}

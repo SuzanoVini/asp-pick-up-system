@@ -3,21 +3,40 @@
 import { revalidatePath } from 'next/cache';
 import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
 import { type AbsenceInput, absenceSchema } from '@/asp/_lib/schemas/absence';
-import { calendarRuleSchema } from '@/asp/_lib/schemas/calendar-rule';
+import { alsoForSchema, calendarRuleSchema, ruleCopies } from '@/asp/_lib/schemas/calendar-rule';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
 import { previewRule } from '@/asp/_lib/services/attendance/previewRule';
 import * as rulesDb from '@/asp/_lib/supabase/calendar-rules';
 import { createClient } from '@/asp/_lib/supabase/server';
 
-export async function createCalendarRuleAction(formData: Record<string, unknown>) {
+/**
+ * One rule, plus the same rule for more children (siblings, say): all saved together or none. The
+ * copies are built here from the children's ids, never taken from the form.
+ */
+export async function createCalendarRuleAction(
+  formData: Record<string, unknown>,
+  alsoFor: unknown = []
+) {
   const parsed = calendarRuleSchema.safeParse(formData);
+  const others = alsoForSchema.safeParse(alsoFor);
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
+  }
+  if (!others.success) {
+    return { error: { _form: ['Choose the other children again.'] } };
   }
 
   const supabase = await createClient();
   try {
-    const data = await rulesDb.createCalendarRule(supabase, parsed.data);
+    const named = await rulesDb.getStudentNames(supabase, others.data);
+    if (parsed.data.target_type === 'student' && named.length < new Set(others.data).size) {
+      return { error: { _form: ['One of the other children no longer exists.'] } };
+    }
+    // One insert, so the copies are saved together or not at all.
+    const data = await rulesDb.createCalendarRules(supabase, [
+      parsed.data,
+      ...ruleCopies(parsed.data, named),
+    ]);
     await recalculatePlans(supabase);
     revalidatePath('/asp/calendar-rules');
     revalidatePath('/asp/kids-and-schools');
@@ -67,13 +86,15 @@ export async function deleteCalendarRuleAction(id: string) {
 /** Who a rule would affect, before it is saved. */
 export async function previewCalendarRuleAction(
   id: string | undefined,
-  formData: Record<string, unknown>
+  formData: Record<string, unknown>,
+  alsoFor: unknown = []
 ) {
   const parsed = calendarRuleSchema.safeParse(formData);
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
   }
-  return { affected: await previewRule(await createClient(), parsed.data, id) };
+  const others = alsoForSchema.safeParse(alsoFor).data ?? [];
+  return { affected: await previewRule(await createClient(), parsed.data, id, others) };
 }
 
 /** Marks children absent from one day to another, as one rule each. */

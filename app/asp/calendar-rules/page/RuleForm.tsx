@@ -4,6 +4,7 @@ import { createCalendarRuleAction, updateCalendarRuleAction } from '@/asp/_actio
 import { FormField } from '@/asp/_components/ui/FormField';
 import { RecordForm } from '@/asp/_components/ui/RecordForm';
 import {
+  Checkbox,
   nameOptions,
   SelectField,
   TextAreaField,
@@ -95,6 +96,43 @@ function SwitchDays({ value, onChange, error }: SwitchDaysProps) {
   );
 }
 
+/** The other children ticked, for a rule for one student only. */
+function alsoForOf(values: { target_type: string; target_student_id: string; also_for: string[] }) {
+  return values.target_type === 'student'
+    ? values.also_for.filter((id) => id !== values.target_student_id)
+    : [];
+}
+
+interface OtherChildrenProps {
+  students: NamedRecord[];
+  chosen: string;
+  selected: string[];
+  onToggle: (id: string) => void;
+}
+
+/** More children to give the same rule, siblings for example. Each gets its own copy. */
+function OtherChildren({ students, chosen, selected, onToggle }: OtherChildrenProps) {
+  const others = students.filter((student) => student.id !== chosen);
+  return (
+    <FormField label="Same rule for other children too (siblings, for example)" error={undefined}>
+      <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-2">
+        {others.map((student) => (
+          <div key={student.id}>
+            <Checkbox checked={selected.includes(student.id)} onChange={() => onToggle(student.id)}>
+              {student.name}
+            </Checkbox>
+          </div>
+        ))}
+      </div>
+      {selected.length > 0 && (
+        <p className="mt-1 text-xs text-gray-500">
+          Saves {selected.length + 1} rules, one per child, each editable on its own.
+        </p>
+      )}
+    </FormField>
+  );
+}
+
 interface RuleTargetProps {
   ruleType: string;
   targetType: string;
@@ -150,8 +188,11 @@ export function RuleForm({
     initial: initialValues(newRuleValues(types), rule),
     onClose,
     save: (values) => {
-      const payload = toRulePayload(values, { schools, students });
-      return rule ? updateCalendarRuleAction(rule.id, payload) : createCalendarRuleAction(payload);
+      const records = { schools, students };
+      const payload = toRulePayload(values, records);
+      return rule
+        ? updateCalendarRuleAction(rule.id, payload)
+        : createCalendarRuleAction(payload, alsoForOf(values));
     },
   });
   const { values } = form;
@@ -159,7 +200,13 @@ export function RuleForm({
 
   function changeRuleType(ruleType: string) {
     form.set('rule_type', ruleType);
-    form.set('target_type', targetTypeFor(ruleType));
+    changeTarget(targetTypeFor(ruleType));
+  }
+
+  // Children ticked for one student's rule do not carry over to a rule for a school or everyone.
+  function changeTarget(targetType: string) {
+    form.set('target_type', targetType);
+    form.set('also_for', []);
   }
 
   return (
@@ -180,10 +227,22 @@ export function RuleForm({
       <RuleTarget
         ruleType={values.rule_type}
         targetType={values.target_type}
-        field={form.field}
+        field={(name) =>
+          name === 'target_type'
+            ? { ...form.field('target_type'), onChange: changeTarget }
+            : form.field(name)
+        }
         schools={schools}
         students={students}
       />
+      {!rule && values.target_type === 'student' && (
+        <OtherChildren
+          students={students}
+          chosen={values.target_student_id}
+          selected={values.also_for.filter((id) => id !== values.target_student_id)}
+          onToggle={(id) => form.toggleItem('also_for', id)}
+        />
+      )}
       <div className="grid grid-cols-2 gap-4">
         <TextField label="Start Date" type="date" {...form.field('start_date')} />
         <TextField label="End Date" type="date" {...form.field('end_date')} />
@@ -221,7 +280,11 @@ export function RuleForm({
           {...form.field('early_dismissal_time')}
         />
       )}
-      <RulePreview ruleId={rule?.id} payload={() => toRulePayload(values, { schools, students })} />
+      <RulePreview
+        ruleId={rule?.id}
+        payload={() => toRulePayload(values, { schools, students })}
+        alsoFor={() => alsoForOf(values)}
+      />
       <TextAreaField
         label="Description"
         placeholder="Optional notes about this rule"

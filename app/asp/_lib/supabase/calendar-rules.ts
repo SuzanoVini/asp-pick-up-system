@@ -33,6 +33,18 @@ export async function createCalendarRule(supabase: Db, input: Insert<'asp_calend
   return data;
 }
 
+/** These children's names, for those that exist. */
+export async function getStudentNames(supabase: Db, ids: readonly string[]) {
+  if (ids.length === 0) {
+    return [];
+  }
+  const { data, error } = await supabase.from('asp_students').select('id, name').in('id', ids);
+  if (error) {
+    throw error;
+  }
+  return data;
+}
+
 /** Several rules, all saved or none. Returns how many. */
 export async function createCalendarRules(supabase: Db, rules: Insert<'asp_calendar_rules'>[]) {
   if (rules.length === 0) {

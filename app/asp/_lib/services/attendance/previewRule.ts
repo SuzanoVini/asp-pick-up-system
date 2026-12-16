@@ -17,10 +17,15 @@ const MAX_DAYS = 60;
 type Baseline = Omit<AttendanceInput, 'date' | 'overrides'>;
 
 /** Compares each day with and without the rule. */
-export function findAffected(baseline: Baseline, rule: CalendarRule, today: string) {
+export function findAffected(
+  baseline: Baseline,
+  rule: CalendarRule,
+  today: string,
+  copies: readonly CalendarRule[] = []
+) {
   const affected = new Map<string, AffectedStudent>();
   const names = new Map(baseline.students.map((student) => [student.id, student.name]));
-  const withRule = { ...baseline, rules: [...baseline.rules, rule] };
+  const withRule = { ...baseline, rules: [...baseline.rules, rule, ...copies] };
   let date = rule.startDate > today ? rule.startDate : today;
 
   for (let day = 0; day < MAX_DAYS && date <= rule.endDate; day += 1, date = addDays(date, 1)) {
@@ -52,7 +57,12 @@ interface RuleForm {
   start_week?: CalendarRule['startWeek'] | undefined;
 }
 
-export async function previewRule(supabase: Db, form: RuleForm, replacesId: string | undefined) {
+export async function previewRule(
+  supabase: Db,
+  form: RuleForm,
+  replacesId: string | undefined,
+  alsoFor: readonly string[] = []
+) {
   const { input, rows } = await loadAttendanceInput(supabase);
   const rules = input.rules.filter((rule) => rule.id !== replacesId);
   const rule: CalendarRule = {
@@ -69,5 +79,12 @@ export async function previewRule(supabase: Db, form: RuleForm, replacesId: stri
     earlyDismissalTime: null,
     isActive: true,
   };
-  return findAffected({ ...input, rules }, rule, todayInTimeZone(rows.settings.timezone));
+  // The same rule for the other children chosen, as it would be saved.
+  const copies =
+    rule.targetType === 'student'
+      ? alsoFor
+          .filter((id) => id !== rule.targetStudentId)
+          .map((id) => ({ ...rule, id: `preview-${id}`, targetStudentId: id }))
+      : [];
+  return findAffected({ ...input, rules }, rule, todayInTimeZone(rows.settings.timezone), copies);
 }

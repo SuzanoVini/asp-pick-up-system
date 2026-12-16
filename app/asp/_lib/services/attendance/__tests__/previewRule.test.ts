@@ -31,6 +31,20 @@ describe('findAffected', () => {
     ]);
   });
 
+  it('includes the copies of a student rule for other children', () => {
+    const [student] = baseline.students;
+    const forSomeoneElse: CalendarRule = {
+      ...rule,
+      targetType: 'student',
+      targetStudentId: 'other',
+    };
+    expect(findAffected(baseline, forSomeoneElse, '2026-10-01')).toEqual([]);
+    const copy = { ...forSomeoneElse, id: 'preview-copy', targetStudentId: student?.id ?? '' };
+    expect(findAffected(baseline, forSomeoneElse, '2026-10-01', [copy])).toMatchObject([
+      { name: 'Student Alpha', days: 5 },
+    ]);
+  });
+
   it('is empty when nothing changes', () => {
     const elsewhere: CalendarRule = { ...rule, targetType: 'school', targetSchoolId: 'other' };
     expect(findAffected(baseline, elsewhere, '2026-10-01')).toEqual([]);

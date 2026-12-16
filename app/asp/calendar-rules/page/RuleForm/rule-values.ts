@@ -17,6 +17,8 @@ const RULE_DEFAULTS = {
   description: '',
   start_week: '',
   early_dismissal_time: '',
+  /** More children to give the same rule, each their own copy. Only when creating. */
+  also_for: [] as string[],
 };
 
 export type RuleTypeNames = Partial<Record<string, string>>;
@@ -73,8 +75,9 @@ export function toRulePayload(
 ) {
   const uses = ruleFields(values.rule_type);
   const when = (used: boolean, value: string) => (used && value ? value : null);
+  const { also_for: _alsoFor, ...rest } = values;
   return {
-    ...values,
+    ...rest,
     ...target(values, records),
     days_of_week: uses.days ? values.days_of_week : null,
     switch_from_to: when(uses.switchDays, values.switch_from_to),
