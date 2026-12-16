@@ -50,7 +50,7 @@ export function SchoolForm({ school, defaultTimes, onClose }: SchoolFormProps) {
           {...form.field('early_dismissal_time')}
         />
       </div>
-      <FormField label="Days with a different time" error={form.errors.weekday_dismissal_times}>
+      <FormField label="Weekday times" error={form.errors.weekday_dismissal_times}>
         <WeekdayTimes
           schoolName={form.values.name}
           value={form.values.weekday_dismissal_times}

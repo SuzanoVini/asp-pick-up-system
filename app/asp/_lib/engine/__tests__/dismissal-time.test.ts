@@ -29,6 +29,39 @@ describe('dismissal time', () => {
     expect(timeOf({ date: WED, school, student, rules: [early] })).toBe('13:30');
   });
 
+  it('makes a school day that always finishes early an early dismissal, at its own time', () => {
+    const school = {
+      ...wednesdayEarly,
+      standardDismissalTime: '15:00',
+      earlyDismissalTime: '13:30',
+    };
+    expect(attend({ date: WED, school })).toMatchObject({ status: 'ED', dismissalTime: '14:00' });
+    // Other days are as usual.
+    expect(attend({ date: MON, school })).toMatchObject({ status: 'P', dismissalTime: '15:00' });
+    // A weekday that finishes later is not early.
+    const late = { weekdayDismissalTimes: { Wed: '15:30' }, standardDismissalTime: '15:00' };
+    expect(attend({ date: WED, school: late })).toMatchObject({
+      status: 'P',
+      dismissalTime: '15:30',
+    });
+    // A one-off early dismissal that day still uses its own time.
+    expect(timeOf({ date: WED, school, rules: [early] })).toBe('13:30');
+    // A child whose own time wins is not early that day.
+    const ownTime = {
+      student: { dismissalTime: '15:20' },
+      settings: { specialTimeWins: 'student' as const },
+    };
+    expect(attend({ date: WED, school, ...ownTime })).toMatchObject({
+      status: 'P',
+      dismissalTime: '15:20',
+    });
+    // Early dismissal set by hand keeps the early time.
+    expect(attend({ date: WED, school, override: { status: 'ED' } })).toMatchObject({
+      status: 'ED',
+      dismissalTime: '13:30',
+    });
+  });
+
   it('picks the most specific early time', () => {
     const everyone = { ...early, targetType: 'all', earlyDismissalTime: '12:00' } as const;
     const school = { ...early, earlyDismissalTime: '12:30' };

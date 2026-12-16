@@ -75,10 +75,12 @@ export function SchoolTimes({ schools }: { schools: School[] }) {
     <section className="rounded-lg border border-gray-200 bg-white p-6">
       <h3 className="text-lg font-semibold">School times</h3>
       <p className="mb-3 text-xs text-gray-500">
-        Fill in a weekday only if the school always finishes at a different time that day.
+        Tick &quot;Finishes at a different time on some days&quot; only for a school that does,
+        every week.
       </p>
       {active.map((school) => (
-        <SchoolTimesRow key={school.id} school={school} />
+        // Keyed by the last save too, so fresh times from the server replace what the row held.
+        <SchoolTimesRow key={`${school.id}-${school.updated_at}`} school={school} />
       ))}
     </section>
   );

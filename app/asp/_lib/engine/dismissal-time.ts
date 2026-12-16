@@ -17,6 +17,8 @@ interface DismissalInput {
   /** Early dismissal rules that apply to this child today. */
   earlyDismissals: CalendarRule[];
   manualTime: string | null;
+  /** The school finishes early every week on this weekday, at its own time for the day. */
+  finishesEarly?: boolean;
 }
 
 function firstTime(...times: (string | null | undefined)[]): string | null {
@@ -50,5 +52,9 @@ export function resolveDismissalTime(input: DismissalInput): string | null {
   if (input.status === 'A' || input.status === 'N') {
     return null;
   }
-  return firstTime(input.manualTime, input.status === 'ED' ? earlyTime(input) : regularTime(input));
+  // An early dismissal from a rule (or set by hand) uses the early time; the school's own early
+  // weekday uses its time for that day.
+  const isWeeklyEarly = input.finishesEarly && input.earlyDismissals.length === 0;
+  const early = input.status === 'ED' && !isWeeklyEarly;
+  return firstTime(input.manualTime, early ? earlyTime(input) : regularTime(input));
 }

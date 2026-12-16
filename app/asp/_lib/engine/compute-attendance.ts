@@ -8,6 +8,7 @@ import type {
   CalendarRule,
   Enrollment,
   ManualOverride,
+  School,
   Student,
 } from './types';
 
@@ -61,8 +62,38 @@ function plannedStatus(normal: AttendanceStatus, rules: MatchingRules): Outcome 
   return { status: normal, rules: [] };
 }
 
+/**
+ * Whether the school's own time for this weekday is before its usual one: an early dismissal every
+ * week, set on the school ("Days with a different time"). A later weekday time is not early.
+ */
+export function finishesEarlyOn(
+  school: School | undefined,
+  date: string,
+  defaultTime: string
+): boolean {
+  const weekday = weekdayOf(date);
+  const special = weekday ? school?.weekdayDismissalTimes[weekday] : undefined;
+  const usual = school?.standardDismissalTime ?? defaultTime;
+  return Boolean(special) && (special ?? '').slice(0, 5) < usual.slice(0, 5);
+}
+
+/** The school's early weekday, unless the child's own time wins over the school's that day. */
+function isEarlyForChild(
+  student: Student,
+  school: School | undefined,
+  date: string,
+  settings: AttendanceInput['settings']
+): boolean {
+  const ownTimeWins = settings.specialTimeWins === 'student' && student.dismissalTime !== null;
+  return !ownTimeWins && finishesEarlyOn(school, date, settings.defaultDismissalTime);
+}
+
 /** Closures and absences beat early dismissal, and neither affects a child who is not coming. */
-function automaticStatus(normal: AttendanceStatus, rules: MatchingRules): Outcome {
+function automaticStatus(
+  normal: AttendanceStatus,
+  rules: MatchingRules,
+  finishesEarly: boolean
+): Outcome {
   const planned = plannedStatus(normal, rules);
   if (planned.status === 'N' || planned.status === 'A') {
     return planned;
@@ -75,6 +106,10 @@ function automaticStatus(normal: AttendanceStatus, rules: MatchingRules): Outcom
   // A drop-off-only child has no school pickup to move earlier.
   if (rules.earlyDismissals.length > 0 && planned.status !== 'D') {
     return { status: 'ED', rules: [...planned.rules, ...rules.earlyDismissals] };
+  }
+  // The school's own weekday that finishes before its usual time, every week.
+  if (finishesEarly && planned.status !== 'D') {
+    return { status: 'ED', rules: planned.rules };
   }
   return planned;
 }
@@ -106,10 +141,12 @@ function computeStudent(input: AttendanceInput, student: Student): AttendanceRes
   const saved = reason ? undefined : input.overrides.find((item) => item.studentId === student.id);
   const override = saved && allowedStatuses(scheduled).includes(saved.status) ? saved : undefined;
 
+  const school = input.schools.find((item) => item.id === student.schoolId);
+  const finishesEarly = isEarlyForChild(student, school, date, settings);
   const manualTime = override?.dismissalTime ?? null;
   const outcome: Outcome = override
     ? manualOutcome(override, rules)
-    : automaticStatus(normal, rules);
+    : automaticStatus(normal, rules, finishesEarly);
 
   return {
     studentId: student.id,
@@ -118,9 +155,11 @@ function computeStudent(input: AttendanceInput, student: Student): AttendanceRes
       date,
       status: outcome.status,
       student,
-      school: input.schools.find((school) => school.id === student.schoolId),
+      school,
       settings,
       earlyDismissals: rules.earlyDismissals,
+      // Only the school's own early day; an early dismissal set by hand keeps the early time.
+      finishesEarly: finishesEarly && !override,
       manualTime,
     }),
     needsBooster:

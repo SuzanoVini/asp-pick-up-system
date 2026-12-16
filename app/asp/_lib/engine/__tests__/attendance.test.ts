@@ -55,7 +55,8 @@ describe('acceptance list', () => {
 
   it('6: a school that always finishes early on Wednesday', () => {
     const school = { weekdayDismissalTimes: { Wed: '14:00' } };
-    expect(attend({ date: WED, school })).toMatchObject({ status: 'P', dismissalTime: '14:00' });
+    // The owner's call: shown as an early dismissal (ED), at the school's own Wednesday time.
+    expect(attend({ date: WED, school })).toMatchObject({ status: 'ED', dismissalTime: '14:00' });
     expect(attend({ date: TUE, school })).toMatchObject({ status: 'P', dismissalTime: '15:00' });
   });
 
