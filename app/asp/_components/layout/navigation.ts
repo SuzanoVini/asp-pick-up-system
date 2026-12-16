@@ -13,7 +13,6 @@ import {
   School,
   ScrollText,
   Settings,
-  Upload,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -69,7 +68,6 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Admin',
     items: [
       { href: '/asp/settings', label: 'Settings', icon: Settings },
-      { href: '/asp/import', label: 'Import', icon: Upload },
       { href: '/asp/audit', label: 'Audit Log', icon: ScrollText },
       { href: '/asp/route-history', label: 'Route History', icon: History },
     ],
