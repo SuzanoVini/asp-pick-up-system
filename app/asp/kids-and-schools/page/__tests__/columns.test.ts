@@ -39,6 +39,19 @@ describe('display settings', () => {
     expect(row(['Address'])).toContain('1 School Way');
   });
 
+  it('flags a child who is not coming but still has a seat', () => {
+    const row = (overrides: Partial<DailyStudent>) =>
+      renderToStaticMarkup(
+        createElement(StudentRow, {
+          student: { ...student, ...overrides },
+          options: { columns: [], date: '2026-12-07', siblings: {} },
+        })
+      );
+    expect(row({ status: 'A' })).toContain('Still on a route');
+    expect(row({ status: 'P' })).not.toContain('Still on a route');
+    expect(row({ status: 'A', isOnRoute: false, trip: null })).not.toContain('Still on a route');
+  });
+
   it('shows only the chosen cards on the dashboard', () => {
     const counts = {
       schoolsServed: 1,

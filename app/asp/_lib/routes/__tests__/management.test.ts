@@ -37,6 +37,15 @@ describe('buildRouteManagementView', () => {
     expect(view.routableCount).toBe(2);
   });
 
+  it('flags a seated child the plan still counts but the day says is not coming', () => {
+    // The plan's saved copy says P (it stops updating once trips are sent); the day now says absent.
+    const view = build({ notComing: new Map([['student-1', 'Absent']]) });
+    expect(view.trips[0]?.seats[0]?.occupant?.notComing).toBe('Absent');
+    expect(failed(view, 'blocker')).toContain('absent_seated');
+    const check = view.readiness.checks.find((c) => c.name === 'absent_seated');
+    expect(check?.message).toBe('Seated but should not be: Student One (Absent)');
+  });
+
   it('shows a child seated beyond the vehicle, and blocks', () => {
     const view = build({
       stops: [makeStop({ seat_number: 2 })],

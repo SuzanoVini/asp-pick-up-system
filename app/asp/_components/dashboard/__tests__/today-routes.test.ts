@@ -10,6 +10,7 @@ const route = (id: string, vehicle: string) => ({
 });
 
 const seat = (n: number, school: string, routeId = 'r1', vehicle = 'Van') => ({
+  student_id: `kid-${n}`,
   seat_number: n,
   student_name_snapshot: `Kid ${n}`,
   school_name_snapshot: school,
@@ -27,9 +28,24 @@ describe('summarizeTrips', () => {
     ]);
     expect(trips.map((trip) => trip.name)).toEqual(['Car', 'Van']);
     expect(trips[1]?.stops).toEqual([
-      { school: 'School A', time: '15:00:00', children: ['Kid 1', 'Kid 2'] },
-      { school: 'School B', time: '15:00:00', children: ['Kid 3'] },
+      { school: 'School A', time: '15:00:00', children: ['Kid 1', 'Kid 2'], notComing: [] },
+      { school: 'School B', time: '15:00:00', children: ['Kid 3'], notComing: [] },
     ]);
     expect(trips[1]?.driver).toBe('Driver One');
+  });
+
+  it('sets apart a seated child who should not be on the route', () => {
+    const [trip] = summarizeTrips(
+      [seat(1, 'School A'), seat(2, 'School A')],
+      new Map([['kid-2', 'Absent']])
+    );
+    expect(trip?.stops).toEqual([
+      {
+        school: 'School A',
+        time: '15:00:00',
+        children: ['Kid 1'],
+        notComing: [{ name: 'Kid 2', reason: 'Absent' }],
+      },
+    ]);
   });
 });

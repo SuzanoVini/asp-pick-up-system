@@ -10,8 +10,11 @@ import { getStaffForDate } from '@/asp/_lib/supabase/staff-schedule';
 import { getMissingBirthDates } from '@/asp/_lib/supabase/students';
 import { getVehicles } from '@/asp/_lib/supabase/vehicles';
 import { todayInTimeZone } from '@/asp/_lib/utils/dates';
+import { liveChildren } from '../services/attendance/live-children';
+import { loadAttendanceDay } from '../services/attendance/loadAttendanceDay';
 import { buildRouteManagementView, type TripView } from './management';
 import type { RoutePlanRow } from './management-types';
+import { notComingSeats } from './not-coming';
 import { buildRouteDocument, fingerprint } from './route-document';
 
 type Plan = Pick<RoutePlanRow, 'id' | 'plan_date' | 'status'>;
@@ -32,14 +35,21 @@ function exportState(
 /** Everything the route board shows for a plan, and what an export prints. */
 export async function loadBoard(supabase: Db, plan: Plan, settings: Settings) {
   const date = plan.plan_date;
-  const [routes, stops, students, vehicles, staff, changes] = await Promise.all([
+  const [routes, stops, students, vehicles, staff, changes, day] = await Promise.all([
     getRoutesForPlan(supabase, plan.id),
     getStopsForPlan(supabase, plan.id),
     getPlanStudents(supabase, plan.id),
     getVehicles(supabase),
     getStaffForDate(supabase, date),
     getPlanChanges(supabase, plan.id),
+    loadAttendanceDay(supabase, date, undefined, settings),
   ]);
+  const today = todayInTimeZone(settings.timezone);
+  const notComing = notComingSeats(
+    stops.map((stop) => ({ studentId: stop.student_id, schoolId: stop.school_id })),
+    liveChildren(day),
+    date < today
+  );
   const [missingBirthDates, exports] = await Promise.all([
     getMissingBirthDates(
       supabase,
@@ -58,7 +68,8 @@ export async function loadBoard(supabase: Db, plan: Plan, settings: Settings) {
     students,
     vehicles,
     staff,
-    today: todayInTimeZone(settings.timezone),
+    today,
+    notComing,
     tripLabels: settings.tripLabels,
     missingBirthDates,
     blockingWarnings: settings.warningsThatBlock.map((name) => BLOCKABLE_WARNINGS[name]),

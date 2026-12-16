@@ -64,12 +64,20 @@ export function SeatOccupant(props: SeatOccupantProps) {
         draggable={isEditable}
         onDragStart={isEditable ? handleDragStart : undefined}
       >
-        <div className="font-medium">
+        <div className={`font-medium ${occupant.notComing ? 'text-red-800 line-through' : ''}`}>
           {occupant.name}{' '}
           {occupant.needsBooster && (
             <span className="rounded bg-orange-100 px-1 text-[10px] text-orange-700">booster</span>
           )}
         </div>
+        {occupant.notComing && (
+          <div className="font-semibold text-red-700">
+            Should not be on this trip: {occupant.notComing}.{' '}
+            {isEditable
+              ? 'Take them off, then send the trip again if it went out.'
+              : 'This trip is locked, so tell the driver directly.'}
+          </div>
+        )}
         <div className="text-[var(--color-muted)]">{details.join(' · ')}</div>
       </div>
       {isEditable && <OccupantControls {...props} />}

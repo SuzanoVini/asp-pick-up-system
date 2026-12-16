@@ -2,6 +2,7 @@ import { buildSeatTemplate } from '../seat-template';
 
 const stop = {
   id: 'stop-1',
+  student_id: 'student-1',
   seat_number: 2,
   student_name_snapshot: 'Student Alpha',
   school_name_snapshot: 'Example School',

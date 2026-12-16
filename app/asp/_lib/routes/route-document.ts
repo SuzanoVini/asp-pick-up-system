@@ -65,6 +65,7 @@ function placeholders(trip: TripToPrint) {
 
 const EMPTY_SEAT: NonNullable<Seat['occupant']> = {
   stopId: '',
+  studentId: '',
   name: '',
   schoolName: '',
   schoolAddress: null,
@@ -73,6 +74,7 @@ const EMPTY_SEAT: NonNullable<Seat['occupant']> = {
   responsibleId: null,
   responsibleName: null,
   dismissalTime: null,
+  notComing: null,
 };
 
 function cell(column: ExportColumn, seat: Seat): string {
@@ -80,7 +82,7 @@ function cell(column: ExportColumn, seat: Seat): string {
   const values: Record<ExportColumn, string> = {
     Seat: String(seat.seatNumber),
     Booster: child.needsBooster ? 'Yes' : '',
-    Child: child.name,
+    Child: child.notComing ? `${child.name} - NOT ON THIS TRIP (${child.notComing})` : child.name,
     School: child.schoolName,
     Order: child.stopOrder,
     Responsible: child.responsibleName ?? '',
@@ -99,6 +101,18 @@ function staffRow(columns: readonly ExportColumn[], role: string, name: string |
     }
     return index === nameAt ? (name ?? '') : '';
   });
+}
+
+/**
+ * The trip's notes, led by anyone seated who should not be on the route: the notes always print,
+ * whichever columns the owner chose.
+ */
+function withNotComing(trip: TripToPrint): string {
+  const flagged = trip.seats.flatMap((seat) =>
+    seat.occupant?.notComing ? [`${seat.occupant.name} (${seat.occupant.notComing})`] : []
+  );
+  const warning = flagged.length ? `NOT ON THIS TRIP, do not pick up: ${flagged.join(', ')}` : '';
+  return [warning, trip.notes ?? ''].filter(Boolean).join('\n');
 }
 
 export function buildRouteDocument(trip: TripToPrint, settings: ExportSettings): RouteDocument {
@@ -121,7 +135,7 @@ export function buildRouteDocument(trip: TripToPrint, settings: ExportSettings):
     title: fill(settings.exportTitle, values),
     vehicleRow,
     header: [...columns],
-    notes: trip.notes ?? '',
+    notes: withNotComing(trip),
     rows: [
       ...seats.map((seat) => columns.map((column) => cell(column, seat))),
       staffRow(columns, 'HELPER', trip.helperName),

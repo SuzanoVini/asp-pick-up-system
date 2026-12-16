@@ -115,6 +115,8 @@ interface RouteManagementInput {
   tripLabels: string;
   missingBirthDates?: string[];
   blockingWarnings?: readonly ReadinessCheckName[];
+  /** Seated children who should not be on the route, from the day's attendance as it stands now. */
+  notComing?: ReadonlyMap<string, string>;
 }
 
 export function buildRouteManagementView(input: RouteManagementInput) {
@@ -148,7 +150,7 @@ export function buildRouteManagementView(input: RouteManagementInput) {
       pinned: { driver: route.driver_is_manual, helper: route.helper_is_manual },
       isWalking: vehicle?.is_walking ?? false,
       isEditable: !isFrozen,
-      seats: buildSeatTemplate(vehicle?.kids_seats ?? 0, stops),
+      seats: buildSeatTemplate(vehicle?.kids_seats ?? 0, stops, input.notComing),
     };
   });
 
@@ -170,6 +172,7 @@ export function buildRouteManagementView(input: RouteManagementInput) {
     routableCount: routable.length,
     readiness: validateReadiness({
       ...buildReadinessInput(input.date, trips, input.students),
+      ...(input.notComing ? { notComing: input.notComing } : {}),
       missingBirthDates: input.missingBirthDates ?? [],
       blockingWarnings: input.blockingWarnings ?? [],
     }),

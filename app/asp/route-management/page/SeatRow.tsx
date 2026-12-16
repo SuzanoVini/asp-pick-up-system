@@ -74,7 +74,7 @@ export function SeatRow(props: SeatRowProps) {
       data-seat-number={seat.seatNumber}
       className={`relative flex items-center gap-2 rounded px-2 py-1.5 text-xs ${
         dragOver ? 'ring-2 ring-[var(--color-primary)]' : ''
-      }`}
+      } ${seat.occupant?.notComing ? 'bg-red-50 ring-1 ring-red-300' : ''}`}
       {...(isEditable ? dropHandlers : {})}
       {...clickHandlers(props)}
     >

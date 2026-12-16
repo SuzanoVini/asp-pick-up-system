@@ -147,7 +147,7 @@ export async function getSeatsForDate(supabase: Db, date: string) {
   const { data, error } = await supabase
     .from('asp_route_stops')
     .select(
-      'student_id, seat_number, student_name_snapshot, school_name_snapshot, dismissal_time_snapshot, responsible_staff_name_snapshot, asp_routes!inner(id, date, run_number, vehicle_name_snapshot, trip_label, driver_name_snapshot, helper_name_snapshot)'
+      'student_id, school_id, seat_number, student_name_snapshot, school_name_snapshot, dismissal_time_snapshot, responsible_staff_name_snapshot, asp_routes!inner(id, date, run_number, vehicle_name_snapshot, trip_label, driver_name_snapshot, helper_name_snapshot)'
     )
     .eq('asp_routes.date', date);
   if (error) {

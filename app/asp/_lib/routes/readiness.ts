@@ -8,6 +8,8 @@ interface ReadinessInput {
   missingBirthDates?: string[];
   /** Warnings the owner made stop an export too. */
   blockingWarnings?: readonly ReadinessCheckName[];
+  /** Seated children who should not be on the route, by why, from the day as it stands now. */
+  notComing?: ReadonlyMap<string, string>;
 }
 
 function checkUnroutedStudents(
@@ -27,17 +29,27 @@ function checkUnroutedStudents(
   };
 }
 
-function checkAbsentSeated(routes: VehicleRoute[], routableIds: string[]): ReadinessCheck {
+function checkAbsentSeated(
+  routes: VehicleRoute[],
+  routableIds: string[],
+  notComing: ReadonlyMap<string, string>
+): ReadinessCheck {
   const routable = new Set(routableIds);
-  const seated = routes.flatMap((r) => r.stops.filter((s) => !routable.has(s.studentId)));
+  const seated = routes.flatMap((r) =>
+    r.stops.filter((s) => !routable.has(s.studentId) || notComing.has(s.studentId))
+  );
+  const named = seated.map((s) => {
+    const reason = notComing.get(s.studentId);
+    return reason ? `${s.studentNameSnapshot} (${reason})` : s.studentNameSnapshot;
+  });
   return {
     name: 'absent_seated',
     severity: 'blocker',
     passed: seated.length === 0,
     message:
       seated.length === 0
-        ? 'Nobody seated is absent'
-        : `Seated but not coming: ${seated.map((s) => s.studentNameSnapshot).join(', ')}`,
+        ? 'Everyone seated should be on their trip'
+        : `Seated but should not be: ${named.join(', ')}`,
   };
 }
 
@@ -169,7 +181,7 @@ export function validateReadiness(input: ReadinessInput): ReadinessResult {
   const blocking = new Set(input.blockingWarnings ?? []);
   const checks: ReadinessCheck[] = [
     checkUnroutedStudents(input.routes, input.allRoutableStudentIds),
-    checkAbsentSeated(input.routes, input.allRoutableStudentIds),
+    checkAbsentSeated(input.routes, input.allRoutableStudentIds, input.notComing ?? new Map()),
     checkMissingDriver(input.routes),
     checkAbsentDriver(input.routes),
     checkAbsentStaff(input.routes),

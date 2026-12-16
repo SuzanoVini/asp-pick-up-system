@@ -1,4 +1,5 @@
 interface Seat {
+  student_id: string;
   seat_number: number;
   student_name_snapshot: string;
   school_name_snapshot: string;
@@ -19,11 +20,20 @@ export interface TripSummary {
   driver: string | null;
   helper: string | null;
   /** Schools in the order the trip reaches them, each with its children and time. */
-  stops: { school: string; time: string | null; children: string[] }[];
+  stops: {
+    school: string;
+    time: string | null;
+    children: string[];
+    /** Seated but should not be on the route, with why. */
+    notComing: { name: string; reason: string }[];
+  }[];
 }
 
 /** Each trip of the day, its staff, and the schools it collects from, in seat order. */
-export function summarizeTrips(seats: readonly Seat[]): TripSummary[] {
+export function summarizeTrips(
+  seats: readonly Seat[],
+  notComing: ReadonlyMap<string, string> = new Map()
+): TripSummary[] {
   const trips = new Map<string, TripSummary & { run: number }>();
   const sorted = [...seats].sort((a, b) => a.seat_number - b.seat_number);
   for (const seat of sorted) {
@@ -43,15 +53,16 @@ export function summarizeTrips(seats: readonly Seat[]): TripSummary[] {
       trips.set(route.id, trip);
     }
     const time = seat.dismissal_time_snapshot;
-    const stop = trip.stops.find((s) => s.school === seat.school_name_snapshot && s.time === time);
-    if (stop) {
-      stop.children.push(seat.student_name_snapshot);
+    let stop = trip.stops.find((s) => s.school === seat.school_name_snapshot && s.time === time);
+    if (!stop) {
+      stop = { school: seat.school_name_snapshot, time, children: [], notComing: [] };
+      trip.stops.push(stop);
+    }
+    const reason = notComing.get(seat.student_id);
+    if (reason) {
+      stop.notComing.push({ name: seat.student_name_snapshot, reason });
     } else {
-      trip.stops.push({
-        school: seat.school_name_snapshot,
-        time,
-        children: [seat.student_name_snapshot],
-      });
+      stop.children.push(seat.student_name_snapshot);
     }
   }
   return [...trips.values()]

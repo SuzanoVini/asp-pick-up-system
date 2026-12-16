@@ -64,11 +64,14 @@ function RowDetails({ student, options }: StudentRowProps) {
 export function StudentRow({ student, options }: StudentRowProps) {
   const { columns } = options;
   const shows = (column: DailyListColumn) => columns.includes(column);
-  const needsSeat = !student.isOnRoute && ['P', 'E', 'ED'].includes(student.status);
+  const isPickedUp = ['P', 'E', 'ED'].includes(student.status);
+  const needsSeat = !student.isOnRoute && isPickedUp;
+  // Not coming, yet still seated: the plan was sent before the change, so the trip needs fixing.
+  const offRoute = student.isOnRoute && !isPickedUp;
   return (
     <div
       className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 ${
-        needsSeat
+        needsSeat || offRoute
           ? 'border-[var(--accent-200)] bg-[var(--accent-50)]'
           : 'border-[var(--rule)] bg-white'
       }`}
@@ -78,6 +81,7 @@ export function StudentRow({ student, options }: StudentRowProps) {
         {needsSeat && (
           <Tag label="No seat" color="bg-[var(--accent-100)] text-[var(--accent-ink)]" />
         )}
+        {offRoute && <Tag label="Still on a route" color="bg-red-100 text-red-800" />}
         {shows('Booster') && student.needsBooster && (
           <Tag label="Booster" color="bg-orange-100 text-orange-700" />
         )}

@@ -7,11 +7,13 @@ interface TodayRoutesProps {
   date: string;
   /** The usual pickup time; any other is marked yellow, as on the PDF. */
   plainTime: string;
+  /** Seated children who should not be on the route, with why. */
+  notComing?: ReadonlyMap<string, string>;
 }
 
 /** The day's trips at a glance: who drives, and which children each collects from which school. */
-export function TodayRoutes({ seats, date, plainTime }: TodayRoutesProps) {
-  const trips = summarizeTrips(seats);
+export function TodayRoutes({ seats, date, plainTime, notComing }: TodayRoutesProps) {
+  const trips = summarizeTrips(seats, notComing);
   return (
     <section className="mt-8">
       <div className="mb-3 flex items-baseline justify-between">
@@ -52,7 +54,14 @@ export function TodayRoutes({ seats, date, plainTime }: TodayRoutesProps) {
                     </span>
                     <span>
                       <span className="font-medium">{stop.school}</span>
-                      <span className="text-[var(--muted)]"> · {stop.children.join(', ')}</span>
+                      {stop.children.length > 0 && (
+                        <span className="text-[var(--muted)]"> · {stop.children.join(', ')}</span>
+                      )}
+                      {stop.notComing.map((child) => (
+                        <span key={child.name} className="block font-medium text-red-700">
+                          <s>{child.name}</s> should not be on this trip ({child.reason})
+                        </span>
+                      ))}
                     </span>
                   </li>
                 ))}

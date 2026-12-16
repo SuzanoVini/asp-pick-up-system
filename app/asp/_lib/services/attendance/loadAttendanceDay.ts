@@ -52,10 +52,11 @@ export async function loadAttendanceInput(supabase: Db, knownSettings?: Settings
 export async function loadAttendanceDay(
   supabase: Db,
   date: string,
-  change?: { studentId: string; manual: Omit<ManualOverride, 'studentId'> | null }
+  change?: { studentId: string; manual: Omit<ManualOverride, 'studentId'> | null },
+  knownSettings?: Settings
 ): Promise<AttendanceDay> {
   const [{ rows, input }, saved] = await Promise.all([
-    loadAttendanceInput(supabase),
+    loadAttendanceInput(supabase, knownSettings),
     getManualOverrides(supabase, date),
   ]);
   const overrides = saved.map(toOverride).filter((item) => item.studentId !== change?.studentId);

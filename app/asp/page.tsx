@@ -5,6 +5,8 @@ import { TodayRoutes } from '@/asp/_components/dashboard/TodayRoutes';
 import { TodaySummary } from '@/asp/_components/dashboard/TodaySummary';
 import { PageTitle } from '@/asp/_components/settings/PageTitle';
 import { canMarkAbsent } from '@/asp/_lib/engine/compute-attendance';
+import { notComingSeats } from '@/asp/_lib/routes/not-coming';
+import { liveChildren } from '@/asp/_lib/services/attendance/live-children';
 import { loadAttendanceWeek } from '@/asp/_lib/services/attendance/loadAttendanceWeek';
 import { siblingNames } from '@/asp/kids-and-schools/page/siblings';
 
@@ -109,7 +111,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         siblings={siblingNames(parents, students)}
       />
 
-      <TodayRoutes seats={seats} date={dateStr} plainTime={settings.plainTime} />
+      <TodayRoutes
+        seats={seats}
+        date={dateStr}
+        plainTime={settings.plainTime}
+        notComing={notComingSeats(
+          seats.map((seat) => ({ studentId: seat.student_id, schoolId: seat.school_id })),
+          liveChildren(week),
+          dateStr < week.today
+        )}
+      />
     </div>
   );
 }

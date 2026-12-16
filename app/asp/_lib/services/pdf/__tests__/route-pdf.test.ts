@@ -5,6 +5,7 @@ import { bodyRow, COLOURS, renderRoutePdf } from '../route-pdf';
 
 const child: NonNullable<Seat['occupant']> = {
   stopId: 'stop-1',
+  studentId: 'student-1',
   name: 'Student One',
   schoolName: 'School One',
   schoolAddress: '1 School Way',
@@ -13,6 +14,7 @@ const child: NonNullable<Seat['occupant']> = {
   responsibleId: 'staff-1',
   responsibleName: 'Helper One',
   dismissalTime: '14:00:00',
+  notComing: null,
 };
 
 const trip = {
@@ -120,6 +122,22 @@ describe('the route PDF', () => {
     expect(buildRouteDocument({ ...trip, notes: 'Gate B today' }, settings).notes).toBe(
       'Gate B today'
     );
+  });
+
+  it('prints a child who should not be on the route, whatever the columns', () => {
+    const away = {
+      ...trip,
+      notes: 'Gate B today',
+      seats: [{ seatNumber: 2, occupant: { ...child, notComing: 'Absent' } }],
+    };
+    const document = buildRouteDocument(away, settings);
+    expect(document.notes).toBe(
+      'NOT ON THIS TRIP, do not pick up: Student One (Absent)\nGate B today'
+    );
+    expect(document.rows[0]).toContain('Student One - NOT ON THIS TRIP (Absent)');
+    // Without a Child column the notes still say it.
+    const seatOnly = buildRouteDocument(away, { ...settings, exportColumns: ['Seat'] });
+    expect(seatOnly.notes).toContain('NOT ON THIS TRIP');
   });
 
   it('renders a PDF', async () => {
