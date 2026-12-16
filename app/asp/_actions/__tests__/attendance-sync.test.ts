@@ -100,6 +100,7 @@ describe('saving a calculated day', () => {
               needs_booster: false,
               applied_rule_ids: [],
               is_manual: false,
+              manual_status: null,
               manual_time: null,
               is_outside_program: false,
             },
@@ -221,5 +222,13 @@ describe('attendance actions', () => {
     const error = new Error('failed');
     jest.mocked(changeAttendance).mockRejectedValueOnce(error);
     await expect(saveManualOverrideAction(form)).rejects.toBe(error);
+  });
+
+  it('tells the owner when the day does not allow that status', async () => {
+    const { AttendanceRuleError } = jest.requireMock<{ AttendanceRuleError: typeof Error }>(
+      '@/asp/_lib/routes/materialize-attendance'
+    );
+    jest.mocked(changeAttendance).mockRejectedValueOnce(new AttendanceRuleError('Not that day.'));
+    await expect(saveManualOverrideAction(form)).resolves.toEqual({ error: 'Not that day.' });
   });
 });

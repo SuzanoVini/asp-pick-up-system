@@ -3,6 +3,7 @@ import { AttendanceGrid } from '@/asp/_components/dashboard/AttendanceGrid';
 import { TodayRoutes } from '@/asp/_components/dashboard/TodayRoutes';
 import { TodaySummary } from '@/asp/_components/dashboard/TodaySummary';
 import { PageTitle } from '@/asp/_components/settings/PageTitle';
+import { canMarkAbsent } from '@/asp/_lib/engine/compute-attendance';
 import { loadAttendanceWeek } from '@/asp/_lib/services/attendance/loadAttendanceWeek';
 import { siblingNames } from '@/asp/kids-and-schools/page/siblings';
 
@@ -14,6 +15,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const week = await loadAttendanceWeek(params.date);
   const { date: dateStr, results, students, schools, settings, seats, parents } = week;
+  const absentable = new Set(
+    results
+      .filter((result) => result.status !== 'A' && canMarkAbsent(result.scheduledStatus))
+      .map((result) => result.studentId)
+  );
   const schoolNames = new Map(schools.map((school) => [school.id, school.name]));
   const gridKids = students
     .filter((student) => week.statuses.has(student.id))
@@ -22,6 +28,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       name: student.name,
       school: schoolNames.get(student.school_id ?? '') ?? '-',
       statuses: week.statuses.get(student.id) ?? [],
+      canBeAbsent: absentable.has(student.id),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const date = new Date(`${dateStr}T00:00:00`);

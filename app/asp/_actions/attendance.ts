@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { changeAttendance } from '../_lib/routes/materialize-attendance';
+import { AttendanceRuleError, changeAttendance } from '../_lib/routes/materialize-attendance';
 import { clearOverrideSchema, manualOverrideSchema } from '../_lib/schemas/attendance';
 import { getAuthorizedUser, requireOwner } from '../_lib/security/authorization';
 import { createClient } from '../_lib/supabase/server';
@@ -20,11 +20,19 @@ export async function saveManualOverrideAction(
     return { error: parsed.error.issues[0]?.message ?? 'Invalid status' };
   }
   const { student_id, date, status, effective_dismissal_time } = parsed.data;
-  await changeAttendance(await ownerClient(), {
-    date,
-    studentId: student_id,
-    manual: { status, dismissalTime: effective_dismissal_time ?? null },
-  });
+  const supabase = await ownerClient();
+  try {
+    await changeAttendance(supabase, {
+      date,
+      studentId: student_id,
+      manual: { status, dismissalTime: effective_dismissal_time ?? null },
+    });
+  } catch (error) {
+    if (error instanceof AttendanceRuleError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
   revalidatePath('/asp', 'layout');
   return {};
 }

@@ -1,4 +1,4 @@
-import { computeAttendance } from '../compute-attendance';
+import { allowedStatuses, canMarkAbsent, computeAttendance } from '../compute-attendance';
 import type { CalendarRule } from '../types';
 import {
   attend,
@@ -93,9 +93,49 @@ describe('acceptance list', () => {
     expect(statusOf({ date: FRI, rules: [switchDays, closedFriday] })).toBe('A');
   });
 
-  it('11: an extra or switched pickup on a closure', () => {
-    expect(statusOf({ date: WED, ...wednesdayOff, rules: [extra, closure] })).toBe('A');
-    expect(statusOf({ date: WED, ...wednesdayOff, rules: [switchDays, closure] })).toBe('A');
+  it('11: an extra or switched pickup on a closure goes back to a non-attending day', () => {
+    expect(statusOf({ date: WED, ...wednesdayOff, rules: [extra, closure] })).toBe('N');
+    expect(statusOf({ date: WED, ...wednesdayOff, rules: [switchDays, closure] })).toBe('N');
+    const away: Rule = { ruleType: 'Student Temporary Absence', targetType: 'student' };
+    expect(statusOf({ date: WED, ...wednesdayOff, rules: [extra, away] })).toBe('N');
+  });
+
+  it('only pairs an extra pickup with a non-attending day when set by hand', () => {
+    expect(allowedStatuses('N')).toEqual(['N', 'E']);
+    expect(allowedStatuses('E')).toEqual(['N', 'E']);
+    expect(allowedStatuses('P')).toEqual(['P', 'A', 'N', 'ED', 'D']);
+    expect(attend({ date: WED, ...wednesdayOff, rules: [extra] }).scheduledStatus).toBe('E');
+    expect(allowedStatuses('A')).toEqual([]);
+  });
+
+  it('ignores a status set by hand that the day does not allow', () => {
+    // E on a scheduled day, and A on a day the child is not scheduled.
+    expect(attend({ date: MON, override: { status: 'E' } })).toMatchObject({
+      status: 'P',
+      isManualOverride: false,
+    });
+    expect(statusOf({ date: WED, ...wednesdayOff, override: { status: 'A' } })).toBe('N');
+  });
+
+  it('cancels an extra pickup set by hand when a closure covers it', () => {
+    const closed = {
+      date: WED,
+      ...wednesdayOff,
+      rules: [closure],
+      override: { status: 'E' as const },
+    };
+    expect(statusOf(closed)).toBe('N');
+    expect(statusOf({ ...closed, rules: [] })).toBe('E');
+  });
+
+  it('marks absent only on a scheduled day, picked up or dropped off', () => {
+    expect(
+      ['P', 'D', 'N', 'E', 'A', 'ED'].filter((status) => canMarkAbsent(status as 'P'))
+    ).toEqual(['P', 'D']);
+    const away: Rule = { ruleType: 'Student Temporary Absence', targetType: 'student' };
+    expect(statusOf({ date: MON, ...mondayDropOff, rules: [away] })).toBe('A');
+    // An early dismissal is still a scheduled day underneath.
+    expect(attend({ date: MON, rules: [early] }).scheduledStatus).toBe('P');
   });
 
   it('12: a manual absence stays', () => {

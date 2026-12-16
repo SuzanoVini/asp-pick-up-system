@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { clearManualOverrideAction, saveManualOverrideAction } from '@/asp/_actions/attendance';
 import { Modal } from '@/asp/_components/ui/Modal';
 import { ATTENDANCE_LABELS } from '@/asp/_components/ui/StatusBadge';
-
-const STATUSES = Object.entries(ATTENDANCE_LABELS).map(([value, label]) => ({ value, label }));
+import { allowedStatuses } from '@/asp/_lib/engine/compute-attendance';
+import type { AttendanceStatus } from '@/asp/_lib/engine/types';
 
 const PICKED_UP = ['P', 'E', 'ED'];
 
@@ -13,6 +13,7 @@ interface OverrideDialogProps {
   studentId: string;
   studentName: string;
   currentStatus: string;
+  scheduledStatus: AttendanceStatus;
   isManual: boolean;
   date: string;
   onClose: () => void;
@@ -23,7 +24,11 @@ const buttonClass =
 
 export function OverrideDialog(props: OverrideDialogProps) {
   const { studentId, date, onClose } = props;
-  const [status, setStatus] = useState(props.currentStatus);
+  const options = allowedStatuses(props.scheduledStatus);
+  // Start on a choice the day allows (an early dismissal on an extra day shows ED, not offered).
+  const [status, setStatus] = useState<string>(
+    options.find((option) => option === props.currentStatus) ?? options[0] ?? 'N'
+  );
   const [dismissalTime, setDismissalTime] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -57,16 +62,23 @@ export function OverrideDialog(props: OverrideDialogProps) {
       <p className="text-sm text-gray-600">
         {props.studentName}, {date}
       </p>
-      <label className="mt-4 block text-sm font-medium text-gray-700">
+      {options.length === 0 && (
+        <p className="mt-4 text-sm text-gray-700">
+          This day was switched to another day, so it follows the schedule.
+        </p>
+      )}
+      <label
+        className={`mt-4 block text-sm font-medium text-gray-700 ${options.length === 0 ? 'hidden' : ''}`}
+      >
         Status
         <select
           value={status}
           onChange={(event) => setStatus(event.target.value)}
           className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
         >
-          {STATUSES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
+          {options.map((value) => (
+            <option key={value} value={value}>
+              {ATTENDANCE_LABELS[value]}
             </option>
           ))}
         </select>
@@ -101,14 +113,16 @@ export function OverrideDialog(props: OverrideDialogProps) {
         <button type="button" onClick={onClose} className={buttonClass}>
           Cancel
         </button>
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={saving}
-          className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
-        >
-          {saving ? 'Saving...' : 'Save'}
-        </button>
+        {options.length > 0 && (
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={saving}
+            className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Save'}
+          </button>
+        )}
       </div>
     </Modal>
   );

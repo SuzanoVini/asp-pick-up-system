@@ -12,6 +12,8 @@ export interface DailyStudent {
   trip: string | null;
   isManualOverride: boolean;
   status: AttendanceStatus;
+  /** Before anything set by hand; decides which statuses can be chosen. */
+  scheduledStatus: AttendanceStatus;
   dismissalTime: string | null;
   isUnusualTime: boolean;
   needsBooster: boolean;
@@ -61,6 +63,7 @@ function toDailyStudent(result: AttendanceResult, details: Details): DailyStuden
     trip: tripName(seat),
     isManualOverride: result.isManualOverride,
     status: result.status,
+    scheduledStatus: result.scheduledStatus,
     dismissalTime: result.dismissalTime,
     isUnusualTime: result.dismissalTime !== null && result.dismissalTime !== plainTime,
     needsBooster: result.needsBooster,

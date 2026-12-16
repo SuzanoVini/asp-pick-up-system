@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
+import { canMarkAbsent } from '@/asp/_lib/engine/compute-attendance';
 import type { Settings } from '@/asp/_lib/settings/definitions';
 import { formatTime } from '@/asp/_lib/utils/times';
 import { AbsenceButton } from './AbsenceButton';
@@ -47,7 +48,7 @@ function RowDetails({ student, options }: StudentRowProps) {
       )}
       <StatusBadge status={student.status} type="attendance" />
       {student.isManualOverride && <span title="Status set by hand">✎</span>}
-      {student.status !== 'A' && student.status !== 'N' && (
+      {student.status !== 'A' && canMarkAbsent(student.scheduledStatus) && (
         <AbsenceButton
           date={options.date}
           student={{ id: student.studentId, name: student.studentName }}

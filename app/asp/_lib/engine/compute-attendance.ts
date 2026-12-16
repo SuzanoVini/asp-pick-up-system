@@ -68,13 +68,23 @@ function automaticStatus(normal: AttendanceStatus, rules: MatchingRules): Outcom
     return planned;
   }
   if (rules.absences.length > 0) {
-    return { status: 'A', rules: [...planned.rules, ...rules.absences] };
+    // An extra day the child will not use is simply not a pick-up day again.
+    const status = planned.status === 'E' ? 'N' : 'A';
+    return { status, rules: [...planned.rules, ...rules.absences] };
   }
   // A drop-off-only child has no school pickup to move earlier.
   if (rules.earlyDismissals.length > 0 && planned.status !== 'D') {
     return { status: 'ED', rules: [...planned.rules, ...rules.earlyDismissals] };
   }
   return planned;
+}
+
+/** A hand-set extra pick-up is cancelled, like any other, by a closure or absence that day. */
+function manualOutcome(override: ManualOverride, rules: MatchingRules): Outcome {
+  if (override.status === 'E' && rules.absences.length > 0) {
+    return { status: 'N', rules: rules.absences };
+  }
+  return { status: override.status, rules: [] };
 }
 
 function manualWarnings(override: ManualOverride | undefined, rules: MatchingRules): string[] {
@@ -89,15 +99,16 @@ function computeStudent(input: AttendanceInput, student: Student): AttendanceRes
   const enrollment = findEnrollment(input, student.id);
   const reason = outsideProgram(student, enrollment, date);
   const rules = matchRules(reason ? [] : input.rules, student, date);
-  // Nothing set by hand applies outside the program either.
-  const override = reason
-    ? undefined
-    : input.overrides.find((item) => item.studentId === student.id);
+  const normal = reason ? 'N' : normalStatus(enrollment, date);
+  const scheduled = plannedStatus(normal, rules).status;
+  // Nothing set by hand applies outside the program, nor a status the day does not allow (saved
+  // before the rules, or before the schedule changed).
+  const saved = reason ? undefined : input.overrides.find((item) => item.studentId === student.id);
+  const override = saved && allowedStatuses(scheduled).includes(saved.status) ? saved : undefined;
 
   const manualTime = override?.dismissalTime ?? null;
-  const normal = reason ? 'N' : normalStatus(enrollment, date);
   const outcome: Outcome = override
-    ? { status: override.status, rules: [] }
+    ? manualOutcome(override, rules)
     : automaticStatus(normal, rules);
 
   return {
@@ -118,8 +129,32 @@ function computeStudent(input: AttendanceInput, student: Student): AttendanceRes
     reason,
     warnings: manualWarnings(override, rules),
     isManualOverride: override !== undefined,
+    savedOverride: saved ?? null,
+    scheduledStatus: scheduled,
     manualTime,
   };
+}
+
+const ALL_STATUSES: AttendanceStatus[] = ['P', 'A', 'N', 'E', 'ED', 'D'];
+
+/**
+ * What a child's status may be set to by hand, from the day's schedule. An extra pick-up only ever
+ * stands in for a non-attending day, and is only ever undone back to one.
+ */
+export function allowedStatuses(scheduled: AttendanceStatus): AttendanceStatus[] {
+  if (scheduled === 'N' || scheduled === 'E') {
+    return ['N', 'E'];
+  }
+  // A day switched away is not a scheduled day: it can only follow the schedule.
+  if (scheduled === 'A') {
+    return [];
+  }
+  return ALL_STATUSES.filter((status) => status !== 'E');
+}
+
+/** Absent (A) is for a day the child is scheduled: picked up (P) or dropped off (D). */
+export function canMarkAbsent(scheduled: AttendanceStatus): boolean {
+  return scheduled === 'P' || scheduled === 'D';
 }
 
 /** Every active child's attendance on a date. Calculated fresh; nothing is overwritten. */

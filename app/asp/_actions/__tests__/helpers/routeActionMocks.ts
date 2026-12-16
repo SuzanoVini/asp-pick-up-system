@@ -3,6 +3,7 @@ import type { Db } from '@/asp/_lib/supabase/db';
 
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('@/asp/_lib/routes/materialize-attendance', () => ({
+  AttendanceRuleError: class AttendanceRuleError extends Error {},
   changeAttendance: jest.fn(),
   materializeAttendanceForDate: jest.fn(),
 }));

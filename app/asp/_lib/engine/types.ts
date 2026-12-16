@@ -100,6 +100,10 @@ export interface AttendanceResult {
   reason: string | null;
   warnings: string[];
   isManualOverride: boolean;
+  /** What was set by hand and saved, even when the day no longer allows it (then it is ignored). */
+  savedOverride: ManualOverride | null;
+  /** The week with switched and extra days, before absences, closures, early dismissals and hand changes. */
+  scheduledStatus: AttendanceStatus;
   /** The pickup time set by hand, if any. */
   manualTime: string | null;
 }

@@ -20,6 +20,7 @@ const student: DailyStudent = {
   isOnRoute: true,
   trip: 'Van',
   isManualOverride: false,
+  scheduledStatus: 'P',
   reason: null,
 };
 

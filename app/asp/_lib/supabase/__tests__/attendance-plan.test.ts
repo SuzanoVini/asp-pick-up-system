@@ -146,6 +146,17 @@ describe('attendance and the route plan', () => {
     expect(await savedFor(db)).toEqual(before);
   });
 
+  it('plans the calculated status when the day overrules what was set by hand', async () => {
+    // An extra pick-up set by hand, then a closure that day: the app calculates N.
+    await change(db, 'E', [present(ids.student, '15:00', 'E')]);
+    const cancelled = { ...absent, status: 'N', is_manual: true, manual_status: 'E' };
+    await save(db, [cancelled]);
+    expect(await savedFor(db)).toMatchObject({ manual: true, status: 'N', planned: 'N' });
+    // A calculation made before the extra was set by hand is still skipped.
+    await save(db, [{ ...cancelled, manual_status: 'P' }]);
+    expect(await savedFor(db)).toMatchObject({ status: 'N' });
+  });
+
   it('ignores a calculation made before a status was set by hand', async () => {
     await change(db, 'A', [absent]);
     await save(db, [present(ids.student, '15:00')]);

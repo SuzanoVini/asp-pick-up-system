@@ -24,6 +24,7 @@ export function ChangeStatusButton({ student, date }: { student: DailyStudent; d
           studentId={student.studentId}
           studentName={student.studentName}
           currentStatus={student.status}
+          scheduledStatus={student.scheduledStatus}
           isManual={student.isManualOverride}
           date={date}
           onClose={() => setOpen(false)}
