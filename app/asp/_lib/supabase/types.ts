@@ -828,7 +828,7 @@ export type Database = {
           member_id: string | null;
           name: string;
           name_normalized: string | null;
-          school_id: string | null;
+          school_id: string;
           status: 'active' | 'pending' | 'former';
           updated_at: string;
           updated_by: string | null;
@@ -849,7 +849,7 @@ export type Database = {
           member_id?: string | null | undefined;
           name: string;
           name_normalized?: string | null | undefined;
-          school_id?: string | null | undefined;
+          school_id: string;
           status?: 'active' | 'pending' | 'former' | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
@@ -870,7 +870,7 @@ export type Database = {
           member_id?: string | null | undefined;
           name?: string | undefined;
           name_normalized?: string | null | undefined;
-          school_id?: string | null | undefined;
+          school_id?: string | undefined;
           status?: 'active' | 'pending' | 'former' | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;

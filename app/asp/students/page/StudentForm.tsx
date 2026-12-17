@@ -56,7 +56,7 @@ const STATUS_OPTIONS = [
 function toPayload(values: typeof DEFAULTS) {
   return {
     ...values,
-    school_id: values.school_id || null,
+    school_id: values.school_id,
     date_of_birth: values.date_of_birth || null,
     home_address: values.home_address || null,
     dismissal_time: values.dismissal_time || null,
@@ -90,6 +90,7 @@ export function StudentForm({ student, schools, onClose }: StudentFormProps) {
         <TextField label="Name" required {...form.field('name')} />
         <SelectField
           label="School"
+          required
           placeholder="-- Select --"
           options={nameOptions(schools)}
           {...form.field('school_id')}

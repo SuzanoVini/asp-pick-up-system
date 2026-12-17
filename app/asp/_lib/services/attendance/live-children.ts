@@ -7,7 +7,7 @@ export function liveChildren({ results, students }: Pick<AttendanceDay, 'results
   return new Map<string, LiveChild>(
     results.map((result) => [
       result.studentId,
-      { status: result.status, schoolId: schools.get(result.studentId) ?? null },
+      { status: result.status, schoolId: schools.get(result.studentId) ?? '' },
     ])
   );
 }

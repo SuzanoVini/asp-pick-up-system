@@ -5,7 +5,8 @@ export const studentStatusEnum = z.enum(['active', 'pending', 'former']);
 
 const fields = z.object({
   name: z.string().trim().min(1).max(500),
-  school_id: z.guid().nullable().optional(),
+  // Every child goes to a school; the database insists too.
+  school_id: z.guid('Choose a school'),
   date_of_birth: isoDateSchema.nullable().optional(),
   home_address: z.string().trim().max(2000).nullable().optional(),
   uses_home_drop_off: z.boolean(),

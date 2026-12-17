@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { parseTable } from '@/asp/_lib/import/parse';
+import { parseTable, sameName } from '@/asp/_lib/import/parse';
 import { planRuleImport, type RuleImport } from '@/asp/_lib/import/rules';
 import { planStudentImport, type StudentImport } from '@/asp/_lib/import/students';
 import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
@@ -61,23 +61,29 @@ export async function checkImport(request: ImportRequest) {
 
 async function importStudents(supabase: Db, students: StudentImport) {
   const schools = await getSchoolNames(supabase);
-  const ids = new Map(schools.map((school) => [school.name.trim().toLowerCase(), school.id]));
+  // Matched as the import's plan matches them, so extra spaces never lose a child's school.
+  const ids = new Map(schools.map((school) => [sameName(school.name), school.id]));
   for (const school of students.newSchools) {
     const created = await createSchool(supabase, {
       name: school.name,
       address: school.address || null,
     });
-    ids.set(school.name.trim().toLowerCase(), created.id);
+    ids.set(sameName(school.name), created.id);
   }
   const settings = await getSystemSettings(supabase);
   // From the program's start, so earlier days of this year match the sheet too.
   const start = settings.programStart || todayInTimeZone(settings.timezone);
+  // Every child needs a school: check them all before saving any.
+  const missing = students.children.filter((child) => !ids.has(sameName(child.schoolName)));
+  if (missing.length > 0) {
+    throw new Error(`No school found for ${missing.map((child) => child.name).join(', ')}`);
+  }
   for (const child of students.children) {
     await addChild(supabase, {
       student: {
         ...child.student,
         name: child.name,
-        school_id: ids.get(child.schoolName.trim().toLowerCase()),
+        school_id: ids.get(sameName(child.schoolName)) ?? '',
       },
       enrollment: {
         // The first pickup day stays on the child, where it already keeps earlier days off.

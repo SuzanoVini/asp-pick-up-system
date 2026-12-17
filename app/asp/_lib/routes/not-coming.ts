@@ -9,7 +9,7 @@ const REASONS: Partial<Record<AttendanceStatus, string>> = {
 /** A child's attendance on the day as it stands now, from the engine, and their school now. */
 export interface LiveChild {
   status: AttendanceStatus;
-  schoolId: string | null;
+  schoolId: string;
 }
 
 /** A seated child, and the school their seat collects them from. */
@@ -30,9 +30,6 @@ export function notComingReason(live: LiveChild | undefined, seatSchoolId: strin
   const reason = REASONS[live.status];
   if (reason) {
     return reason;
-  }
-  if (!live.schoolId) {
-    return 'No school set';
   }
   return live.schoolId === seatSchoolId ? null : 'Now at a different school';
 }

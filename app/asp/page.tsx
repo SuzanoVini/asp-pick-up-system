@@ -37,11 +37,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     .map((student) => ({
       id: student.id,
       name: student.name,
-      school: schoolNames.get(student.school_id ?? '') ?? '-',
+      school: schoolNames.get(student.school_id) ?? '-',
       statuses: week.statuses.get(student.id) ?? [],
       canBeAbsent: absentable.has(student.id),
       notes: summarizeChild({
-        child: { id: student.id, schoolId: student.school_id ?? '' },
+        child: { id: student.id, schoolId: student.school_id },
         rules: week.calendarRules,
         week: week.weekOf.get(student.id) ?? [],
         date: dateStr,

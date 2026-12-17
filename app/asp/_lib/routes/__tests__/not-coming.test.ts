@@ -1,6 +1,6 @@
 import { notComingReason, notComingSeats } from '../not-coming';
 
-const at = (status: 'P' | 'E' | 'ED' | 'A' | 'N' | 'D', schoolId: string | null = 'school') => ({
+const at = (status: 'P' | 'E' | 'ED' | 'A' | 'N' | 'D', schoolId = 'school') => ({
   status,
   schoolId,
 });
@@ -13,7 +13,6 @@ describe('notComingReason', () => {
     expect(notComingReason(at('A'), 'school')).toBe('Absent');
     expect(notComingReason(at('N'), 'school')).toBe('Not scheduled');
     expect(notComingReason(at('D'), 'school')).toBe('Drop-off only');
-    expect(notComingReason(at('P', null), 'school')).toBe('No school set');
     // Coming, but the seat still collects them from their old school.
     expect(notComingReason(at('P', 'new school'), 'school')).toBe('Now at a different school');
     // No longer an active child: the engine has no result for them.
