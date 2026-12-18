@@ -45,12 +45,12 @@ describe('calendar dates', () => {
 });
 
 describe('formatInTimeZone', () => {
-  // 20:42 UTC is 12:42 in Vancouver in December (UTC-8).
+  // Regina keeps UTC-6 all year, so the expected text doesn't hang on time zone rule updates.
   const exported = '2026-12-18T20:42:00Z';
 
   test('shows the moment on the program clock, not the server one', () => {
-    expect(formatInTimeZone(exported, 'America/Vancouver')).toBe('Dec 18, 2026, 12:42 PM');
-    expect(formatInTimeZone(exported, 'America/Vancouver', false)).toBe('Dec 18, 12:42 PM');
+    expect(formatInTimeZone(exported, 'America/Regina')).toBe('Dec 18, 2026, 2:42 PM');
+    expect(formatInTimeZone(exported, 'America/Regina', false)).toBe('Dec 18, 2:42 PM');
   });
 
   test('falls back to UTC for an unknown time zone', () => {
