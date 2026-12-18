@@ -2,12 +2,16 @@
 
 import { format } from 'date-fns';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Fragment, useState } from 'react';
+import { PaginationBar } from '@/asp/_components/ui/PaginationBar';
 import type { Row } from '@/asp/_lib/supabase/types';
 
 interface AuditLogTableProps {
   events: Row<'asp_audit_events'>[];
   totalCount: number;
+  page: number;
+  perPage: number;
 }
 
 const actionColors: Record<string, string> = {
@@ -16,8 +20,18 @@ const actionColors: Record<string, string> = {
   delete: 'bg-red-100 text-red-800',
 };
 
-export function AuditLogTable({ events, totalCount }: AuditLogTableProps) {
+export function AuditLogTable({ events, totalCount, page, perPage }: AuditLogTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  // The server loads one page at a time, so a page change is a new address with the filters kept.
+  const go = (next: { page: number; perPage: number }) => {
+    const query = new URLSearchParams(searchParams);
+    query.set('page', String(next.page));
+    query.set('perPage', String(next.perPage));
+    router.push(`${pathname}?${query}`);
+  };
 
   return (
     <div>
@@ -35,9 +49,8 @@ export function AuditLogTable({ events, totalCount }: AuditLogTableProps) {
           </thead>
           <tbody>
             {events.map((event) => (
-              <>
+              <Fragment key={event.id}>
                 <tr
-                  key={event.id}
                   className="cursor-pointer border-b border-gray-100 hover:bg-gray-50"
                   onClick={() => setExpandedId(expandedId === event.id ? null : event.id)}
                 >
@@ -64,7 +77,7 @@ export function AuditLogTable({ events, totalCount }: AuditLogTableProps) {
                   </td>
                 </tr>
                 {expandedId === event.id && (
-                  <tr key={`${event.id}-detail`}>
+                  <tr>
                     <td colSpan={5} className="bg-gray-50 px-6 py-3">
                       <pre className="max-h-48 overflow-auto rounded bg-white p-3 text-xs text-gray-700">
                         {event.changes
@@ -74,11 +87,18 @@ export function AuditLogTable({ events, totalCount }: AuditLogTableProps) {
                     </td>
                   </tr>
                 )}
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        total={totalCount}
+        page={page}
+        perPage={perPage}
+        onPage={(next) => go({ page: next, perPage })}
+        onPerPage={(size) => go({ page: 1, perPage: size })}
+      />
     </div>
   );
 }

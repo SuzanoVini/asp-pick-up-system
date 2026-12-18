@@ -2,6 +2,8 @@
 
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { PaginationBar, usePage } from './PaginationBar';
+import { PAGE_SIZES } from './page-sizes';
 
 export interface Column<T> {
   key: string;
@@ -65,6 +67,8 @@ export function DataTable<T extends Record<string, unknown>>({
     });
   }, [filtered, sortKey, sortDir]);
 
+  const { rows, bar } = usePage(sorted);
+
   const handleSort = (key: string) => {
     if (sortKey === key) {
       setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
@@ -83,7 +87,10 @@ export function DataTable<T extends Record<string, unknown>>({
             type="text"
             placeholder="Search..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              bar.onPage(1);
+            }}
             className="w-full rounded-md border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
           />
         </div>
@@ -121,7 +128,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 </td>
               </tr>
             ) : (
-              sorted.map((row, i) => (
+              rows.map((row, i) => (
                 <tr
                   key={(row.id as string) ?? i}
                   className={onRowClick ? 'cursor-pointer hover:bg-gray-50' : ''}
@@ -138,9 +145,13 @@ export function DataTable<T extends Record<string, unknown>>({
           </tbody>
         </table>
       </div>
-      <div className="mt-2 text-xs text-gray-500">
-        {sorted.length} {sorted.length === 1 ? 'record' : 'records'}
-      </div>
+      {sorted.length > PAGE_SIZES[0] ? (
+        <PaginationBar {...bar} />
+      ) : (
+        <div className="mt-2 text-xs text-gray-500">
+          {sorted.length} {sorted.length === 1 ? 'record' : 'records'}
+        </div>
+      )}
     </div>
   );
 }

@@ -33,13 +33,17 @@ export interface AuditFilters {
   dateTo?: string;
 }
 
-/** The latest 100 audit events that match the filters, and how many match in total. */
-export async function getAuditEvents(supabase: Db, filters: AuditFilters) {
+/** One page of the audit events that match the filters, newest first, and how many match. */
+export async function getAuditEvents(
+  supabase: Db,
+  filters: AuditFilters,
+  { page, perPage }: { page: number; perPage: number }
+) {
   let query = supabase
     .from('asp_audit_events')
     .select('*', { count: 'exact' })
     .order('performed_at', { ascending: false })
-    .limit(100);
+    .range((page - 1) * perPage, page * perPage - 1);
 
   if (filters.entityType) {
     query = query.eq('entity_type', filters.entityType);

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { deleteCalendarRuleAction, toggleRuleActiveAction } from '@/asp/_actions/calendar-rules';
 import { ConfirmDialog } from '@/asp/_components/ui/ConfirmDialog';
 import { FilterTabs } from '@/asp/_components/ui/FilterTabs';
+import { PaginationBar, usePage } from '@/asp/_components/ui/PaginationBar';
 import type { RuleType } from '@/asp/_lib/engine/types';
 import type { CalendarRuleRecord } from '@/asp/_types/calendar-rule';
 import { RuleForm } from './RuleForm';
@@ -38,6 +39,7 @@ export function RuleList(props: RuleListProps) {
   const [deleting, setDeleting] = useState<CalendarRuleRecord | null>(null);
   const [filter, setFilter] = useState<Filter>('current');
   const filtered = rules.filter((rule) => FILTERS[filter](rule, endedBefore));
+  const { rows, bar } = usePage(filtered);
 
   const handleToggle = async (rule: CalendarRuleRecord) => {
     await toggleRuleActiveAction(rule.id, !rule.is_active);
@@ -71,7 +73,14 @@ export function RuleList(props: RuleListProps) {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
-          <FilterTabs options={FILTER_NAMES} value={filter} onChange={setFilter} />
+          <FilterTabs
+            options={FILTER_NAMES}
+            value={filter}
+            onChange={(next) => {
+              setFilter(next);
+              bar.onPage(1);
+            }}
+          />
         </div>
         <button
           type="button"
@@ -90,7 +99,7 @@ export function RuleList(props: RuleListProps) {
         {filtered.length === 0 && (
           <p className="py-8 text-center text-sm text-gray-500">No rules found.</p>
         )}
-        {filtered.map((rule) => (
+        {rows.map((rule) => (
           <RuleCard
             key={rule.id}
             rule={rule}
@@ -104,6 +113,7 @@ export function RuleList(props: RuleListProps) {
           />
         ))}
       </div>
+      <PaginationBar {...bar} />
 
       <ConfirmDialog
         open={!!deleting}

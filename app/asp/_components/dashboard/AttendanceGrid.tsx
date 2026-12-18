@@ -2,6 +2,7 @@
 
 import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
+import { PaginationBar, usePage } from '@/asp/_components/ui/PaginationBar';
 import { ATTENDANCE_LABELS, attendanceColors } from '@/asp/_components/ui/StatusBadge';
 import { AbsenceButton } from '@/asp/kids-and-schools/page/AbsenceButton';
 
@@ -31,6 +32,7 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
     (a, b) =>
       (sortBy === 'school' ? a.school.localeCompare(b.school) : 0) || a.name.localeCompare(b.name)
   );
+  const { rows, bar } = usePage(sorted);
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -48,7 +50,10 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
               key={by}
               type="button"
               aria-pressed={sortBy === by}
-              onClick={() => setSortBy(by)}
+              onClick={() => {
+                setSortBy(by);
+                bar.onPage(1);
+              }}
               className={`rounded-md px-3 py-1.5 text-sm font-medium ${
                 sortBy === by
                   ? 'bg-[var(--color-primary)] text-white'
@@ -102,7 +107,7 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
               </tr>
             </thead>
             <tbody>
-              {sorted.map((kid) => {
+              {rows.map((kid) => {
                 return (
                   <tr key={kid.id} className="border-b border-[var(--rule)] last:border-0">
                     <th
@@ -157,6 +162,7 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
           </table>
         </div>
       )}
+      <PaginationBar {...bar} />
     </section>
   );
 }

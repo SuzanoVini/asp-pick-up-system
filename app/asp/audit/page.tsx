@@ -1,20 +1,20 @@
-import type { AuditFilters } from '@/asp/_lib/supabase/audit-events';
 import { AuditLogTable } from './page/AuditLogTable';
-import { loadAuditLog } from './page/page-data';
+import { type AuditParams, loadAuditLog } from './page/page-data';
 
 interface PageProps {
-  searchParams: Promise<AuditFilters>;
+  searchParams: Promise<AuditParams>;
 }
 
 export default async function AuditLogPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const { events, count } = await loadAuditLog(params);
+  const { events, count, page, perPage } = await loadAuditLog(params);
 
   return (
     <div>
       <h1 className="mb-6 page-title">Audit Log</h1>
 
       <form className="mb-4 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="perPage" value={perPage} />
         <div>
           <label htmlFor="entityType" className="block text-xs font-medium text-gray-600">
             Entity
@@ -84,7 +84,7 @@ export default async function AuditLogPage({ searchParams }: PageProps) {
         </button>
       </form>
 
-      <AuditLogTable events={events} totalCount={count ?? 0} />
+      <AuditLogTable events={events} totalCount={count ?? 0} page={page} perPage={perPage} />
     </div>
   );
 }
