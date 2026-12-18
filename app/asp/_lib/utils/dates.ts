@@ -12,6 +12,27 @@ export function todayInTimeZone(timeZone: string, now = new Date()): string {
   }
 }
 
+/**
+ * A moment as the program's clock shows it (Dec 18, 2026, 1:42 PM), the same on the server and
+ * in any browser.
+ */
+export function formatInTimeZone(value: string, timeZone: string, withYear = true): string {
+  const options: Intl.DateTimeFormatOptions = {
+    month: 'short',
+    day: 'numeric',
+    ...(withYear ? { year: 'numeric' } : {}),
+    hour: 'numeric',
+    minute: '2-digit',
+  };
+  try {
+    return new Intl.DateTimeFormat('en-US', { ...options, timeZone }).format(new Date(value));
+  } catch {
+    return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(
+      new Date(value)
+    );
+  }
+}
+
 // Calendar dates are handled in UTC, so neither the server's time zone nor a
 // clock change can move one.
 function toUtc(date: string): number {

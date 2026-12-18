@@ -1,4 +1,11 @@
-import { addDays, ageOn, daysBetween, todayInTimeZone, weekdayOf } from '../dates';
+import {
+  addDays,
+  ageOn,
+  daysBetween,
+  formatInTimeZone,
+  todayInTimeZone,
+  weekdayOf,
+} from '../dates';
 
 describe('todayInTimeZone', () => {
   // 2026-07-10T02:30:00Z is still 2026-07-09 in Vancouver (UTC-7 in July)
@@ -34,5 +41,19 @@ describe('calendar dates', () => {
   test('counts age in whole years', () => {
     expect(ageOn('2017-10-06', '2026-10-05')).toBe(8);
     expect(ageOn('2017-10-06', '2026-10-06')).toBe(9);
+  });
+});
+
+describe('formatInTimeZone', () => {
+  // 20:42 UTC is 12:42 in Vancouver in December (UTC-8).
+  const exported = '2026-12-18T20:42:00Z';
+
+  test('shows the moment on the program clock, not the server one', () => {
+    expect(formatInTimeZone(exported, 'America/Vancouver')).toBe('Dec 18, 2026, 12:42 PM');
+    expect(formatInTimeZone(exported, 'America/Vancouver', false)).toBe('Dec 18, 12:42 PM');
+  });
+
+  test('falls back to UTC for an unknown time zone', () => {
+    expect(formatInTimeZone(exported, 'Not/AZone')).toBe('Dec 18, 2026, 8:42 PM');
   });
 });

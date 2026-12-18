@@ -1,14 +1,11 @@
-import { format } from 'date-fns';
 import { MapPin } from 'lucide-react';
+import { formatInTimeZone } from '@/asp/_lib/utils/dates';
+import { formatTime } from '@/asp/_lib/utils/times';
 import type { HistoryRoute } from './page-data';
 import { SavedExports } from './SavedExports';
 
-function formatTimestamp(value: string | null): string | null {
-  return value ? format(new Date(value), 'MMM d, yyyy h:mm a') : null;
-}
-
-export function RouteCard({ route, stops, exports }: HistoryRoute) {
-  const exportedAt = formatTimestamp(route.exported_at);
+export function RouteCard({ route, stops, exports, timeZone }: HistoryRoute) {
+  const exportedAt = route.exported_at && formatInTimeZone(route.exported_at, timeZone);
   return (
     <div className="rounded-lg border border-gray-200">
       <div className="border-b border-gray-100 bg-gray-50 px-4 py-3">
@@ -36,7 +33,7 @@ export function RouteCard({ route, stops, exports }: HistoryRoute) {
             </span>
           </div>
         </div>
-        <SavedExports route={route} stops={stops} exports={exports} />
+        <SavedExports route={route} stops={stops} exports={exports} timeZone={timeZone} />
         <div className="mt-3 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
           <span>Driver: {route.driver_name_snapshot ?? 'Unassigned'}</span>
           <span>Helper: {route.helper_name_snapshot ?? 'None'}</span>
@@ -72,7 +69,9 @@ export function RouteCard({ route, stops, exports }: HistoryRoute) {
               ) : null}
             </div>
             <div className="text-left text-xs text-gray-500 md:text-right">
-              {stop.dismissal_time_snapshot ? <p>{stop.dismissal_time_snapshot}</p> : null}
+              {stop.dismissal_time_snapshot ? (
+                <p>{formatTime(stop.dismissal_time_snapshot)}</p>
+              ) : null}
             </div>
           </div>
         ))}

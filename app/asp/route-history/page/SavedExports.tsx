@@ -1,14 +1,14 @@
 'use client';
 
-import { format } from 'date-fns';
 import { useState, useTransition } from 'react';
 import { downloadExport } from '@/asp/_actions/route-export';
+import { formatInTimeZone } from '@/asp/_lib/utils/dates';
 import { downloadFiles } from '@/asp/route-management/page/deliver-files';
 import { ExportButton } from '@/asp/route-management/page/RouteExportButton';
 import type { HistoryRoute } from './page-data';
 
 /** Every version exported, each downloadable exactly as it was printed. */
-export function SavedExports({ route, stops, exports }: HistoryRoute) {
+export function SavedExports({ route, stops, exports, timeZone }: HistoryRoute) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
   if (exports.length === 0) {
@@ -31,7 +31,7 @@ export function SavedExports({ route, stops, exports }: HistoryRoute) {
       {exports.map((saved) => (
         <li key={saved.id} className="flex items-center gap-2">
           <span>
-            Version {saved.version}, {format(new Date(saved.created_at), 'MMM d, h:mm a')}
+            Version {saved.version}, {formatInTimeZone(saved.created_at, timeZone, false)}
           </span>
           <button
             type="button"
