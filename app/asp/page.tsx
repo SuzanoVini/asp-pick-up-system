@@ -48,8 +48,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         today: week.today,
         setByHand: setByHand.get(student.id) ?? null,
       }),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    }));
   const date = new Date(`${dateStr}T00:00:00`);
   const studentMap = new Map(students.map((s) => [s.id, s]));
 

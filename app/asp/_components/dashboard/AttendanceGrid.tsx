@@ -1,4 +1,7 @@
+'use client';
+
 import { format, parseISO } from 'date-fns';
+import { useState } from 'react';
 import { ATTENDANCE_LABELS, attendanceColors } from '@/asp/_components/ui/StatusBadge';
 import { AbsenceButton } from '@/asp/kids-and-schools/page/AbsenceButton';
 
@@ -23,6 +26,11 @@ interface AttendanceGridProps {
 /** The sheet's grid: each child, their school, and the week's letters in the sheet's colours. */
 export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridProps) {
   const today = days.indexOf(date);
+  const [sortBy, setSortBy] = useState<'name' | 'school'>('name');
+  const sorted = kids.toSorted(
+    (a, b) =>
+      (sortBy === 'school' ? a.school.localeCompare(b.school) : 0) || a.name.localeCompare(b.name)
+  );
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -34,7 +42,24 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
             {today === -1 && `. ${format(parseISO(date), 'EEEE')} has no pick-ups.`}
           </p>
         </div>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+        <div className="flex gap-2">
+          {(['name', 'school'] as const).map((by) => (
+            <button
+              key={by}
+              type="button"
+              aria-pressed={sortBy === by}
+              onClick={() => setSortBy(by)}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+                sortBy === by
+                  ? 'bg-[var(--color-primary)] text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              By {by}
+            </button>
+          ))}
+        </div>
+        <p className="flex w-full flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
           {Object.entries(ATTENDANCE_LABELS).map(([letter, label]) => (
             <span key={letter} className="flex items-center gap-1">
               <span
@@ -77,7 +102,7 @@ export function AttendanceGrid({ days, date, kids, siblings }: AttendanceGridPro
               </tr>
             </thead>
             <tbody>
-              {kids.map((kid) => {
+              {sorted.map((kid) => {
                 return (
                   <tr key={kid.id} className="border-b border-[var(--rule)] last:border-0">
                     <th
