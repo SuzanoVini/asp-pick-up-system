@@ -1,164 +1,256 @@
-# ASP Pick-Up Management System
+# After-School Pick-Up System
 
-A white-label web application for managing after-school program pickup logistics. The system handles student enrollment, daily attendance computation from calendar rules, daily pickup-list review, manual route building, and per-vehicle PDF export for drivers.
+![Next.js](https://img.shields.io/badge/Next.js_15-black?style=flat&logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat&logo=supabase&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+![CI](https://img.shields.io/badge/CI-lint_·_typecheck_·_tests-2ea44f?style=flat&logo=githubactions&logoColor=white)
 
-Built as a standalone operational tool that can later integrate into a larger administration dashboard.
+Plans the daily school pick-ups for an after-school program: which children are coming today, which van and seat each one gets, who drives, and the route sheet each driver takes along.
 
-## Tech Stack
+![A tour: the week's attendance, calendar rules, the daily list by school, the route board and route history](docs/media/tour.gif)
 
-| Layer | Technology |
-|-------|-----------|
-| Framework | Next.js 15 (App Router) |
-| Language | TypeScript (strict mode) |
-| Database | Supabase (PostgreSQL) with Row-Level Security |
-| Auth | Supabase Auth (owner/staff roles) |
-| Styling | Tailwind CSS v4 |
-| Validation | Zod |
-| Date Handling | date-fns |
-| Icons | lucide-react |
-| PDF Export | pdfkit |
-| Lint/Format | Biome |
-| Tests | Jest (unit + embedded-PostgreSQL migration tests via PGlite) |
+> Everything shown here is fictional: invented children, schools, staff, addresses and licence plates. It comes from [`supabase/seed.sql`](supabase/seed.sql), plus a few more invented children added through the app for the screenshots.
 
-## Prerequisites
+---
 
-- Node.js 18 or later
-- npm
-- A Supabase project (free tier works for development)
-- Google Maps API key (optional -- enables automatic school geocoding and driving-distance route ordering)
+## Why it exists
 
-## Setup
+I built this while working as program director at a Brazilian jiu-jitsu gym in Vancouver (Gracie Barra Kitsilano). Its after-school program picks children up from several schools in its own vans. Every day of that ran on a Google Sheet with about 2,400 lines of Apps Script behind it: who attends on which weekdays, which school is closed or lets out early, which child is away this week, and a sheet per weekday where staff typed children into van seats and printed the result for the drivers.
 
-1. Clone the repository:
+This app is built to replace that sheet. It keeps the sheet's workflow, letters and colours so the switch costs staff nothing, and adds what a spreadsheet can't give: safety checks before routes go out, a saved copy of every route sent, access enforced by the database, and settings the program can change without touching a script.
 
-```bash
-git clone <repository-url>
-cd asp-pickup-system
+---
+
+## How it works
+
+Each day flows in one direction:
+
+```
+Children & schools ──► Calendar rules ──► Who's coming today ──► Route board ──► Driver PDFs
+ (contracted weekdays)   (closures, absences,   (one status per child)   (seats, drivers,     (one per van,
+                          early days, extras)                              safety checks)       versioned)
 ```
 
-2. Install dependencies:
+Attendance is never typed in day by day. It's calculated from each child's contract and the rules that apply, so changing a rule changes every day it touches, and a status set by hand always wins over the rules.
+
+### The week at a glance
+
+The dashboard shows the week's attendance for every child in the sheet's letters and colours: **P** present, **A** absent, **N** non-attending day, **E** extra pick-up, **ED** early dismissal, **D** drop-off only. The Rules column explains each letter in plain words, the table sorts by child or by school, and one button marks a child absent (with their siblings, if they have any).
+
+![Dashboard with the week's attendance grid](docs/media/dashboard.png)
+
+### Calendar rules
+
+Ten rule types cover what the sheet handled by hand: district breaks and Pro-D days, school holidays, early dismissals, a child's absence, recurring and every-other-week schedules, temporary day switches and extra pick-up days. A rule can target everyone, any set of schools, or any set of children. Before saving, **See who this affects** previews exactly which children and days change.
+
+![Adding a school Pro-D day and watching that school's Friday change on the dashboard](docs/media/calendar-rule.gif)
+
+![Calendar rules list with upcoming and active rules](docs/media/calendar-rules.png)
+
+### The daily list
+
+Kids & Schools is the day's pick-up list grouped by school, with each child's pick-up time (early dismissals highlighted), booster seat, address and van. It's the screen staff check against before the vans leave.
+
+![Kids & Schools daily list grouped by school](docs/media/kids-and-schools.png)
+
+### Building the route
+
+Each van does one or more trips a day. Children are seated one at a time (click, drag, or type a name) or a whole school at once, and a new day starts from the same weekday's last route, so most days only need small changes. A trip's driver and helper fill in automatically, and anyone can be picked by hand.
+
+The **Export Readiness** panel checks the plan before it goes out. Export is refused while a child is left unseated, seated twice or seated on a day they shouldn't be on the trip, while a van has no driver or a driver who isn't working, or while a van is over capacity; the owner can still export by typing a reason, which is saved. Booster seats, school addresses, birth dates and helpers are warnings, and each can be made blocking in the tab's settings.
+
+![Seating four schools into three vans, adding drivers, and exporting once every check passes](docs/media/route-building.gif)
+
+![The finished route board with every check passing](docs/media/route-board.png)
+
+### Driver PDFs
+
+Export produces one PDF per trip, laid out like the sheet the drivers already knew: seats, booster seats, school, pick-up time (early ones in yellow), address, driver and helper. Several trips download as one ZIP, or download alongside a ready-written WhatsApp message for the drivers' group.
+
+![A driver's route PDF](docs/media/route-pdf.png)
+
+### Route history
+
+Every export is saved as a numbered version, exactly as printed, and any version can be downloaded again later. Route History shows what was planned and sent for any past day.
+
+![Route history for one day](docs/media/route-history.png)
+
+### Security
+
+The app is for the program's owners: staff never sign in and only receive the PDFs. That rule lives in the database, not just the menu. Every table has Row Level Security, logged-out visitors can't read any pick-up table, and every change that touches several rows goes through a Postgres function that checks the caller's role and does the whole change in one transaction. The app never uses the Supabase service role key: every query runs as the signed-in user.
+
+### Settings on every tab
+
+Anything the program might want to change, such as default pick-up times, the age that needs a booster seat, which rule types are offered and what they're called, the dashboard cards or how a new day's route starts, is a setting behind the **Settings** button on that tab, not a constant in the code. Schools, vehicles and staff are ordinary editable records, so a new van or a school's weekly early day needs no developer.
+
+---
+
+## Tech stack
+
+| | |
+|---|---|
+| **Next.js 15** (App Router) | Server components and server actions; every change goes through a server action |
+| **TypeScript** (strict) | Including `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess` |
+| **Supabase** | PostgreSQL with Row Level Security on every table, Postgres functions for multi-row changes, versioned SQL migrations |
+| **Tailwind CSS v4** | No component library; tables, forms and modals are custom |
+| **Zod** | Validates every form and server action input |
+| **date-fns** | Date handling; the rule engine treats dates as plain calendar dates, so no server time zone can move a day |
+| **pdfkit** | The driver route sheets |
+| **Jest + PGlite** | Unit tests, plus database tests that run the real migrations in an embedded PostgreSQL |
+| **ESLint + Biome** | Zero-warning lint gate with file, function and complexity limits, plus a Husky pre-commit hook |
+| **Google Maps** (optional) | Geocodes school and route-origin addresses |
+
+---
+
+## Project structure
+
+```
+app/
+├── asp/                    # The whole pick-up app lives under /asp
+│   ├── _actions/           # Server actions, one file per area (students, rules, routes, ...)
+│   ├── _components/        # Layout, dashboard, settings modal, shared UI (DataTable, Modal, ...)
+│   ├── _lib/
+│   │   ├── engine/         # Attendance rule engine: pure functions, no database
+│   │   ├── routes/         # Route board loading, readiness checks, PDF documents
+│   │   ├── schemas/        # Zod schemas shared by forms and actions
+│   │   ├── security/       # Role checks
+│   │   ├── services/       # Attendance loading, PDF rendering, geocoding
+│   │   ├── settings/       # Every setting, its default and its validation
+│   │   └── supabase/       # Database queries, one file per table
+│   ├── route-management/   # The route board
+│   ├── calendar-rules/     # Rules list and form
+│   ├── kids-and-schools/   # The daily list
+│   └── ...                 # One folder per remaining page
+├── login/                  # Sign-in
+└── no-access/              # Shown to anyone who isn't an owner
+
+docs/                       # Original requirements and design documents, README media
+supabase/
+├── migrations/             # Versioned SQL migrations
+└── seed.sql                # Fictional demo data
+```
+
+Everything lives under `app/asp/` so the same code can also run as one section of a larger app. The pages that only the standalone version needs (sign-in, no access, the root layout) sit outside it.
+
+---
+
+## Run it yourself
+
+### You need
+
+- Node.js 22
+- Docker, for a local Supabase database (or a free hosted [Supabase](https://supabase.com) project)
+- The Supabase CLI (`npx supabase` works without installing it)
+
+### 1. Install
 
 ```bash
+git clone https://github.com/SuzanoVini/asp-pick-up-system.git
+cd asp-pick-up-system
 npm install
-```
-
-3. Create your environment file:
-
-```bash
 cp .env.example .env.local
 ```
 
-4. Update `.env.local` with your Supabase credentials and optional API keys.
+### 2. Create the database
 
-5. If using Supabase CLI, apply migrations and seed data:
+**Locally, with Docker:**
 
 ```bash
+npx supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit
 npx supabase db reset
 ```
 
-6. Start the development server:
+`db reset` builds the database from the migrations and loads the fictional data in `supabase/seed.sql`. `supabase start` prints the local API URL and keys; `npx supabase status` shows them again.
+
+**Or on a hosted Supabase project:**
+
+```bash
+npx supabase link --project-ref <project-ref>
+npx supabase db push --include-seed
+```
+
+### 3. Connect the app
+
+Fill in `.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321     # or https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon or publishable key>
+```
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Your database |
+| `GOOGLE_MAPS_API_KEY` | No | Looks up coordinates for school and route-origin addresses |
+| `NEXT_PUBLIC_APP_NAME` | No | The name in the header (default: ASP Manager) |
+| `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_PASSWORD` | No | Adds a one-click "Explore the demo" button to the sign-in page. Only for a database holding fictional data |
+
+### 4. Create your owner account
+
+Add a user: in the hosted dashboard under **Authentication → Users → Add user** (tick auto-confirm), or locally with the service role key from `npx supabase status`:
+
+```bash
+curl -X POST http://127.0.0.1:54321/auth/v1/admin/users \
+  -H "apikey: <service role key>" -H "Authorization: Bearer <service role key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"choose-a-password","email_confirm":true}'
+```
+
+Then make that user an owner, in the **SQL Editor** (or `psql` on port 54322 locally):
+
+```sql
+insert into public.user_profiles (id, full_name, role)
+select id, 'Your Name', 'owner' from auth.users where email = 'you@example.com';
+```
+
+### 5. Start it
 
 ```bash
 npm run dev
 ```
 
-7. Open http://localhost:3000 in your browser.
+Open [localhost:3000](http://localhost:3000) and sign in. The seed's children attend on school weekdays, so pick a weekday on the dashboard to see them; the seed's winter break (December 21 to January 2) shows nobody, on purpose.
 
-## Environment Variables
+---
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Your Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anonymous/public API key |
-| `GOOGLE_MAPS_API_KEY` | No | Google Maps API key for school address geocoding, driving-distance route ordering, route leg duration, and route total distance |
-| `NEXT_PUBLIC_APP_NAME` | No | Application display name (default: ASP Manager) |
+## Testing
 
-The app never uses the Supabase service role key: every query runs in the signed-in user's context and is enforced by Row-Level Security and `SECURITY DEFINER` RPCs with in-database authorization checks. The operational timezone is configured on the Settings page (stored in the database), not via environment variable.
+| Command | What it runs |
+|---------|--------------|
+| `npm test` | Jest: the rule engine, route logic, PDF layout, and database tests that apply every migration to an embedded PostgreSQL (PGlite) and check permissions, constraints and the Postgres functions |
+| `npm run lint:types` | Type-aware lint |
+| `npm run quality` | Lint, Biome, typecheck and tests: the same gate CI runs on every push |
 
-## Development Commands
+The database tests are why the permission rules can be trusted: against the real migrations, they act as an owner, as staff, as a user without a profile and as a signed-out visitor, and check what each one can read and call.
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server with Turbopack |
-| `npm run build` | Create production build |
-| `npm start` | Start production server |
-| `npm test` | Run the Jest suite (unit + embedded-PostgreSQL migration tests) |
-| `npm run lint` | Run Biome linter and formatter checks |
-| `npx @biomejs/biome check --write .` | Auto-fix lint and format issues |
-
-## Project Structure
-
-```
-app/
-  layout.tsx              Root layout with sidebar and auth gate
-  page.tsx                Dashboard / Today view
-  login/                  Authentication
-  students/               Student management
-  schools/                School management
-  guardians/              Guardian contacts (owner only)
-  enrollments/            Enrollment lifecycle
-  calendar-rules/         Attendance rule management
-  attendance/             Daily attendance preview and overrides
-  kids-and-schools/       Daily pickup list grouped by school
-  route-management/       Daily route board: lanes, vehicles, staff, stops, finalization
-  route-history/          Persisted route plan snapshots and PDF re-export
-  vehicles/               Vehicle fleet management
-  staff/                  Staff management
-  staff-schedule/         Weekly availability and assignment
-  waitlist/               Pre-enrollment waitlist (owner only)
-  former-students/        Archived student records
-  audit/                  Audit log viewer (owner only)
-  components/
-    layout/               Sidebar, Header, Logo
-    ui/                   Shared UI components
-  lib/
-    supabase/             Database query helpers and RPC wrappers
-    engine/               Rule engine (pure functions)
-    routes/               Route board view building and readiness checks
-    schemas/              Shared Zod validation schemas
-    security/             Authorization helpers
-    services/             Geocoding, distance, PDF
-    utils/                Date helpers
-  actions/                Server actions (mutations)
-docs/
-  SRS.md                  Software Requirements Specification
-  SDD.md                  Software Design Document
-  database.md             Database schema reference
-  test-plan.md            Testing strategy
-supabase/
-  migrations/             SQL migration files
-  seed.sql                Fictional seed data
-```
-
-## Key Features
-
-- **Calendar Rule Engine** -- Nine rule types that automatically compute daily attendance from enrollment contracts. Supports district breaks, school holidays, early dismissals, student absences, alternating week schedules, temporary day switches, and extra pickup days.
-
-- **Daily Attendance View** -- Per-date list of every enrolled student with computed status (present, early dismissal, absent, drop-off only), applied rules, conflicts, and manual overrides.
-
-- **Kids and Schools View** -- Daily pickup list grouped by school, with sections for present, drop-off only, absent, and not-scheduled students.
-
-- **Route Management Board** -- Spreadsheet-style daily route workflow: materialize the pickup list into a persisted plan, add route lanes, assign vehicles and qualified drivers/helpers, assign students individually or by school group, arrange stop order, and finalize behind readiness checks (capacity, booster seats, staffing, unassigned students).
-
-- **Route History** -- Persisted per-date route plan snapshots showing what was actually finalized: vehicle, staff, ordered students, schools, addresses, dismissal times, booster needs, and export timestamps, with per-route PDF re-export.
-
-- **PDF Export** -- Per-vehicle route PDFs with driver, student, school, address, dismissal time, and booster indicators.
-
-- **Staff Scheduling** -- Date-specific staff availability plus manual driver/helper assignment to each vehicle route.
-
-- **Audit Log** -- Owner-only viewer over audit events written by route operations and trusted database RPCs, filterable by entity, action, and date.
-
-- **White-Label Architecture** -- CSS variable theme tokens, replaceable logo slot, and configurable app name. No hardcoded branding.
-
-- **Role-Based Access** -- Owner/admin and staff roles with Row-Level Security. Staff see operational data only through restricted views that exclude sensitive fields.
+---
 
 ## Documentation
+
+These were written before the build began (June 2026). The app has since moved on, notably the route board, the export flow and the move to owner-only access, so treat them as the original plan rather than a description of today's code.
 
 - [Software Requirements Specification](docs/SRS.md)
 - [Software Design Document](docs/SDD.md)
 - [Database Schema Reference](docs/database.md)
 - [Test Plan](docs/test-plan.md)
 
+---
+
+## What's next
+
+- A phone view of the day's route for drivers, so the PDF becomes optional
+- Linking each child and staff member to the matching person in the gym's member and payroll records
+- A tighter phone layout for the Students page filters
+
+---
+
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE).
+
+---
+
+## About
+
+Built by **Vinicius Suzano**, Computer Information Systems, Vancouver, BC. [GitHub](https://github.com/SuzanoVini)
