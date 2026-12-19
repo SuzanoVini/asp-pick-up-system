@@ -82,24 +82,28 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
     });
   };
 
+  const wide = () => window.matchMedia('(min-width: 1024px)').matches;
   const closeMobile = () => (hosted ? onMobileClose?.() : setOwnOpen(false));
-  const toggleMenu = () =>
-    window.matchMedia('(min-width: 1024px)').matches
-      ? setOwnCollapsed((current) => !current)
-      : setOwnOpen(true);
+  // Picking a page shuts the phone overlay; on a wide screen only the menu button collapses.
+  const afterNavigate = () => {
+    if (!wide()) {
+      closeMobile();
+    }
+  };
+  const toggleMenu = () => (wide() ? setOwnCollapsed((current) => !current) : setOwnOpen(true));
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
       {backLink && (
         <>
-          <NavLink item={backLink} active={false} onNavigate={closeMobile} railed={railed} />
+          <NavLink item={backLink} active={false} onNavigate={afterNavigate} railed={railed} />
           <div className="mx-1 my-2 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
         </>
       )}
       <NavLink
         item={DASHBOARD_NAV_ITEM}
         active={isActive(DASHBOARD_NAV_ITEM.href)}
-        onNavigate={closeMobile}
+        onNavigate={afterNavigate}
         railed={railed}
       />
       <div className="mx-1 my-2 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
@@ -108,7 +112,7 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
           key={item.href}
           item={item}
           active={isActive(item.href)}
-          onNavigate={closeMobile}
+          onNavigate={afterNavigate}
           railed={railed}
         />
       ))}
@@ -136,7 +140,7 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
                   key={item.href}
                   item={item}
                   active={isActive(item.href)}
-                  onNavigate={closeMobile}
+                  onNavigate={afterNavigate}
                   railed={railed}
                 />
               ))}
