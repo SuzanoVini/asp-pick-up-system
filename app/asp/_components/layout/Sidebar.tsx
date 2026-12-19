@@ -11,10 +11,13 @@ function NavLink({
   item,
   active,
   onNavigate,
+  railed = false,
 }: {
   item: NavItem;
   active: boolean;
   onNavigate: () => void;
+  /** Icon only, on a wide screen, while the sidebar is collapsed. */
+  railed?: boolean;
 }) {
   const Icon = item.icon;
   return (
@@ -24,6 +27,7 @@ function NavLink({
       // takes this, but next/link's types do not list it yet.
       {...{ unstable_dynamicOnHover: true }}
       onClick={onNavigate}
+      title={railed ? item.label : undefined}
       // As in the gym app: white labels on navy; the active row a lighter step with a light-red icon.
       className={`flex min-h-9 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
         active
@@ -32,7 +36,7 @@ function NavLink({
       }`}
     >
       <Icon size={16} className={active ? 'text-red-300' : 'text-white/70'} />
-      <span>{item.label}</span>
+      <span className={railed ? 'lg:sr-only' : undefined}>{item.label}</span>
     </Link>
   );
 }
@@ -50,6 +54,9 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
   const [ownOpen, setOwnOpen] = useState(false);
   const hosted = hostOpen !== undefined;
   const mobileOpen = hosted ? hostOpen : ownOpen;
+  // On a wide screen, closing the menu leaves a strip of icons, as in the gym app.
+  const [ownCollapsed, setOwnCollapsed] = useState(false);
+  const railed = hosted ? !hostOpen : ownCollapsed;
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -76,12 +83,16 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
   };
 
   const closeMobile = () => (hosted ? onMobileClose?.() : setOwnOpen(false));
+  const toggleMenu = () =>
+    window.matchMedia('(min-width: 1024px)').matches
+      ? setOwnCollapsed((current) => !current)
+      : setOwnOpen(true);
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
       {backLink && (
         <>
-          <NavLink item={backLink} active={false} onNavigate={closeMobile} />
+          <NavLink item={backLink} active={false} onNavigate={closeMobile} railed={railed} />
           <div className="mx-1 my-2 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
         </>
       )}
@@ -89,6 +100,7 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
         item={DASHBOARD_NAV_ITEM}
         active={isActive(DASHBOARD_NAV_ITEM.href)}
         onNavigate={closeMobile}
+        railed={railed}
       />
       <div className="mx-1 my-2 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
       {DAILY_NAV_ITEMS.map((item) => (
@@ -97,6 +109,7 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
           item={item}
           active={isActive(item.href)}
           onNavigate={closeMobile}
+          railed={railed}
         />
       ))}
       <div className="mx-1 my-2 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
@@ -107,7 +120,7 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
             <button
               type="button"
               onClick={() => toggleGroup(group.id)}
-              className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-xs font-medium text-white/60 hover:text-white"
+              className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-xs font-medium text-white/60 hover:text-white ${railed ? 'lg:hidden' : ''}`}
               aria-expanded={!collapsed}
             >
               <span>{group.label}</span>
@@ -116,13 +129,15 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
                 style={{ transform: collapsed ? 'rotate(-90deg)' : undefined }}
               />
             </button>
-            {!collapsed &&
+            {/* The icon strip has no group headings to reopen a group, so it shows every item. */}
+            {(!collapsed || railed) &&
               group.items.map((item) => (
                 <NavLink
                   key={item.href}
                   item={item}
                   active={isActive(item.href)}
                   onNavigate={closeMobile}
+                  railed={railed}
                 />
               ))}
           </div>
@@ -136,9 +151,10 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
       {!hosted && (
         <button
           type="button"
-          onClick={() => setOwnOpen(true)}
-          className="fixed top-3 left-3 z-50 rounded-md p-2 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)] lg:hidden"
-          aria-label="Open navigation"
+          onClick={toggleMenu}
+          className="fixed top-3 left-3 z-50 rounded-md p-2 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+          aria-label="Toggle navigation"
+          aria-expanded={!ownCollapsed}
         >
           <Menu size={20} />
         </button>
@@ -160,9 +176,9 @@ export function Sidebar({ backLink, mobileOpen: hostOpen, onMobileClose }: Sideb
 
       <aside
         // A host app with a fixed top bar sets --asp-top so the sidebar opens below it.
-        className={`fixed top-[var(--asp-top,0px)] bottom-0 left-0 z-50 flex w-60 flex-col bg-[var(--navy)] pt-2 transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 ${
+        className={`fixed top-[var(--asp-top,0px)] bottom-0 left-0 z-50 flex w-60 flex-col bg-[var(--navy)] pt-2 transition-[transform,width] duration-200 lg:static lg:z-auto lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${railed ? 'lg:w-16' : ''}`}
       >
         <button
           type="button"
