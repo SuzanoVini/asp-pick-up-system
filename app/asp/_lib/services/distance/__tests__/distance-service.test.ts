@@ -18,19 +18,6 @@ describe('NullDistanceService', () => {
     const result = await service.distance(from, to);
     expect(result).toBeNull();
   });
-
-  it('distanceMatrix returns null results for all pairs', async () => {
-    const origins: LatLng[] = [{ lat: 49.2, lng: -123.1 }];
-    const destinations: LatLng[] = [
-      { lat: 49.3, lng: -123.2 },
-      { lat: 49.4, lng: -123.3 },
-    ];
-    const results = await service.distanceMatrix(origins, destinations);
-    expect(results).toHaveLength(2);
-    for (const entry of results) {
-      expect(entry.result).toBeNull();
-    }
-  });
 });
 
 describe('buildCacheKey', () => {
@@ -80,10 +67,7 @@ describe('GoogleDistanceService', () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: () =>
-        Promise.resolve({
-          status: 'OK',
-          results: [{ geometry: { location: { lat: 49.26383, lng: -123.13828 } } }],
-        }),
+        Promise.resolve({ results: [{ location: { latitude: 49.26383, longitude: -123.13828 } }] }),
     }) as jest.Mock;
 
     const service = new GoogleDistanceService('test-key');
@@ -91,39 +75,25 @@ describe('GoogleDistanceService', () => {
 
     expect(result).toEqual({ lat: 49.26383, lng: -123.13828 });
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining('https://maps.googleapis.com/maps/api/geocode/json?')
+      'https://geocode.googleapis.com/v4/geocode/address/100%20Test%20Street',
+      { headers: { 'X-Goog-Api-Key': 'test-key', 'X-Goog-FieldMask': 'results.location' } }
     );
-    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('address=100+Test+Street'));
   });
 
   it('returns null when Google geocoding has no results', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve({ status: 'ZERO_RESULTS', results: [] }),
+      json: () => Promise.resolve({}),
     }) as jest.Mock;
 
     const service = new GoogleDistanceService('test-key');
     await expect(service.geocode('unknown')).resolves.toBeNull();
   });
 
-  it('maps distance matrix meters and seconds to km and minutes', async () => {
+  it('maps route meters and seconds to km and minutes', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve({
-          status: 'OK',
-          rows: [
-            {
-              elements: [
-                {
-                  status: 'OK',
-                  distance: { value: 12345 },
-                  duration: { value: 960 },
-                },
-              ],
-            },
-          ],
-        }),
+      json: () => Promise.resolve({ routes: [{ distanceMeters: 12345, duration: '960s' }] }),
     }) as jest.Mock;
 
     const service = new GoogleDistanceService('test-key');
@@ -134,8 +104,16 @@ describe('GoogleDistanceService', () => {
 
     expect(result).toEqual({ km: 12.35, minutes: 16 });
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining('https://maps.googleapis.com/maps/api/distancematrix/json?')
+      'https://routes.googleapis.com/directions/v2:computeRoutes',
+      expect.objectContaining({ method: 'POST' })
     );
+  });
+
+  it('throws when Google refuses the request', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 403 }) as jest.Mock;
+
+    const service = new GoogleDistanceService('test-key');
+    await expect(service.geocode('100 Test Street')).rejects.toThrow('HTTP 403');
   });
 });
 

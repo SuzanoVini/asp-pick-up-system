@@ -1,4 +1,4 @@
-import type { DistanceMatrixEntry, DistanceResult, GeocodingService, LatLng } from './types';
+import type { DistanceResult, GeocodingService, LatLng } from './types';
 
 export class NullDistanceService implements GeocodingService {
   geocode(_address: string): Promise<LatLng | null> {
@@ -7,17 +7,5 @@ export class NullDistanceService implements GeocodingService {
 
   async distance(_from: LatLng, _to: LatLng): Promise<DistanceResult | null> {
     return Promise.resolve(null);
-  }
-
-  distanceMatrix(origins: LatLng[], destinations: LatLng[]): Promise<DistanceMatrixEntry[]> {
-    return Promise.resolve(
-      origins.flatMap((origin) =>
-        destinations.map((destination) => ({
-          origin,
-          destination,
-          result: null,
-        }))
-      )
-    );
   }
 }
