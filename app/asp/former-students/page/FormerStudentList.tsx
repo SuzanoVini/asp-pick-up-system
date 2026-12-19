@@ -1,15 +1,16 @@
 'use client';
 
+import { format } from 'date-fns';
 import { Archive } from 'lucide-react';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { EmptyState } from '@/asp/_components/ui/EmptyState';
+import { ageOn } from '@/asp/_lib/utils/dates';
 
 interface FormerStudent {
   id: string;
   name: string;
   school_id: string | null;
   date_of_birth: string | null;
-  first_pickup_date: string | null;
 }
 
 interface Props {
@@ -28,6 +29,7 @@ export function FormerStudentList({ students, schoolNames }: Props) {
     );
   }
 
+  const today = format(new Date(), 'yyyy-MM-dd');
   const columns: Column<FormerStudent>[] = [
     { key: 'name', label: 'Name', sortable: true },
     {
@@ -42,9 +44,9 @@ export function FormerStudentList({ students, schoolNames }: Props) {
       render: (r) => r.date_of_birth ?? '-',
     },
     {
-      key: 'first_pickup_date',
-      label: 'First Pickup',
-      render: (r) => r.first_pickup_date ?? '-',
+      key: 'age',
+      label: 'Age',
+      render: (r) => (r.date_of_birth ? ageOn(r.date_of_birth, today) : '-'),
     },
   ];
 
