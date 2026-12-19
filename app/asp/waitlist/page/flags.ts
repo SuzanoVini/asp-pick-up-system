@@ -105,3 +105,18 @@ export function queuePlaces(
     );
   return new Map(waiting.map((entry, index) => [entry.id, index + 1]));
 }
+
+/**
+ * An entry whose typed school matches a school in the list (entries from before schools were
+ * picked from it) is shown and edited as that school, not as a new one.
+ */
+export function withListedSchool<
+  T extends { school_id: string | null; school_name: string | null },
+>(entry: T, schools: { id: string; name: string }[]): T {
+  if (entry.school_id || !entry.school_name) {
+    return entry;
+  }
+  const typed = sameName(entry.school_name);
+  const listed = schools.find((school) => sameName(school.name) === typed);
+  return listed ? { ...entry, school_id: listed.id, school_name: null } : entry;
+}

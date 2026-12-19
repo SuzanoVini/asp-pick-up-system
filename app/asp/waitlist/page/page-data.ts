@@ -5,7 +5,7 @@ import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import { getVehicles } from '@/asp/_lib/supabase/vehicles';
 import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
 import { todayInTimeZone } from '@/asp/_lib/utils/dates';
-import { queuePlaces, waitlistTags } from './flags';
+import { queuePlaces, waitlistTags, withListedSchool } from './flags';
 import { freeSeats } from './room';
 
 // Waiting first in queue order, then offers, then what is settled (newest first, as loaded).
@@ -35,7 +35,7 @@ export async function loadWaitlist() {
       .map((entry, index) => ({ entry, index }))
       .sort((a, b) => rank(a.entry) - rank(b.entry) || a.index - b.index)
       .map(({ entry }) => ({
-        ...entry,
+        ...withListedSchool(entry, schools),
         tags: tags.get(entry.id) ?? [],
         place: places.get(entry.id) ?? null,
       })),

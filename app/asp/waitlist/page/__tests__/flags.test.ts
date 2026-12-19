@@ -1,4 +1,4 @@
-import { queuePlaces, waitlistTags } from '../flags';
+import { queuePlaces, waitlistTags, withListedSchool } from '../flags';
 
 const entry = (id: string, child_name: string, more: object = {}) => ({
   id,
@@ -62,5 +62,23 @@ describe('waitlist tags and queue', () => {
       ['3', 3],
     ]);
     expect(queuePlaces(entries, tags, true).get('3')).toBe(1);
+  });
+});
+
+describe('withListedSchool', () => {
+  const schools = [{ id: 's1', name: 'School One' }];
+
+  it('treats a typed name that is in the list as that school', () => {
+    expect(withListedSchool({ school_id: null, school_name: ' school  one' }, schools)).toEqual({
+      school_id: 's1',
+      school_name: null,
+    });
+  });
+
+  it('leaves a new school and a picked school alone', () => {
+    const typed = { school_id: null, school_name: 'School New' };
+    const picked = { school_id: 's2', school_name: null };
+    expect(withListedSchool(typed, schools)).toBe(typed);
+    expect(withListedSchool(picked, schools)).toBe(picked);
   });
 });
