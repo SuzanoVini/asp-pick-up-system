@@ -18,16 +18,22 @@ interface Contact {
 export interface Neighbours {
   students: { name: string; status: string }[];
   parents: Contact[];
-  members: { name: string | null; status: string | null; membership_type: string | null }[];
+  members: (Contact & {
+    name: string | null;
+    status: string | null;
+    membership_type: string | null;
+  })[];
 }
 
 const OPEN = ['waiting', 'offered'];
 
 const email = (value: string | null) => value?.trim().toLowerCase() || null;
-// Too few digits can't tell two families apart.
+// Too few digits can't tell two families apart. A North American number may be stored with or
+// without its leading 1.
 const phone = (value: string | null) => {
   const digits = value?.replace(/\D/g, '') ?? '';
-  return digits.length >= 7 ? digits : null;
+  const local = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+  return local.length >= 7 ? local : null;
 };
 
 function sharesContact(entry: Contact, parents: Contact[]) {
@@ -38,13 +44,15 @@ function sharesContact(entry: Contact, parents: Contact[]) {
   );
 }
 
-function isGymMember(name: string, members: Neighbours['members']) {
+/** A current gym member (not on an after-school plan) with the same name and the same email or phone. */
+function isGymMember(name: string, contact: Contact, members: Neighbours['members']) {
   return members.some(
     (member) =>
       member.name !== null &&
       sameName(member.name) === name &&
       (member.status === 'Active' || member.status === 'On Hold') &&
-      !(member.membership_type ?? '').toLowerCase().includes('after school')
+      !(member.membership_type ?? '').toLowerCase().includes('after school') &&
+      sharesContact(contact, [member])
   );
 }
 
@@ -71,13 +79,12 @@ export function waitlistTags(entries: Entry[], neighbours: Neighbours): Map<stri
     if (open.some((other) => other.id !== entry.id && sameName(other.child_name) === name)) {
       list.push('Listed twice');
     }
-    if (
-      sharesContact({ email: entry.parent_email, phone: entry.parent_phone }, neighbours.parents)
-    ) {
+    const contact = { email: entry.parent_email, phone: entry.parent_phone };
+    if (sharesContact(contact, neighbours.parents)) {
       list.push('Sibling enrolled');
     }
-    if (isGymMember(name, neighbours.members)) {
-      list.push('Same name as a gym member');
+    if (isGymMember(name, contact, neighbours.members)) {
+      list.push('Gym member');
     }
     tags.set(entry.id, list);
   }

@@ -90,15 +90,31 @@ export async function getActiveParentContacts(supabase: Db) {
   return data.map(({ email, phone }) => ({ email, phone }));
 }
 
-/** The gym's members as the roster lists them. Empty if the gym's table can't be read. */
+const PAGE = 1000;
+
+/**
+ * The gym's current members (Active or On Hold on the roster), every page of them: the API returns
+ * at most 1,000 rows a request. Empty if the gym's table can't be read.
+ */
 export async function getGymMembers(supabase: Db) {
-  const { data, error } = await supabase.from('members').select('name, status, membership_type');
-  if (error) {
-    // The waitlist still opens without the gym tag, but the failure is logged to be fixed.
-    logger.error('Could not read the gym members for the waitlist', error);
-    return [];
+  const members = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from('members')
+      .select('name, status, membership_type, email, phone')
+      .in('status', ['Active', 'On Hold'])
+      .order('id')
+      .range(from, from + PAGE - 1);
+    if (error) {
+      // The waitlist still opens without the gym tag, but the failure is logged to be fixed.
+      logger.error('Could not read the gym members for the waitlist', error);
+      return [];
+    }
+    members.push(...data);
+    if (data.length < PAGE) {
+      return members;
+    }
   }
-  return data;
 }
 
 /** Active enrollments, for the seat estimate. */

@@ -1,4 +1,4 @@
-import { queuePlaces, waitlistTags, withListedSchool } from '../flags';
+import { type Neighbours, queuePlaces, waitlistTags, withListedSchool } from '../flags';
 
 const entry = (id: string, child_name: string, more: object = {}) => ({
   id,
@@ -29,9 +29,38 @@ describe('waitlist tags and queue', () => {
       { email: 'parent@example.com', phone: null },
     ],
     members: [
-      { name: 'KID FIVE', status: 'Active', membership_type: 'Integrity - Kids/Youth' },
-      { name: 'Kid One', status: 'Inactive', membership_type: 'Legacy - Kids/Youth' },
-      { name: 'Kid Three', status: 'Active', membership_type: 'After School Program - 2 Days' },
+      // Same name and the same email: a gym member.
+      {
+        name: 'KID FIVE',
+        status: 'Active',
+        membership_type: 'Integrity - Kids/Youth',
+        email: 'parent@example.com',
+        phone: null,
+      },
+      // Same name, no longer a member.
+      {
+        name: 'Kid One',
+        status: 'Inactive',
+        membership_type: 'Legacy - Kids/Youth',
+        email: null,
+        phone: null,
+      },
+      // Same name and phone, but on an after-school plan.
+      {
+        name: 'Kid Three',
+        status: 'Active',
+        membership_type: 'After School Program - 2 Days',
+        email: null,
+        phone: '6045550100',
+      },
+      // Same name, a different phone: not enough.
+      {
+        name: 'Kid Three',
+        status: 'Active',
+        membership_type: 'Legacy - Kids/Youth',
+        email: null,
+        phone: '604 555 0199',
+      },
     ],
   });
 
@@ -40,7 +69,7 @@ describe('waitlist tags and queue', () => {
     expect(tags.get('2')).toEqual(['Listed twice']);
     expect(tags.get('3')).toEqual(['Same name as a former student', 'Sibling enrolled']);
     expect(tags.has('4')).toBe(false);
-    expect(tags.get('5')).toEqual(['Sibling enrolled', 'Same name as a gym member']);
+    expect(tags.get('5')).toEqual(['Sibling enrolled', 'Gym member']);
   });
 
   it('names an active student over a former one with the same name', () => {
@@ -80,5 +109,31 @@ describe('withListedSchool', () => {
     const picked = { school_id: 's2', school_name: null };
     expect(withListedSchool(typed, schools)).toBe(typed);
     expect(withListedSchool(picked, schools)).toBe(picked);
+  });
+});
+
+describe('the gym member tag', () => {
+  const member: Neighbours['members'][number] = {
+    name: 'Kid Gym',
+    status: 'Active',
+    membership_type: 'Integrity - Kids/Youth',
+    email: null,
+    phone: '+1 (604) 555-0142',
+  };
+  const tag = (child: string, contact: object, members = [member]) =>
+    waitlistTags([entry('7', child, contact)], { students: [], parents: [], members }).get('7');
+
+  it('needs the name and the email or phone to match', () => {
+    expect(tag('kid gym', { parent_phone: '604-555-0142' })).toEqual(['Gym member']);
+    expect(tag('Kid Gym', { parent_phone: '604-555-0999' })).toEqual([]);
+    expect(tag('Kid Gym', {})).toEqual([]);
+    expect(tag('Kid Other', { parent_phone: '604-555-0142' })).toEqual([]);
+  });
+
+  it('matches an email ignoring case and spaces', () => {
+    const byEmail = { ...member, phone: null, email: 'Family@Example.com ' };
+    expect(tag('Kid Gym', { parent_email: 'family@example.com' }, [byEmail])).toEqual([
+      'Gym member',
+    ]);
   });
 });

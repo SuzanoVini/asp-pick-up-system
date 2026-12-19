@@ -1049,27 +1049,33 @@ export type Database = {
       };
       members: {
         Row: {
+          email: string | null;
           first_name: string | null;
           id: string;
           last_name: string | null;
           membership_type: string | null;
           name: string | null;
+          phone: string | null;
           status: string | null;
         };
         Insert: {
+          email?: string | null | undefined;
           first_name?: string | null | undefined;
           id?: string | undefined;
           last_name?: string | null | undefined;
           membership_type?: string | null | undefined;
           name?: string | null | undefined;
+          phone?: string | null | undefined;
           status?: string | null | undefined;
         };
         Update: {
+          email?: string | null | undefined;
           first_name?: string | null | undefined;
           id?: string | undefined;
           last_name?: string | null | undefined;
           membership_type?: string | null | undefined;
           name?: string | null | undefined;
+          phone?: string | null | undefined;
           status?: string | null | undefined;
         };
         Relationships: [
