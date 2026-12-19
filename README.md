@@ -239,8 +239,6 @@ These were written before the build began (June 2026). The app has since moved o
 
 ## What's next
 
-- A phone view of the day's route for drivers, so the PDF becomes optional
-- Linking each child and staff member to the matching person in the gym's member and payroll records
 - A tighter phone layout for the Students page filters
 
 ---
