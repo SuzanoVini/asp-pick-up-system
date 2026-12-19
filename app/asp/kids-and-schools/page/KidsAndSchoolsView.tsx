@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarOff, Users, UserX } from 'lucide-react';
+import { CalendarOff, ChevronDown, Users, UserX } from 'lucide-react';
 import { useState } from 'react';
 import type { DailyStudent } from './categorize';
 import { SchoolGroup } from './SchoolGroup';
@@ -88,13 +88,18 @@ export function KidsAndSchoolsView({
       {sections.map(
         ({ title, icon: Icon, color, students }) =>
           students.length > 0 && (
-            <div key={title} className="mb-6">
-              <div className="mb-3 flex items-center gap-2">
+            // ponytail: native <details> collapses each section; open again on every visit.
+            <details key={title} open className="group mb-6">
+              <summary className="mb-3 flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+                <ChevronDown
+                  size={16}
+                  className="-rotate-90 text-gray-500 transition-transform group-open:rotate-0"
+                />
                 <Icon size={18} className={color} />
                 <h2>
                   {title} ({students.length})
                 </h2>
-              </div>
+              </summary>
               <div className="space-y-3">
                 {Object.entries(groupBySchool(sortStudents(students, sortBy)))
                   .sort(([a], [b]) => a.localeCompare(b))
@@ -107,7 +112,7 @@ export function KidsAndSchoolsView({
                     />
                   ))}
               </div>
-            </div>
+            </details>
           )
       )}
 
