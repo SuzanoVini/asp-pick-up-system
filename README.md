@@ -99,7 +99,7 @@ Anything the program might want to change, such as default pick-up times, the ag
 | **pdfkit** | The driver route sheets |
 | **Jest + PGlite** | Unit tests, plus database tests that run the real migrations in an embedded PostgreSQL |
 | **ESLint + Biome** | Zero-warning lint gate with file, function and complexity limits, plus a Husky pre-commit hook |
-| **Google Maps** (optional) | Geocodes school and route-origin addresses |
+| **Google Maps** (optional) | Geocoding API v4 for school and route-origin addresses, Routes API for each trip's driving distance |
 
 ---
 
@@ -182,7 +182,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon or publishable key>
 | Variable | Needed | What it does |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Your database |
-| `GOOGLE_MAPS_API_KEY` | No | Looks up coordinates for school and route-origin addresses |
+| `GOOGLE_MAPS_API_KEY` | No | Coordinates for school and route-origin addresses, and each trip's driving distance. A free [Maps Demo Key](https://developers.google.com/maps/demo-key) works for trying it out |
 | `NEXT_PUBLIC_APP_NAME` | No | The name in the header (default: ASP Manager) |
 | `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_PASSWORD` | No | Adds a one-click "Explore the demo" button to the sign-in page. Only for a database holding fictional data |
 
