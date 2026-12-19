@@ -36,7 +36,7 @@ Attendance is never typed in day by day. It's calculated from each child's contr
 
 ### The week at a glance
 
-The dashboard shows the week's attendance for every child in the sheet's letters and colours: **P** present, **A** absent, **N** non-attending day, **E** extra pick-up, **ED** early dismissal, **D** drop-off only. The Rules column explains each letter in plain words, the table sorts by child or by school, and the Absent button marks that one child absent for a day or more (a sibling is added only if you tick them).
+The dashboard shows the week's attendance for every child in the sheet's letters and colours: **P** present, **A** absent, **N** non-attending day, **E** extra pick-up, **ED** early dismissal, **D** drop-off only. The Rules column explains each letter in plain words, the table sorts by child or by school, and the Absent button marks a child absent for a day or more.
 
 ![Dashboard with the week's attendance grid](docs/media/dashboard.png)
 
