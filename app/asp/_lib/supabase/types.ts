@@ -990,9 +990,13 @@ export type Database = {
           date_of_birth: string | null;
           id: string;
           intended_days: string[] | null;
+          notes: string | null;
+          offered_on: string | null;
           parent_email: string | null;
           parent_name: string | null;
           parent_phone: string | null;
+          reply_by: string | null;
+          school_id: string | null;
           school_name: string | null;
           status: 'waiting' | 'offered' | 'enrolled' | 'declined';
           updated_at: string;
@@ -1006,9 +1010,13 @@ export type Database = {
           date_of_birth?: string | null | undefined;
           id?: string | undefined;
           intended_days?: string[] | null | undefined;
+          notes?: string | null | undefined;
+          offered_on?: string | null | undefined;
           parent_email?: string | null | undefined;
           parent_name?: string | null | undefined;
           parent_phone?: string | null | undefined;
+          reply_by?: string | null | undefined;
+          school_id?: string | null | undefined;
           school_name?: string | null | undefined;
           status?: 'waiting' | 'offered' | 'enrolled' | 'declined' | undefined;
           updated_at?: string | undefined;
@@ -1022,9 +1030,13 @@ export type Database = {
           date_of_birth?: string | null | undefined;
           id?: string | undefined;
           intended_days?: string[] | null | undefined;
+          notes?: string | null | undefined;
+          offered_on?: string | null | undefined;
           parent_email?: string | null | undefined;
           parent_name?: string | null | undefined;
           parent_phone?: string | null | undefined;
+          reply_by?: string | null | undefined;
+          school_id?: string | null | undefined;
           school_name?: string | null | undefined;
           status?: 'waiting' | 'offered' | 'enrolled' | 'declined' | undefined;
           updated_at?: string | undefined;
@@ -1032,6 +1044,7 @@ export type Database = {
           waitlisted_on?: string | undefined;
         };
         Relationships: [
+          { foreignKeyName: 'asp_waitlist_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
         ];
       };
       members: {
@@ -1039,16 +1052,25 @@ export type Database = {
           first_name: string | null;
           id: string;
           last_name: string | null;
+          membership_type: string | null;
+          name: string | null;
+          status: string | null;
         };
         Insert: {
           first_name?: string | null | undefined;
           id?: string | undefined;
           last_name?: string | null | undefined;
+          membership_type?: string | null | undefined;
+          name?: string | null | undefined;
+          status?: string | null | undefined;
         };
         Update: {
           first_name?: string | null | undefined;
           id?: string | undefined;
           last_name?: string | null | undefined;
+          membership_type?: string | null | undefined;
+          name?: string | null | undefined;
+          status?: string | null | undefined;
         };
         Relationships: [
         ];
@@ -1109,6 +1131,7 @@ export type Database = {
       asp_create_route_lane: { Args: { p_plan_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
       asp_delete_route_lane: { Args: { p_route_id: string | null; p_confirm_nonempty: boolean | null }; Returns: string };
       asp_delete_student: { Args: { p_student_id: string | null }; Returns: undefined };
+      asp_enroll_from_waitlist: { Args: { p_waitlist_id: string | null; p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null }; Returns: string };
       asp_finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
       asp_mark_absent: { Args: { p_student_ids: string[] | null; p_start_date: string | null; p_end_date: string | null }; Returns: undefined };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };

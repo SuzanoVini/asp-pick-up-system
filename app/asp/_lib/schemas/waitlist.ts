@@ -3,26 +3,29 @@ import { isoDateSchema } from './route-management-schemas';
 
 export const waitlistStatusEnum = z.enum(['waiting', 'offered', 'enrolled', 'declined']);
 
-const fields = z.object({
-  child_name: z.string().trim().min(1).max(500),
-  date_of_birth: isoDateSchema.nullable().optional(),
-  school_name: z.string().trim().max(500).nullable().optional(),
-  parent_name: z.string().trim().max(500).nullable().optional(),
-  parent_email: z.string().trim().email().max(500).nullable().optional(),
-  parent_phone: z.string().trim().max(50).nullable().optional(),
-  intended_days: z
-    .array(z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']))
-    .nullable()
-    .optional(),
-  status: waitlistStatusEnum,
-});
+const blankIsNull = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? null : value), schema.nullable().optional());
 
-// Defaults apply only when creating. In an update they would overwrite what was not sent.
-export const createWaitlistSchema = fields.extend({
-  status: fields.shape.status.default('waiting'),
-});
+// No status here: an entry is created waiting, and only the offer, decline and enroll actions
+// move it on. Zod drops a status sent anyway.
+export const waitlistEntrySchema = z
+  .object({
+    child_name: z.string().trim().min(1).max(500),
+    date_of_birth: blankIsNull(isoDateSchema),
+    school_id: blankIsNull(z.guid()),
+    // A school not in the list yet.
+    school_name: blankIsNull(z.string().trim().max(500)),
+    parent_name: blankIsNull(z.string().trim().max(500)),
+    parent_email: blankIsNull(z.string().trim().email().max(500)),
+    parent_phone: blankIsNull(z.string().trim().max(50)),
+    intended_days: z
+      .array(z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']))
+      .nullable()
+      .optional(),
+    notes: blankIsNull(z.string().trim().max(2000)),
+    reply_by: blankIsNull(isoDateSchema),
+  })
+  // One school or the other, never both.
+  .transform((entry) => (entry.school_id ? { ...entry, school_name: null } : entry));
 
-export const updateWaitlistSchema = fields.partial();
-
-export type CreateWaitlistInput = z.infer<typeof createWaitlistSchema>;
-export type UpdateWaitlistInput = z.infer<typeof updateWaitlistSchema>;
+export type WaitlistEntryInput = z.input<typeof waitlistEntrySchema>;

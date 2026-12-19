@@ -10,7 +10,8 @@ export type SettingScope =
   | 'rules'
   | 'schools'
   | 'students'
-  | 'staff';
+  | 'staff'
+  | 'waitlist';
 
 export type SettingInput =
   | { type: 'text' | 'time' | 'date' }

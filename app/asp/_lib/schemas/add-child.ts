@@ -13,30 +13,40 @@ const parent = z.object({
   email: optional(z.string().trim().email('Enter an email').max(500)),
 });
 
-export const addChildSchema = z
-  .object({
-    name: text(500).min(1, 'Enter a name'),
-    school_id: z.guid('Choose a school'),
-    date_of_birth: optional(isoDateSchema),
-    first_pickup_date: optional(isoDateSchema),
-    dismissal_time: optional(z.string()),
-    early_dismissal_time: optional(z.string()),
-    home_address: optional(text(2000)),
-    uses_home_drop_off: z.boolean(),
-    comments_pickup: optional(text(2000)),
-    start_date: isoDateSchema,
-    end_date: optional(isoDateSchema),
-    contract_days: z.array(z.enum(WEEKDAYS)).min(1, 'Choose at least one day'),
-    drop_off_days: z.array(z.enum(WEEKDAYS)),
-    parents: z.array(parent).max(2),
-  })
-  .refine((child) => !child.end_date || child.end_date >= child.start_date, {
-    message: 'End date must be on or after the start date',
-    path: ['end_date'],
-  });
+const childFields = z.object({
+  name: text(500).min(1, 'Enter a name'),
+  school_id: z.guid('Choose a school'),
+  date_of_birth: optional(isoDateSchema),
+  first_pickup_date: optional(isoDateSchema),
+  dismissal_time: optional(z.string()),
+  early_dismissal_time: optional(z.string()),
+  home_address: optional(text(2000)),
+  uses_home_drop_off: z.boolean(),
+  comments_pickup: optional(text(2000)),
+  start_date: isoDateSchema,
+  end_date: optional(isoDateSchema),
+  contract_days: z.array(z.enum(WEEKDAYS)).min(1, 'Choose at least one day'),
+  drop_off_days: z.array(z.enum(WEEKDAYS)),
+  parents: z.array(parent).max(2),
+});
+
+const endsAfterStart = (child: { start_date: string; end_date: string | null }) =>
+  !child.end_date || child.end_date >= child.start_date;
+const endsAfterStartError = {
+  message: 'End date must be on or after the start date',
+  path: ['end_date'],
+};
+
+export const addChildSchema = childFields.refine(endsAfterStart, endsAfterStartError);
+
+/** From the waitlist the school may be left empty: the entry's typed new school is used then. */
+export const waitlistChildSchema = childFields
+  .extend({ school_id: optional(z.guid('Choose a school')) })
+  .refine(endsAfterStart, endsAfterStartError);
 
 export type AddChildInput = z.input<typeof addChildSchema>;
-type Child = z.infer<typeof addChildSchema>;
+export type WaitlistChildInput = z.input<typeof waitlistChildSchema>;
+type Child = z.infer<typeof waitlistChildSchema>;
 
 const CHECKS: Record<OptionalChildField, [keyof Child, (child: Child) => boolean]> = {
   'Birth date': ['date_of_birth', (child) => Boolean(child.date_of_birth)],

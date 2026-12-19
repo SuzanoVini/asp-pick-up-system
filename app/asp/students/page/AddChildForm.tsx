@@ -20,10 +20,21 @@ export interface NewChildDefaults {
   required: string[];
 }
 
+/** Opened from the waitlist: some fields filled in, saved by enrolling the entry. */
+export interface FromWaitlist {
+  values: Partial<Values>;
+  /** A school the family typed that isn't in the list yet; it is added if none is chosen. */
+  newSchool: string | null;
+  save: (
+    input: ReturnType<typeof toInput>
+  ) => Promise<{ error?: Record<string, string[] | undefined> }>;
+}
+
 interface AddChildFormProps {
   schools: { id: string; name: string }[];
   defaults: NewChildDefaults;
   onClose: () => void;
+  fromWaitlist?: FromWaitlist | undefined;
 }
 
 const PARENT_FIELDS = ['name', 'phone', 'email'] as const;
@@ -76,18 +87,19 @@ function toInput(values: Values) {
 }
 
 /** A new child, their usual week and their parents, in one form. */
-export function AddChildForm({ schools, defaults, onClose }: AddChildFormProps) {
+export function AddChildForm({ schools, defaults, onClose, fromWaitlist }: AddChildFormProps) {
   const form = useRecordForm({
-    initial: emptyChild(defaults),
+    initial: { ...emptyChild(defaults), ...fromWaitlist?.values },
     onClose,
-    save: (values) => addChildAction(toInput(values)),
+    save: (values) => (fromWaitlist?.save ?? addChildAction)(toInput(values)),
   });
+  const newSchool = fromWaitlist?.newSchool ?? null;
   const required = (field: string) => defaults.required.includes(field);
 
   return (
     <RecordForm
-      title="Add a child"
-      submitLabel="Add child"
+      title={fromWaitlist ? 'Enroll from the waitlist' : 'Add a child'}
+      submitLabel={fromWaitlist ? 'Enroll' : 'Add child'}
       saving={form.saving}
       formError={form.errors._form?.[0] ?? form.errors.parents?.[0]}
       onSubmit={form.handleSubmit}
@@ -97,11 +109,16 @@ export function AddChildForm({ schools, defaults, onClose }: AddChildFormProps) 
         <TextField label="Name" required {...form.field('name')} />
         <SelectField
           label="School"
-          required
-          placeholder="-- Select --"
+          required={!newSchool}
+          placeholder={newSchool ? `New: ${newSchool}` : '-- Select --'}
           options={nameOptions(schools)}
           {...form.field('school_id')}
         />
+        {newSchool && !form.values.school_id && (
+          <p className="text-xs text-[var(--muted)] md:col-span-2">
+            No school chosen: {newSchool} will be added as a new school.
+          </p>
+        )}
         <TextField
           label="Date of birth"
           type="date"

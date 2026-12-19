@@ -1,58 +1,59 @@
 'use client';
 
+import { useState } from 'react';
 import { createWaitlistAction, updateWaitlistAction } from '@/asp/_actions/waitlist';
 import { RecordForm } from '@/asp/_components/ui/RecordForm';
-import { CheckboxList, TextField } from '@/asp/_components/ui/RecordForm/fields';
+import {
+  Checkbox,
+  CheckboxList,
+  nameOptions,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@/asp/_components/ui/RecordForm/fields';
 import { initialValues, useRecordForm } from '@/asp/_hooks/useRecordForm';
 import { WEEKDAYS } from '@/asp/_lib/utils/weekdays';
+import type { WaitlistRow } from './page-data';
 
 interface WaitlistFormProps {
-  entry?:
-    | {
-        id: string;
-        child_name: string;
-        date_of_birth: string | null;
-        school_name: string | null;
-        parent_name: string | null;
-        parent_email: string | null;
-        parent_phone: string | null;
-        intended_days: string[] | null;
-        status: string;
-      }
-    | undefined;
+  entry?: WaitlistRow | undefined;
+  schools: { id: string; name: string }[];
   onClose: () => void;
 }
 
 const DEFAULTS = {
   child_name: '',
   date_of_birth: '',
+  school_id: '',
   school_name: '',
   parent_name: '',
   parent_email: '',
   parent_phone: '',
   intended_days: [] as string[],
+  notes: '',
+  reply_by: '',
 };
 
-function toPayload(values: typeof DEFAULTS) {
+function toPayload(values: typeof DEFAULTS, newSchool: boolean) {
   return {
-    child_name: values.child_name,
-    date_of_birth: values.date_of_birth || null,
-    school_name: values.school_name || null,
-    parent_name: values.parent_name || null,
-    parent_email: values.parent_email || null,
-    parent_phone: values.parent_phone || null,
-    intended_days: values.intended_days.length > 0 ? values.intended_days : null,
+    ...values,
+    // The tick box decides which school is kept.
+    school_id: newSchool ? '' : values.school_id,
+    school_name: newSchool ? values.school_name : '',
+    intended_days: values.intended_days.length > 0 ? (values.intended_days as never) : null,
   };
 }
 
-export function WaitlistForm({ entry, onClose }: WaitlistFormProps) {
+export function WaitlistForm({ entry, schools, onClose }: WaitlistFormProps) {
+  // An entry with a typed school and none from the list is a new school.
+  const [newSchool, setNewSchool] = useState(Boolean(entry?.school_name && !entry.school_id));
   const form = useRecordForm({
     initial: initialValues(DEFAULTS, entry),
     onClose,
     save: (values) =>
       entry
-        ? updateWaitlistAction(entry.id, toPayload(values))
-        : createWaitlistAction({ ...toPayload(values), status: 'waiting' }),
+        ? updateWaitlistAction(entry.id, toPayload(values, newSchool))
+        : createWaitlistAction(toPayload(values, newSchool)),
   });
 
   return (
@@ -67,7 +68,21 @@ export function WaitlistForm({ entry, onClose }: WaitlistFormProps) {
       <TextField label="Child Name" required {...form.field('child_name')} />
       <div className="grid grid-cols-2 gap-4">
         <TextField label="Date of Birth" type="date" {...form.field('date_of_birth')} />
-        <TextField label="School" {...form.field('school_name')} />
+        <div>
+          {newSchool ? (
+            <TextField label="New school" {...form.field('school_name')} />
+          ) : (
+            <SelectField
+              label="School"
+              placeholder="-- Select --"
+              options={nameOptions(schools)}
+              {...form.field('school_id')}
+            />
+          )}
+          <Checkbox checked={newSchool} onChange={setNewSchool}>
+            New school (not in the list yet)
+          </Checkbox>
+        </div>
       </div>
       <div className="grid grid-cols-3 gap-4">
         <TextField label="Parent Name" {...form.field('parent_name')} />
@@ -80,6 +95,10 @@ export function WaitlistForm({ entry, onClose }: WaitlistFormProps) {
         selected={form.values.intended_days}
         onToggle={(day) => form.toggleItem('intended_days', day)}
       />
+      {entry?.status === 'offered' && (
+        <TextField label="Reply by" type="date" {...form.field('reply_by')} />
+      )}
+      <TextAreaField label="Notes" {...form.field('notes')} />
     </RecordForm>
   );
 }

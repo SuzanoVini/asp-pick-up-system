@@ -1,13 +1,14 @@
+import { PageTitle } from '@/asp/_components/settings/PageTitle';
 import { loadWaitlist } from './page/page-data';
 import { WaitlistList } from './page/WaitlistList';
 
 export default async function WaitlistPage() {
-  const entries = await loadWaitlist();
+  const data = await loadWaitlist();
 
   return (
     <div>
-      <h1 className="mb-6 page-title">Waitlist</h1>
-      <WaitlistList entries={entries} />
+      <PageTitle title="Waitlist" scope="waitlist" />
+      <WaitlistList {...data} />
     </div>
   );
 }

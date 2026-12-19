@@ -3,11 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
-import { type AddChildInput, addChildSchema, missingRequired } from '@/asp/_lib/schemas/add-child';
+import { type AddChildInput, addChildSchema } from '@/asp/_lib/schemas/add-child';
 import { createStudentSchema, updateStudentSchema } from '@/asp/_lib/schemas/student';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
+import { saveChild } from '@/asp/_lib/services/save-child';
 import { createClient } from '@/asp/_lib/supabase/server';
-import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import * as studentsDb from '@/asp/_lib/supabase/students';
 
 export async function createStudentAction(formData: Record<string, unknown>) {
@@ -45,26 +45,7 @@ export async function addChildAction(form: AddChildInput) {
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
   }
-  const supabase = await createClient();
-  requireOwner(await getAuthorizedUser(supabase));
-  const { requiredChildFields } = await getSystemSettings(supabase);
-  const missing = missingRequired(parsed.data, requiredChildFields);
-  if (missing) {
-    return { error: missing };
-  }
-  const { start_date, end_date, contract_days, drop_off_days, parents, ...student } = parsed.data;
-  try {
-    await studentsDb.addChild(supabase, {
-      student,
-      enrollment: { start_date, end_date, contract_days, drop_off_days },
-      parents: parents.filter((parent) => parent.name),
-    });
-  } catch {
-    return { error: { _form: ['Could not add the child. Please try again.'] } };
-  }
-  await recalculatePlans(supabase);
-  revalidatePath('/asp', 'layout');
-  return {};
+  return saveChild(parsed.data, (supabase, child) => studentsDb.addChild(supabase, child));
 }
 
 /** Deletes a child and everything about them. The screen asks for DELETE to be typed first. */
