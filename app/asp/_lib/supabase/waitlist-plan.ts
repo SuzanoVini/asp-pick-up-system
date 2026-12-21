@@ -1,3 +1,4 @@
+import { sameName } from '@/asp/_lib/import/parse';
 import type { Db } from '@/asp/_lib/supabase/db';
 import type { Insert } from './types';
 
@@ -31,6 +32,39 @@ export async function deleteProspect(supabase: Db, id: string) {
   if (error) {
     throw error;
   }
+}
+
+/**
+ * A school already known by this name, ignoring case and spaces: one in the list (served ones
+ * first), else one not served yet. Null when the name is new.
+ * ponytail: reads both lists whole (a program has tens of schools, far under the 1,000-row API cap)
+ * and isn't atomic with the create that may follow: two owners typing the same new school in the
+ * same second could still make two; enrolling then refuses the second school by name.
+ */
+export async function findSchoolNamed(supabase: Db, name: string) {
+  const [schools, prospects] = await Promise.all([
+    supabase.from('asp_schools').select('id, name, status'),
+    supabase
+      .from('asp_school_prospects')
+      .select('id, name')
+      .is('school_id', null)
+      .order('created_at'),
+  ]);
+  if (schools.error) {
+    throw schools.error;
+  }
+  if (prospects.error) {
+    throw prospects.error;
+  }
+  const key = sameName(name);
+  const school = [...schools.data]
+    .sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active'))
+    .find((row) => sameName(row.name) === key);
+  if (school) {
+    return { school_id: school.id, prospect_id: null };
+  }
+  const prospect = prospects.data.find((row) => sameName(row.name) === key);
+  return prospect ? { school_id: null, prospect_id: prospect.id } : null;
 }
 
 export async function createProspect(supabase: Db, input: Insert<'asp_school_prospects'>) {

@@ -16,6 +16,7 @@ import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
 import {
   createProspect,
   deleteProspect,
+  findSchoolNamed,
   locateProspect,
   saveDriveTime,
 } from '@/asp/_lib/supabase/waitlist-plan';
@@ -30,10 +31,15 @@ type Parsed = zod.infer<typeof waitlistEntrySchema>;
  */
 async function withSchool(supabase: Db, { newSchool, ...entry }: Parsed) {
   if (!newSchool) {
-    return { ...entry, school_name: null };
+    return { entry: { ...entry, school_name: null }, created: null };
   }
   // Owners only, before any paid map lookup.
   requireOwner(await getAuthorizedUser(supabase));
+  // A school typed again (by another family, say) is the same school, not a new one.
+  const known = await findSchoolNamed(supabase, newSchool.name);
+  if (known) {
+    return { entry: { ...entry, ...known, school_name: null }, created: null };
+  }
   const at = await createDistanceService()
     .geocode(newSchool.address)
     .catch(() => null);
@@ -42,7 +48,10 @@ async function withSchool(supabase: Db, { newSchool, ...entry }: Parsed) {
     lat: at?.lat ?? null,
     lng: at?.lng ?? null,
   });
-  return { ...entry, school_id: null, prospect_id: prospectId, school_name: null };
+  return {
+    entry: { ...entry, school_id: null, prospect_id: prospectId, school_name: null },
+    created: prospectId,
+  };
 }
 
 const CHANGED = { error: { _form: ['This entry changed meanwhile. Reload the page.'] } };
@@ -60,19 +69,20 @@ export async function createWaitlistAction(form: WaitlistEntryInput) {
   }
   // A new entry is always waiting; reply_by only means something once it is offered.
   const supabase = await createClient();
-  const { reply_by: _replyBy, ...entry } = await withSchool(supabase, parsed.data);
+  const { entry: withReply, created } = await withSchool(supabase, parsed.data);
+  const { reply_by: _replyBy, ...entry } = withReply;
   const data = await waitlistDb.createWaitlistEntry(supabase, entry).catch(async (error) => {
-    await forgetNewSchool(supabase, parsed.data, entry.prospect_id);
+    await forgetNewSchool(supabase, created);
     throw error;
   });
   revalidatePath('/asp/waitlist');
   return { data };
 }
 
-/** A school not served yet added for a save that then failed: it isn't left behind. */
-async function forgetNewSchool(supabase: Db, form: Parsed, prospectId: string | null | undefined) {
-  if (form.newSchool && prospectId) {
-    await deleteProspect(supabase, prospectId).catch(() => undefined);
+/** A school not served yet that this save created, then failed: it isn't left behind. */
+async function forgetNewSchool(supabase: Db, created: string | null) {
+  if (created) {
+    await deleteProspect(supabase, created).catch(() => undefined);
   }
 }
 
@@ -114,7 +124,8 @@ export async function updateWaitlistAction(
     return { error: parsed.error?.flatten().fieldErrors ?? CHANGED.error };
   }
   const supabase = await createClient();
-  const { reply_by: replyBy, ...details } = await withSchool(supabase, parsed.data);
+  const { entry: withReply, created } = await withSchool(supabase, parsed.data);
+  const { reply_by: replyBy, ...details } = withReply;
   // Saved only if the entry still points at the school it did when the form was opened.
   const saved = await waitlistDb
     .updateWaitlistEntry(supabase, entryId, details, {
@@ -124,7 +135,7 @@ export async function updateWaitlistAction(
     .catch(() => false);
   if (!saved) {
     // Refused or failed: a new school added just for this edit isn't left behind.
-    await forgetNewSchool(supabase, parsed.data, details.prospect_id);
+    await forgetNewSchool(supabase, created);
   }
   const deadlineSaved =
     !(saved && replyBy) || (await saveDeadline(supabase, entryId, details, replyBy));

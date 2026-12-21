@@ -12,4 +12,6 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 ### Fixed
 
+- A new school typed again on the waitlist is added to the one already known instead of creating a copy (#5)
+
 ### Removed
