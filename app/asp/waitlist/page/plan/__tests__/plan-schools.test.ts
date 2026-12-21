@@ -96,6 +96,9 @@ describe('planSchools', () => {
   it('says why the others are not seated', () => {
     expect(school('prospect:p1')?.reason).toBe('Waiting for 2 more children');
     expect(school('prospect:p2')?.reason).toBe("Unknown: the address isn't on the map yet");
+    // A school with no place on the map has no drive times to look up yet.
+    expect(result.lookups.flat()).not.toContain('prospect:p2');
+    expect(result.lookupsLeft).toBe(0);
   });
 });
 

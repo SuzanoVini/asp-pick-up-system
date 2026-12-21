@@ -13,5 +13,6 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 ### Fixed
 
 - A new school typed again on the waitlist is added to the one already known instead of creating a copy (#5)
+- The waitlist's drive-time lookup no longer asks for schools that aren't on the map; typing such a school again with a corrected address places it (#7)
 
 ### Removed

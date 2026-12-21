@@ -18,8 +18,12 @@ export async function getProspects(supabase: Db) {
   return data.map(({ asp_waitlist: _entries, ...prospect }) => prospect);
 }
 
-/** Saves where a school not served yet is, once its address has been found on the map. */
-export async function locateProspect(supabase: Db, id: string, at: { lat: number; lng: number }) {
+/** Saves where a school not served yet is (and, when retyped, its corrected address). */
+export async function locateProspect(
+  supabase: Db,
+  id: string,
+  at: { lat: number | null; lng: number | null; address?: string }
+) {
   const { error } = await supabase.from('asp_school_prospects').update(at).eq('id', id);
   if (error) {
     throw error;
@@ -46,7 +50,7 @@ export async function findSchoolNamed(supabase: Db, name: string) {
     supabase.from('asp_schools').select('id, name, status'),
     supabase
       .from('asp_school_prospects')
-      .select('id, name')
+      .select('id, name, lat, lng')
       .is('school_id', null)
       .order('created_at'),
   ]);
@@ -64,7 +68,13 @@ export async function findSchoolNamed(supabase: Db, name: string) {
     return { school_id: school.id, prospect_id: null };
   }
   const prospect = prospects.data.find((row) => sameName(row.name) === key);
-  return prospect ? { school_id: null, prospect_id: prospect.id } : null;
+  return prospect
+    ? {
+        school_id: null,
+        prospect_id: prospect.id,
+        unplaced: prospect.lat === null || prospect.lng === null,
+      }
+    : null;
 }
 
 export async function createProspect(supabase: Db, input: Insert<'asp_school_prospects'>) {

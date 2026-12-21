@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import type { z as zod } from 'zod';
 import { z } from 'zod';
+import { logger } from '@/asp/_lib/logger';
 import { type WaitlistChildInput, waitlistChildSchema } from '@/asp/_lib/schemas/add-child';
 import { type WaitlistEntryInput, waitlistEntrySchema } from '@/asp/_lib/schemas/waitlist';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
@@ -29,16 +30,48 @@ type Parsed = zod.infer<typeof waitlistEntrySchema>;
  * The entry as stored: a new school not served yet is added first (and found on the map, when a
  * Google key is set), so the entry points at exactly one school.
  */
+async function relocate(supabase: Db, corrected: Corrected) {
+  if (!corrected) {
+    return;
+  }
+  const at = await createDistanceService()
+    .geocode(corrected.address)
+    .catch(() => null);
+  // The entry has already saved: a failure here is logged, not reported as a failed save.
+  await locateProspect(supabase, corrected.prospectId, {
+    address: corrected.address,
+    lat: at?.lat ?? null,
+    lng: at?.lng ?? null,
+  }).catch((error: unknown) => logger.error('Could not save the corrected school address', error));
+}
+
+type Corrected = { prospectId: string; address: string } | null;
+
 async function withSchool(supabase: Db, { newSchool, ...entry }: Parsed) {
   if (!newSchool) {
-    return { entry: { ...entry, school_name: null }, created: null };
+    return { entry: { ...entry, school_name: null }, created: null, corrected: null as Corrected };
   }
   // Owners only, before any paid map lookup.
   requireOwner(await getAuthorizedUser(supabase));
   // A school typed again (by another family, say) is the same school, not a new one.
   const known = await findSchoolNamed(supabase, newSchool.name);
   if (known) {
-    return { entry: { ...entry, ...known, school_name: null }, created: null };
+    // One whose address was never found on the map takes the address typed now, but only once
+    // the entry itself has saved (the caller runs relocate then).
+    const corrected: Corrected =
+      'unplaced' in known && known.unplaced
+        ? { prospectId: known.prospect_id, address: newSchool.address }
+        : null;
+    return {
+      entry: {
+        ...entry,
+        school_id: known.school_id,
+        prospect_id: known.prospect_id,
+        school_name: null,
+      },
+      created: null,
+      corrected,
+    };
   }
   const at = await createDistanceService()
     .geocode(newSchool.address)
@@ -51,6 +84,7 @@ async function withSchool(supabase: Db, { newSchool, ...entry }: Parsed) {
   return {
     entry: { ...entry, school_id: null, prospect_id: prospectId, school_name: null },
     created: prospectId,
+    corrected: null as Corrected,
   };
 }
 
@@ -69,12 +103,13 @@ export async function createWaitlistAction(form: WaitlistEntryInput) {
   }
   // A new entry is always waiting; reply_by only means something once it is offered.
   const supabase = await createClient();
-  const { entry: withReply, created } = await withSchool(supabase, parsed.data);
+  const { entry: withReply, created, corrected } = await withSchool(supabase, parsed.data);
   const { reply_by: _replyBy, ...entry } = withReply;
   const data = await waitlistDb.createWaitlistEntry(supabase, entry).catch(async (error) => {
     await forgetNewSchool(supabase, created);
     throw error;
   });
+  await relocate(supabase, corrected);
   revalidatePath('/asp/waitlist');
   return { data };
 }
@@ -124,7 +159,7 @@ export async function updateWaitlistAction(
     return { error: parsed.error?.flatten().fieldErrors ?? CHANGED.error };
   }
   const supabase = await createClient();
-  const { entry: withReply, created } = await withSchool(supabase, parsed.data);
+  const { entry: withReply, created, corrected } = await withSchool(supabase, parsed.data);
   const { reply_by: replyBy, ...details } = withReply;
   // Saved only if the entry still points at the school it did when the form was opened.
   const saved = await waitlistDb
@@ -133,7 +168,9 @@ export async function updateWaitlistAction(
       identity: identity.data,
     })
     .catch(() => false);
-  if (!saved) {
+  if (saved) {
+    await relocate(supabase, corrected);
+  } else {
     // Refused or failed: a new school added just for this edit isn't left behind.
     await forgetNewSchool(supabase, created);
   }
@@ -246,5 +283,10 @@ export async function lookUpDriveTimesAction() {
     saved += (await lookUpLeg(supabase, maps, coordinates.get(from), coordinates.get(to))) ? 1 : 0;
   }
   revalidatePath('/asp/waitlist');
-  return { looked: saved, failed: plan.lookups.length - saved, left: plan.lookupsLeft - saved };
+  return {
+    looked: saved,
+    failed: plan.lookups.length - saved,
+    left: plan.lookupsLeft - saved,
+    unplaced: plan.unplaced,
+  };
 }
