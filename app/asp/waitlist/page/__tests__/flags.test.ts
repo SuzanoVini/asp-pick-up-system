@@ -137,3 +137,21 @@ describe('the gym member tag', () => {
     ]);
   });
 });
+
+describe('one queue per school', () => {
+  it("numbers a typed entry matched to a listed school in that school's queue", () => {
+    const schools = [{ id: 's1', name: 'School One' }];
+    const both = [
+      {
+        ...entry('1', 'Kid One', { waitlisted_on: '2026-10-01' }),
+        school_id: null,
+        school_name: 'school one',
+      },
+      { ...entry('2', 'Kid Two'), school_id: 's1', school_name: null },
+    ].map((e) => withListedSchool(e, schools));
+    expect([...queuePlaces(both, new Map(), false)]).toEqual([
+      ['1', 1],
+      ['2', 2],
+    ]);
+  });
+});

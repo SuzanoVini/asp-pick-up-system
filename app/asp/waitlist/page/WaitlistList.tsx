@@ -13,7 +13,8 @@ import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { FilterTabs } from '@/asp/_components/ui/FilterTabs';
 import { AddChildForm } from '@/asp/students/page/AddChildForm';
 import type { WaitlistData, WaitlistRow } from './page-data';
-import { FreeSeats, waitlistColumns } from './WaitlistColumns';
+import { SchoolsPlanView } from './SchoolsPlanView';
+import { waitlistColumns } from './WaitlistColumns';
 import { WaitlistForm } from './WaitlistForm';
 
 type Row = WaitlistRow & Record<string, unknown>;
@@ -26,8 +27,8 @@ const FILTERS = ['all', 'waiting', 'offered', 'enrolled', 'declined'] as const;
 
 /** What the Add child form starts with when a family is enrolled from the list. */
 function childFromEntry(entry: WaitlistRow, data: WaitlistData) {
-  // A school switched off since is not offered; the owner picks one.
-  const active = data.schools.some((school) => school.id === entry.school_id);
+  // Any school the entry points at is offered, switched-off ones too (enrolling switches it on).
+  const active = Boolean(entry.school_id && data.schoolNames[entry.school_id]);
   return {
     name: entry.child_name,
     date_of_birth: entry.date_of_birth ?? '',
@@ -44,6 +45,7 @@ export function WaitlistList(data: WaitlistData) {
   const [deleting, setDeleting] = useState<WaitlistRow | null>(null);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
   const [error, setError] = useState('');
+  const [bySchool, setBySchool] = useState(false);
   const close = () => setMode({ kind: 'list' });
 
   const run = async (action: Promise<{ error?: { _form?: string[] } }>) =>
@@ -57,19 +59,29 @@ export function WaitlistList(data: WaitlistData) {
   });
 
   if (mode.kind === 'edit') {
-    return <WaitlistForm entry={mode.entry} schools={data.schools} onClose={close} />;
+    return (
+      <WaitlistForm
+        entry={mode.entry}
+        schools={data.schools}
+        prospects={data.prospects}
+        onClose={close}
+      />
+    );
   }
   if (mode.kind === 'enroll') {
     const { entry } = mode;
     return (
       <AddChildForm
-        schools={data.schools}
+        // Every school, switched-off ones too: enrolling switches a picked one back on.
+        schools={Object.entries(data.schoolNames).map(([id, name]) => ({ id, name }))}
         defaults={data.newChild}
         onClose={close}
         fromWaitlist={{
           values: childFromEntry(entry, data),
-          newSchool: entry.school_id ? null : entry.school_name,
-          save: (input) => enrollFromWaitlistAction(entry.id, input),
+          newSchool: entry.prospect_id
+            ? (data.prospects.find((p) => p.id === entry.prospect_id)?.name ?? null)
+            : null,
+          save: (input) => enrollFromWaitlistAction(entry.id, input, entry.stored),
         }}
       />
     );
@@ -80,7 +92,7 @@ export function WaitlistList(data: WaitlistData) {
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
-          <FilterTabs options={FILTERS} value={filter} onChange={setFilter} />
+          {!bySchool && <FilterTabs options={FILTERS} value={filter} onChange={setFilter} />}
         </div>
         <button
           type="button"
@@ -90,14 +102,35 @@ export function WaitlistList(data: WaitlistData) {
           <Plus size={16} /> Add to Waitlist
         </button>
       </div>
-      <FreeSeats free={data.free} />
+      <fieldset className="mb-3 flex gap-2">
+        <legend className="sr-only">View</legend>
+        {(['Families', 'By school'] as const).map((view) => (
+          <button
+            key={view}
+            type="button"
+            aria-pressed={bySchool === (view === 'By school')}
+            onClick={() => setBySchool(view === 'By school')}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+              bySchool === (view === 'By school')
+                ? 'bg-[var(--color-primary)] text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
+          >
+            {view}
+          </button>
+        ))}
+      </fieldset>
       {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
-      <DataTable
-        data={shown as Row[]}
-        columns={columns as Column<Row>[]}
-        searchable
-        searchKeys={['child_name', 'parent_name']}
-      />
+      {bySchool ? (
+        <SchoolsPlanView data={data} />
+      ) : (
+        <DataTable
+          data={shown as Row[]}
+          columns={columns as Column<Row>[]}
+          searchable
+          searchKeys={['child_name', 'parent_name']}
+        />
+      )}
       <ConfirmDialog
         open={!!deleting}
         title="Delete Waitlist Entry"

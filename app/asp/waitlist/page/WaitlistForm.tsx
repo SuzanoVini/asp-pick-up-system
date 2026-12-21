@@ -6,26 +6,31 @@ import { RecordForm } from '@/asp/_components/ui/RecordForm';
 import {
   Checkbox,
   CheckboxList,
-  nameOptions,
   SelectField,
   TextAreaField,
   TextField,
 } from '@/asp/_components/ui/RecordForm/fields';
 import { initialValues, useRecordForm } from '@/asp/_hooks/useRecordForm';
+import { sameName } from '@/asp/_lib/import/parse';
 import { WEEKDAYS } from '@/asp/_lib/utils/weekdays';
 import type { WaitlistRow } from './page-data';
 
+type Named = { id: string; name: string };
+
 interface WaitlistFormProps {
   entry?: WaitlistRow | undefined;
-  schools: { id: string; name: string }[];
+  schools: Named[];
+  prospects: Named[];
   onClose: () => void;
 }
 
 const DEFAULTS = {
   child_name: '',
   date_of_birth: '',
-  school_id: '',
-  school_name: '',
+  school: '',
+  new_name: '',
+  new_address: '',
+  new_time: '',
   parent_name: '',
   parent_email: '',
   parent_phone: '',
@@ -33,35 +38,70 @@ const DEFAULTS = {
   notes: '',
   reply_by: '',
 };
+type Values = typeof DEFAULTS;
 
-function toPayload(values: typeof DEFAULTS, newSchool: boolean) {
+function toPayload(values: Values, newSchool: boolean) {
+  const prospect = values.school.startsWith('prospect:') ? values.school.slice(9) : '';
   return {
     ...values,
-    // The tick box decides which school is kept.
-    school_id: newSchool ? '' : values.school_id,
-    school_name: newSchool ? values.school_name : '',
+    school_id: newSchool || prospect ? '' : values.school,
+    prospect_id: newSchool ? '' : prospect,
+    new_school: newSchool
+      ? { name: values.new_name, address: values.new_address, dismissal_time: values.new_time }
+      : null,
     intended_days: values.intended_days.length > 0 ? (values.intended_days as never) : null,
   };
 }
 
-export function WaitlistForm({ entry, schools, onClose }: WaitlistFormProps) {
-  // An entry with a typed school and none from the list is a new school.
-  const [newSchool, setNewSchool] = useState(Boolean(entry?.school_name && !entry.school_id));
+function initial(entry: WaitlistRow | undefined): Values {
+  const school = entry?.school_id ?? (entry?.prospect_id ? `prospect:${entry.prospect_id}` : '');
+  // An older entry with only a typed school starts as a new school with that name.
+  return { ...initialValues(DEFAULTS, entry), school, new_name: entry?.school_name ?? '' };
+}
+
+type Form = ReturnType<typeof useRecordForm<Values>>;
+
+/** Enough about a school not served yet to find it on the map and time its pickup. */
+function NewSchoolFields({ form, lookalike }: { form: Form; lookalike: Named | undefined }) {
+  return (
+    <div className="grid grid-cols-3 gap-4">
+      <TextField label="New school" required {...form.field('new_name')} />
+      <TextField label="Its address" required {...form.field('new_address')} />
+      <TextField label="Lets out at" type="time" required {...form.field('new_time')} />
+      {lookalike && (
+        <p className="col-span-3 text-sm text-amber-800">
+          Did you mean {lookalike.name}? Untick "New school" and pick it from the list.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function WaitlistForm({ entry, schools, prospects, onClose }: WaitlistFormProps) {
+  const [newSchool, setNewSchool] = useState(Boolean(entry?.school_name));
   const form = useRecordForm({
-    initial: initialValues(DEFAULTS, entry),
+    initial: initial(entry),
     onClose,
     save: (values) =>
       entry
-        ? updateWaitlistAction(entry.id, toPayload(values, newSchool))
+        ? updateWaitlistAction(entry.id, toPayload(values, newSchool), entry.stored)
         : createWaitlistAction(toPayload(values, newSchool)),
   });
+  const options = [
+    ...schools.map((school) => ({ value: school.id, label: school.name })),
+    ...prospects.map((p) => ({ value: `prospect:${p.id}`, label: `${p.name} (not served yet)` })),
+  ];
+  const typed = sameName(form.values.new_name);
+  const lookalike = typed
+    ? [...schools, ...prospects].find((school) => sameName(school.name) === typed)
+    : undefined;
 
   return (
     <RecordForm
       title={entry ? 'Edit Waitlist Entry' : 'Add to Waitlist'}
       submitLabel={entry ? 'Update' : 'Add to Waitlist'}
       saving={form.saving}
-      formError={form.errors._form?.[0]}
+      formError={form.errors._form?.[0] ?? form.errors.new_school?.[0]}
       onSubmit={form.handleSubmit}
       onCancel={onClose}
     >
@@ -69,14 +109,12 @@ export function WaitlistForm({ entry, schools, onClose }: WaitlistFormProps) {
       <div className="grid grid-cols-2 gap-4">
         <TextField label="Date of Birth" type="date" {...form.field('date_of_birth')} />
         <div>
-          {newSchool ? (
-            <TextField label="New school" {...form.field('school_name')} />
-          ) : (
+          {!newSchool && (
             <SelectField
               label="School"
               placeholder="-- Select --"
-              options={nameOptions(schools)}
-              {...form.field('school_id')}
+              options={options}
+              {...form.field('school')}
             />
           )}
           <Checkbox checked={newSchool} onChange={setNewSchool}>
@@ -84,6 +122,7 @@ export function WaitlistForm({ entry, schools, onClose }: WaitlistFormProps) {
           </Checkbox>
         </div>
       </div>
+      {newSchool && <NewSchoolFields form={form} lookalike={lookalike} />}
       <div className="grid grid-cols-3 gap-4">
         <TextField label="Parent Name" {...form.field('parent_name')} />
         <TextField label="Parent Email" type="email" {...form.field('parent_email')} />

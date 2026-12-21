@@ -4,9 +4,8 @@ import { format, parseISO } from 'date-fns';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { Column } from '@/asp/_components/ui/DataTable';
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
-import { WEEKDAYS } from '@/asp/_lib/utils/weekdays';
+import type { DayOfWeek } from '@/asp/_lib/engine/types';
 import type { WaitlistData, WaitlistRow } from './page-data';
-import type { Weekday } from './room';
 
 type Row = WaitlistRow & Record<string, unknown>;
 
@@ -20,23 +19,6 @@ export interface RowActions {
 
 const OPEN = ['waiting', 'offered'];
 const shortDate = (date: string) => format(parseISO(date), 'MMM d');
-
-/** Free seats each weekday, above the table. */
-export function FreeSeats({ free }: { free: WaitlistData['free'] }) {
-  return (
-    <p
-      className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]"
-      title="One trip per van; calendar rules and booster seats are not counted."
-    >
-      Free seats (estimate):
-      {WEEKDAYS.map((day) => (
-        <span key={day} className={free[day] > 0 ? 'text-green-700' : 'font-medium text-red-700'}>
-          {day} {free[day]}
-        </span>
-      ))}
-    </p>
-  );
-}
 
 function ChildCell({ row }: { row: WaitlistRow }) {
   return (
@@ -56,7 +38,7 @@ function ChildCell({ row }: { row: WaitlistRow }) {
   );
 }
 
-function DaysCell({ row, free }: { row: WaitlistRow; free: WaitlistData['free'] }) {
+function DaysCell({ row, seated }: { row: WaitlistRow; seated: DayOfWeek[] }) {
   const days = row.intended_days ?? [];
   if (days.length === 0) {
     return '-';
@@ -64,13 +46,13 @@ function DaysCell({ row, free }: { row: WaitlistRow; free: WaitlistData['free'] 
   if (!OPEN.includes(row.status)) {
     return days.join(', ');
   }
-  // Green where a seat is free today, red where the day is full.
+  // Green where the seating plan has a seat for the child that day, amber where it doesn't.
   return (
     <span className="flex gap-1">
       {days.map((day) => (
         <span
           key={day}
-          className={`rounded px-1 text-xs ${free[day as Weekday] > 0 ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}
+          className={`rounded px-1 text-xs ${seated.includes(day as DayOfWeek) ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800'}`}
         >
           {day}
         </span>
@@ -112,23 +94,24 @@ function ActionsCell({ row, actions }: { row: WaitlistRow; actions: RowActions }
           Offer
         </button>
       )}
+      {OPEN.includes(row.status) && (row.school_id || row.prospect_id) && (
+        // An older entry with only a typed school is linked to a school (edit) before enrolling.
+        <button
+          type="button"
+          onClick={stop(() => actions.enroll(row))}
+          className={`${button} bg-green-50 text-green-700 hover:bg-green-100`}
+        >
+          Enroll
+        </button>
+      )}
       {OPEN.includes(row.status) && (
-        <>
-          <button
-            type="button"
-            onClick={stop(() => actions.enroll(row))}
-            className={`${button} bg-green-50 text-green-700 hover:bg-green-100`}
-          >
-            Enroll
-          </button>
-          <button
-            type="button"
-            onClick={stop(() => actions.decline(row))}
-            className={`${button} bg-gray-50 text-gray-700 hover:bg-gray-100`}
-          >
-            Decline
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={stop(() => actions.decline(row))}
+          className={`${button} bg-gray-50 text-gray-700 hover:bg-gray-100`}
+        >
+          Decline
+        </button>
       )}
       {row.status !== 'enrolled' && (
         <button
@@ -153,9 +136,10 @@ function ActionsCell({ row, actions }: { row: WaitlistRow; actions: RowActions }
 }
 
 export function waitlistColumns(
-  data: Pick<WaitlistData, 'free' | 'today' | 'schoolNames'>,
+  data: Pick<WaitlistData, 'plan' | 'today' | 'schoolNames' | 'prospects'>,
   actions: RowActions
 ): Column<Row>[] {
+  const prospectName = new Map(data.prospects.map((p) => [p.id, p.name]));
   return [
     { key: 'child_name', label: 'Child', sortable: true, render: (r) => <ChildCell row={r} /> },
     {
@@ -163,10 +147,15 @@ export function waitlistColumns(
       label: 'School',
       render: (r) =>
         (r.school_id && data.schoolNames[r.school_id]) ||
-        (r.school_name ? `${r.school_name} (new)` : '-'),
+        (r.prospect_id && `${prospectName.get(r.prospect_id) ?? 'School'} (not served yet)`) ||
+        (r.school_name ? `${r.school_name} (link a school)` : '-'),
     },
     { key: 'parent_name', label: 'Parent', render: (r) => r.parent_name || '-' },
-    { key: 'intended_days', label: 'Days', render: (r) => <DaysCell row={r} free={data.free} /> },
+    {
+      key: 'intended_days',
+      label: 'Days',
+      render: (r) => <DaysCell row={r} seated={data.plan.seatedDays[r.id] ?? []} />,
+    },
     {
       key: 'waitlisted_on',
       label: 'Added',

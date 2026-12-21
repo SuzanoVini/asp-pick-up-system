@@ -6,6 +6,8 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 ### Added
 
+- Waitlist "By school" view: a seating plan on each weekday's latest route using real drive times, new schools started once enough children fit, and a button to look up missing drive times (#3)
+
 ### Changed
 
 ### Fixed

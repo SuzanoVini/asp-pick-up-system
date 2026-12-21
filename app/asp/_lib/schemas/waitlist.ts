@@ -13,8 +13,17 @@ export const waitlistEntrySchema = z
     child_name: z.string().trim().min(1).max(500),
     date_of_birth: blankIsNull(isoDateSchema),
     school_id: blankIsNull(z.guid()),
-    // A school not in the list yet.
-    school_name: blankIsNull(z.string().trim().max(500)),
+    // A school not served yet, already on the waitlist.
+    prospect_id: blankIsNull(z.guid()),
+    // Or one not served yet to add: enough to find it on the map and time its pickup.
+    new_school: z
+      .object({
+        name: z.string().trim().min(1, 'Enter the school').max(500),
+        address: z.string().trim().min(1, 'Enter its address').max(1000),
+        dismissal_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, 'Enter a time'),
+      })
+      .nullable()
+      .optional(),
     parent_name: blankIsNull(z.string().trim().max(500)),
     parent_email: blankIsNull(z.string().trim().email().max(500)),
     parent_phone: blankIsNull(z.string().trim().max(50)),
@@ -25,7 +34,12 @@ export const waitlistEntrySchema = z
     notes: blankIsNull(z.string().trim().max(2000)),
     reply_by: blankIsNull(isoDateSchema),
   })
-  // One school or the other, never both.
-  .transform((entry) => (entry.school_id ? { ...entry, school_name: null } : entry));
+  // One school per entry: a new one wins, then one not served yet, then one from the list.
+  .transform(({ new_school: newSchool, ...entry }) => ({
+    ...entry,
+    newSchool: newSchool ?? null,
+    school_id: newSchool || entry.prospect_id ? null : (entry.school_id ?? null),
+    prospect_id: newSchool ? null : (entry.prospect_id ?? null),
+  }));
 
 export type WaitlistEntryInput = z.input<typeof waitlistEntrySchema>;
