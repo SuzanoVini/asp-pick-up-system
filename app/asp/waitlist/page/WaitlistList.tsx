@@ -64,6 +64,7 @@ export function WaitlistList(data: WaitlistData) {
         entry={mode.entry}
         schools={data.schools}
         prospects={data.prospects}
+        known={Object.entries(data.schoolNames).map(([id, name]) => ({ id, name }))}
         onClose={close}
       />
     );

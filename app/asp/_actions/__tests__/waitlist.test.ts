@@ -11,6 +11,7 @@ jest.mock('@/asp/_lib/supabase/waitlist', () => ({
 }));
 jest.mock('@/asp/_lib/supabase/waitlist-plan', () => ({
   createProspect: jest.fn(() => Promise.resolve('70000000-0000-4000-8000-000000000001')),
+  findSchoolNamed: jest.fn(() => Promise.resolve(null)),
   deleteProspect: jest.fn(() => Promise.resolve()),
   locateProspect: jest.fn(() => Promise.resolve()),
   saveDriveTime: jest.fn(() => Promise.resolve()),
@@ -146,5 +147,23 @@ describe('waitlist actions', () => {
     // Then the drive time to it is looked up and saved.
     expect(planDb.saveDriveTime).toHaveBeenCalledWith({}, expect.objectContaining({ minutes: 9 }));
     expect(result).toEqual({ looked: 1, failed: 0, left: 0 });
+  });
+
+  it('reuses a school typed again instead of adding a second one', async () => {
+    (planDb.findSchoolNamed as jest.Mock).mockResolvedValueOnce({
+      school_id: null,
+      prospect_id: '70000000-0000-4000-8000-000000000009',
+    });
+    (planDb.createProspect as jest.Mock).mockClear();
+    (planDb.deleteProspect as jest.Mock).mockClear();
+    update.mockResolvedValueOnce(false);
+    const newSchool = { name: 'school  new', address: '1 Test Street', dismissal_time: '15:05' };
+    await updateWaitlistAction(entryId, { child_name: 'Kid One', new_school: newSchool }, opened);
+    expect(planDb.createProspect).not.toHaveBeenCalled();
+    expect((update.mock.calls.at(-1) as unknown[] | undefined)?.[2]).toMatchObject({
+      prospect_id: '70000000-0000-4000-8000-000000000009',
+    });
+    // A refused edit never removes a school it didn't create.
+    expect(planDb.deleteProspect).not.toHaveBeenCalled();
   });
 });

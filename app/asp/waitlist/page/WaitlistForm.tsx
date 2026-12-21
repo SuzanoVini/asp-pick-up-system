@@ -21,6 +21,8 @@ interface WaitlistFormProps {
   entry?: WaitlistRow | undefined;
   schools: Named[];
   prospects: Named[];
+  /** Every school, switched-off ones too: a typed name matching one is added to it. */
+  known: Named[];
   onClose: () => void;
 }
 
@@ -70,14 +72,14 @@ function NewSchoolFields({ form, lookalike }: { form: Form; lookalike: Named | u
       <TextField label="Lets out at" type="time" required {...form.field('new_time')} />
       {lookalike && (
         <p className="col-span-3 text-sm text-amber-800">
-          Did you mean {lookalike.name}? Untick "New school" and pick it from the list.
+          {lookalike.name} is already known: this family will be added to it.
         </p>
       )}
     </div>
   );
 }
 
-export function WaitlistForm({ entry, schools, prospects, onClose }: WaitlistFormProps) {
+export function WaitlistForm({ entry, schools, prospects, known, onClose }: WaitlistFormProps) {
   const [newSchool, setNewSchool] = useState(Boolean(entry?.school_name));
   const form = useRecordForm({
     initial: initial(entry),
@@ -93,7 +95,7 @@ export function WaitlistForm({ entry, schools, prospects, onClose }: WaitlistFor
   ];
   const typed = sameName(form.values.new_name);
   const lookalike = typed
-    ? [...schools, ...prospects].find((school) => sameName(school.name) === typed)
+    ? [...known, ...prospects].find((school) => sameName(school.name) === typed)
     : undefined;
 
   return (
