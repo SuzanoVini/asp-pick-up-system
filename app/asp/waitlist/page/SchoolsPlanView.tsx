@@ -57,7 +57,10 @@ export function SchoolsPlanView({ data }: { data: WaitlistData }) {
       setMessage(
         `Looked up ${result.looked} drive times` +
           (result.failed ? `, ${result.failed} could not be found` : '') +
-          (result.left > 0 ? `. ${result.left} more needed: look up again.` : '.')
+          (result.left > 0 ? `. ${result.left} more needed: look up again.` : '.') +
+          (result.unplaced > 0
+            ? ` ${result.unplaced} new ${result.unplaced === 1 ? 'school is' : 'schools are'} still not on the map: check the address (edit a family and type the school again with the right address).`
+            : '')
       );
     });
   const dates = WEEKDAYS.flatMap((day) => {
@@ -85,7 +88,9 @@ export function SchoolsPlanView({ data }: { data: WaitlistData }) {
         >
           {pending
             ? 'Looking up…'
-            : `Look up on the map (${plan.lookupsLeft + plan.unplaced} needed)`}
+            : plan.lookupsLeft > 0
+              ? `Look up drive times (${plan.lookupsLeft} needed)`
+              : `Try placing ${plan.unplaced} new ${plan.unplaced === 1 ? 'school' : 'schools'} on the map again`}
         </button>
       )}
       {message && <p className="text-sm text-[var(--muted)]">{message}</p>}

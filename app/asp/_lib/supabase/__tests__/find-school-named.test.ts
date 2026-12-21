@@ -17,7 +17,7 @@ describe('findSchoolNamed', () => {
     { id: 'off', name: 'School One', status: 'inactive' },
     { id: 'on', name: 'school one', status: 'active' },
   ];
-  const prospects = [{ id: 'p1', name: 'School  Two' }];
+  const prospects = [{ id: 'p1', name: 'School  Two', lat: null }];
 
   it('finds a listed school ignoring case and spaces, a served one first', async () => {
     await expect(findSchoolNamed(fake(schools, prospects), '  SCHOOL one ')).resolves.toEqual({
@@ -37,6 +37,7 @@ describe('findSchoolNamed', () => {
     await expect(findSchoolNamed(fake(schools, prospects), 'school two')).resolves.toEqual({
       school_id: null,
       prospect_id: 'p1',
+      unplaced: true,
     });
     await expect(findSchoolNamed(fake(schools, prospects), 'School Three')).resolves.toBeNull();
   });

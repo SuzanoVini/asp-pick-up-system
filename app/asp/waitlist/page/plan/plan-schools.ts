@@ -70,6 +70,10 @@ export function planSchools(rows: PlanRows, rules: PlanRules) {
     routeDays: Object.keys(days) as Weekday[],
     unknown: result.unknown,
   }).sort((a, b) => b.seatedCount - a.seatedCount || b.demand - a.demand);
+  // Only a leg between two places on the map can be looked up; the rest wait for an address.
+  const measurable = result.unknown.filter(
+    ([from, to]) => coordinates.has(from) && coordinates.has(to)
+  );
   const seatedDays: Record<string, Weekday[]> = {};
   for (const seat of result.seats) {
     seatedDays[seat.child] = [...(seatedDays[seat.child] ?? []), seat.day];
@@ -80,8 +84,8 @@ export function planSchools(rows: PlanRows, rules: PlanRules) {
     routeDates: dates,
     trips: tripNames(days, rows.vans),
     gymLocated: coordinates.has('gym'),
-    lookups: lookupsFirst(result.unknown, rules.rangeCheckLookups),
-    lookupsLeft: result.unknown.length,
+    lookups: lookupsFirst(measurable, rules.rangeCheckLookups),
+    lookupsLeft: measurable.length,
   };
 }
 

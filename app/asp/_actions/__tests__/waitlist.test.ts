@@ -26,7 +26,7 @@ jest.mock('@/asp/waitlist/page/plan/load-plan', () => ({
       prospects: [{ id: 'p1', address: '1 Test Street', lat: null, lng: null }],
     })
     .mockResolvedValue({
-      plan: { lookups: [['gym', 'prospect:p1']], lookupsLeft: 1 },
+      plan: { lookups: [['gym', 'prospect:p1']], lookupsLeft: 1, unplaced: 1 },
       coordinates: new Map([
         ['gym', { lat: 49.1, lng: -123.2 }],
         ['prospect:p1', { lat: 49.2, lng: -123.1 }],
@@ -146,7 +146,7 @@ describe('waitlist actions', () => {
     expect(planDb.locateProspect).toHaveBeenCalledWith({}, 'p1', { lat: 49.2, lng: -123.1 });
     // Then the drive time to it is looked up and saved.
     expect(planDb.saveDriveTime).toHaveBeenCalledWith({}, expect.objectContaining({ minutes: 9 }));
-    expect(result).toEqual({ looked: 1, failed: 0, left: 0 });
+    expect(result).toEqual({ looked: 1, failed: 0, left: 0, unplaced: 1 });
   });
 
   it('reuses a school typed again instead of adding a second one', async () => {
@@ -165,5 +165,49 @@ describe('waitlist actions', () => {
     });
     // A refused edit never removes a school it didn't create.
     expect(planDb.deleteProspect).not.toHaveBeenCalled();
+  });
+
+  it('takes the corrected address of a new school that was never placed on the map', async () => {
+    (planDb.findSchoolNamed as jest.Mock).mockResolvedValueOnce({
+      school_id: null,
+      prospect_id: '70000000-0000-4000-8000-000000000009',
+      unplaced: true,
+    });
+    (planDb.locateProspect as jest.Mock).mockClear();
+    update.mockResolvedValueOnce(true);
+    const newSchool = { name: 'School New', address: '1 Test Street', dismissal_time: '15:05' };
+    await updateWaitlistAction(entryId, { child_name: 'Kid One', new_school: newSchool }, opened);
+    expect(planDb.locateProspect).toHaveBeenCalledWith({}, '70000000-0000-4000-8000-000000000009', {
+      address: '1 Test Street',
+      lat: 49.2,
+      lng: -123.1,
+    });
+  });
+
+  it('leaves the address of a shared school alone when the edit itself is refused', async () => {
+    (planDb.findSchoolNamed as jest.Mock).mockResolvedValueOnce({
+      school_id: null,
+      prospect_id: '70000000-0000-4000-8000-000000000009',
+      unplaced: true,
+    });
+    (planDb.locateProspect as jest.Mock).mockClear();
+    update.mockResolvedValueOnce(false);
+    const newSchool = { name: 'School New', address: '2 Other Street', dismissal_time: '15:05' };
+    await updateWaitlistAction(entryId, { child_name: 'Kid One', new_school: newSchool }, opened);
+    expect(planDb.locateProspect).not.toHaveBeenCalled();
+  });
+
+  it('still reports a saved entry when correcting the shared school address fails', async () => {
+    (planDb.findSchoolNamed as jest.Mock).mockResolvedValueOnce({
+      school_id: null,
+      prospect_id: '70000000-0000-4000-8000-000000000009',
+      unplaced: true,
+    });
+    (waitlistDb.createWaitlistEntry as jest.Mock).mockResolvedValueOnce({ id: 'saved' });
+    (planDb.locateProspect as jest.Mock).mockRejectedValueOnce(new Error('update failed'));
+    const newSchool = { name: 'School New', address: '1 Test Street', dismissal_time: '15:05' };
+    const result = await createWaitlistAction({ child_name: 'Kid One', new_school: newSchool });
+    // Saved once: nothing for the owner to retry into a duplicate.
+    expect(result).toEqual({ data: { id: 'saved' } });
   });
 });
