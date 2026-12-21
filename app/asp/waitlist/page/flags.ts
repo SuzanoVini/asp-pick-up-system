@@ -2,6 +2,9 @@ import { sameName } from '@/asp/_lib/import/parse';
 
 interface Entry {
   id: string;
+  school_id?: string | null;
+  prospect_id?: string | null;
+  school_name?: string | null;
   child_name: string;
   status: string;
   parent_email: string | null;
@@ -91,9 +94,14 @@ export function waitlistTags(entries: Entry[], neighbours: Neighbours): Map<stri
   return tags;
 }
 
+/** The school an entry waits for, as one key: a school, one not served yet, or a typed name. */
+const schoolOf = (entry: Entry) =>
+  entry.school_id ??
+  (entry.prospect_id ? `prospect:${entry.prospect_id}` : sameName(entry.school_name ?? ''));
+
 /**
- * Waiting entries in queue order, oldest first; with `siblingsFirst`, families who already have a
- * child in the program go ahead. Returns each waiting entry's place, from 1.
+ * Each waiting entry's place in its school's queue, from 1: oldest first; with `siblingsFirst`,
+ * families who already have a child in the program go ahead.
  */
 export function queuePlaces(
   entries: Entry[],
@@ -110,7 +118,14 @@ export function queuePlaces(
         a.waitlisted_on.localeCompare(b.waitlisted_on) ||
         a.created_at.localeCompare(b.created_at)
     );
-  return new Map(waiting.map((entry, index) => [entry.id, index + 1]));
+  const counted = new Map<string, number>();
+  return new Map(
+    waiting.map((entry) => {
+      const place = (counted.get(schoolOf(entry)) ?? 0) + 1;
+      counted.set(schoolOf(entry), place);
+      return [entry.id, place];
+    })
+  );
 }
 
 /**

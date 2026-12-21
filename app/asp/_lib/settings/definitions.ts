@@ -4,6 +4,7 @@ import { RULE_TYPES } from '@/asp/_lib/schemas/calendar-rule';
 import { define, type SettingDefinition, type SettingScope } from './define';
 import { EXPORT_SETTINGS } from './export-settings';
 import { STUDENT_SETTINGS } from './student-settings';
+import { WAITLIST_SETTINGS } from './waitlist-settings';
 
 export type { SettingInput, SettingScope } from './define';
 export { BLOCKABLE_WARNINGS, EXPORT_COLUMNS, type ExportColumn } from './export-settings';
@@ -179,29 +180,7 @@ export const SETTINGS = {
     ),
     fallback: {},
   }),
-  waitlistReplyDays: define({
-    key: 'waitlist_reply_days',
-    scope: 'waitlist',
-    label: 'Days a family has to answer an offer',
-    help: 'Offers past their date are marked Overdue.',
-    input: { type: 'number', min: 1, max: 60 },
-    schema: z.coerce.number().int().min(1).max(60),
-    fallback: 7,
-  }),
-  waitlistOrder: define<'added' | 'siblings_first'>({
-    key: 'waitlist_order',
-    scope: 'waitlist',
-    label: 'Queue order',
-    input: {
-      type: 'select',
-      options: [
-        { value: 'added', label: 'The order families were added' },
-        { value: 'siblings_first', label: 'Families with a child already enrolled first' },
-      ],
-    },
-    schema: z.enum(['added', 'siblings_first']),
-    fallback: 'added',
-  }),
+  ...WAITLIST_SETTINGS,
   specialTimeWins: define<'school' | 'student'>({
     key: 'special_time_wins',
     scope: 'schools',

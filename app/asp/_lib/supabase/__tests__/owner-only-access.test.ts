@@ -54,6 +54,8 @@ async function fillEveryTable(db: PGlite) {
     INSERT INTO asp_staff_assignments(staff_id, date, vehicle_id, role)
       VALUES ('${ids.driver}', '2026-07-06', '${ids.vehicle}', 'driver');
     INSERT INTO asp_waitlist(child_name) VALUES ('Child One');
+    INSERT INTO asp_school_prospects(name, address, dismissal_time)
+      VALUES ('School Three', '3 Test Street', '15:00');
     INSERT INTO asp_calendar_rules(rule_type, target_type, start_date, end_date)
       VALUES ('District-Wide Break', 'all', '2026-01-01', '2026-01-02');
     INSERT INTO asp_plan_changes(plan_id, kind, subject_id, subject_name, detail)

@@ -626,6 +626,50 @@ export type Database = {
           { foreignKeyName: 'asp_routes_vehicle_id_fkey'; columns: ['vehicle_id']; isOneToOne: false; referencedRelation: 'asp_vehicles'; referencedColumns: ['id'] },
         ];
       };
+      asp_school_prospects: {
+        Row: {
+          address: string;
+          created_at: string;
+          created_by: string | null;
+          dismissal_time: string;
+          id: string;
+          lat: number | null;
+          lng: number | null;
+          name: string;
+          school_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          address: string;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          dismissal_time: string;
+          id?: string | undefined;
+          lat?: number | null | undefined;
+          lng?: number | null | undefined;
+          name: string;
+          school_id?: string | null | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          address?: string | undefined;
+          created_at?: string | undefined;
+          created_by?: string | null | undefined;
+          dismissal_time?: string | undefined;
+          id?: string | undefined;
+          lat?: number | null | undefined;
+          lng?: number | null | undefined;
+          name?: string | undefined;
+          school_id?: string | null | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_school_prospects_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+        ];
+      };
       asp_schools: {
         Row: {
           address: string | null;
@@ -995,6 +1039,7 @@ export type Database = {
           parent_email: string | null;
           parent_name: string | null;
           parent_phone: string | null;
+          prospect_id: string | null;
           reply_by: string | null;
           school_id: string | null;
           school_name: string | null;
@@ -1015,6 +1060,7 @@ export type Database = {
           parent_email?: string | null | undefined;
           parent_name?: string | null | undefined;
           parent_phone?: string | null | undefined;
+          prospect_id?: string | null | undefined;
           reply_by?: string | null | undefined;
           school_id?: string | null | undefined;
           school_name?: string | null | undefined;
@@ -1035,6 +1081,7 @@ export type Database = {
           parent_email?: string | null | undefined;
           parent_name?: string | null | undefined;
           parent_phone?: string | null | undefined;
+          prospect_id?: string | null | undefined;
           reply_by?: string | null | undefined;
           school_id?: string | null | undefined;
           school_name?: string | null | undefined;
@@ -1044,6 +1091,7 @@ export type Database = {
           waitlisted_on?: string | undefined;
         };
         Relationships: [
+          { foreignKeyName: 'asp_waitlist_prospect_id_fkey'; columns: ['prospect_id']; isOneToOne: false; referencedRelation: 'asp_school_prospects'; referencedColumns: ['id'] },
           { foreignKeyName: 'asp_waitlist_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
         ];
       };
@@ -1137,7 +1185,7 @@ export type Database = {
       asp_create_route_lane: { Args: { p_plan_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
       asp_delete_route_lane: { Args: { p_route_id: string | null; p_confirm_nonempty: boolean | null }; Returns: string };
       asp_delete_student: { Args: { p_student_id: string | null }; Returns: undefined };
-      asp_enroll_from_waitlist: { Args: { p_waitlist_id: string | null; p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null }; Returns: string };
+      asp_enroll_from_waitlist: { Args: { p_waitlist_id: string | null; p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null; p_opened: Json | null }; Returns: string };
       asp_finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
       asp_mark_absent: { Args: { p_student_ids: string[] | null; p_start_date: string | null; p_end_date: string | null }; Returns: undefined };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };

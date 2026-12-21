@@ -22,22 +22,31 @@ export async function createWaitlistEntry(supabase: Db, input: Insert<'asp_waitl
   return data;
 }
 
+/** The school an entry pointed at when a form was opened. */
+export interface Identity {
+  school_id: string | null;
+  prospect_id: string | null;
+  school_name: string | null;
+}
+
 /**
- * Changes an entry's details, or moves it on: `from` names the statuses it may be in, so an
- * entry someone else already moved is left alone. Returns false when nothing matched.
+ * Changes an entry's details, or moves it on: `from` names the statuses it may be in, and
+ * `identity` the school it must still point at, so an entry someone else changed meanwhile is left
+ * alone. Returns false when nothing matched.
  */
 export async function updateWaitlistEntry(
   supabase: Db,
   id: string,
   input: Update<'asp_waitlist'>,
-  from: readonly ('waiting' | 'offered' | 'declined')[]
+  guard: { from: readonly ('waiting' | 'offered' | 'declined')[]; identity?: Identity }
 ) {
-  const { data, error } = await supabase
-    .from('asp_waitlist')
-    .update(input)
-    .eq('id', id)
-    .in('status', from)
-    .select('id');
+  let query = supabase.from('asp_waitlist').update(input).eq('id', id).in('status', guard.from);
+  const { identity } = guard;
+  for (const key of identity ? (['school_id', 'prospect_id', 'school_name'] as const) : []) {
+    const value = identity?.[key] ?? null;
+    query = value === null ? query.is(key, null) : query.eq(key, value);
+  }
+  const { data, error } = await query.select('id');
   if (error) {
     throw error;
   }
@@ -54,11 +63,12 @@ export async function deleteWaitlistEntry(supabase: Db, id: string) {
 /** Creates the child from an entry and marks it enrolled, in one transaction. */
 export async function enrollFromWaitlist(
   supabase: Db,
-  id: string,
+  entry: { id: string; opened: Identity },
   child: { student: object; enrollment: object; parents: object[] }
 ) {
   const { data, error } = await supabase.rpc('asp_enroll_from_waitlist', {
-    p_waitlist_id: id,
+    p_waitlist_id: entry.id,
+    p_opened: entry.opened as unknown as Json,
     p_student: child.student as Json,
     p_enrollment: child.enrollment as Json,
     p_guardians: child.parents as Json,
@@ -115,19 +125,4 @@ export async function getGymMembers(supabase: Db) {
       return members;
     }
   }
-}
-
-/** Active enrollments, for the seat estimate. */
-export async function getActiveEnrollmentDays(supabase: Db) {
-  const { data, error } = await supabase
-    .from('asp_enrollments')
-    .select(
-      'student_id, start_date, end_date, contract_days, drop_off_days, asp_students!inner(status)'
-    )
-    .eq('status', 'active')
-    .eq('asp_students.status', 'active');
-  if (error) {
-    throw error;
-  }
-  return data;
 }

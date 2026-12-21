@@ -1,17 +1,57 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { z as zod } from 'zod';
 import { z } from 'zod';
 import { type WaitlistChildInput, waitlistChildSchema } from '@/asp/_lib/schemas/add-child';
 import { type WaitlistEntryInput, waitlistEntrySchema } from '@/asp/_lib/schemas/waitlist';
+import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
+import { createDistanceService } from '@/asp/_lib/services/distance';
+import { buildCacheKey } from '@/asp/_lib/services/distance/cache';
 import { saveChild } from '@/asp/_lib/services/save-child';
+import type { Db } from '@/asp/_lib/supabase/db';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
+import {
+  createProspect,
+  deleteProspect,
+  locateProspect,
+  saveDriveTime,
+} from '@/asp/_lib/supabase/waitlist-plan';
 import { addDays, todayInTimeZone } from '@/asp/_lib/utils/dates';
+import { loadSchoolsPlan } from '@/asp/waitlist/page/plan/load-plan';
+
+type Parsed = zod.infer<typeof waitlistEntrySchema>;
+
+/**
+ * The entry as stored: a new school not served yet is added first (and found on the map, when a
+ * Google key is set), so the entry points at exactly one school.
+ */
+async function withSchool(supabase: Db, { newSchool, ...entry }: Parsed) {
+  if (!newSchool) {
+    return { ...entry, school_name: null };
+  }
+  // Owners only, before any paid map lookup.
+  requireOwner(await getAuthorizedUser(supabase));
+  const at = await createDistanceService()
+    .geocode(newSchool.address)
+    .catch(() => null);
+  const prospectId = await createProspect(supabase, {
+    ...newSchool,
+    lat: at?.lat ?? null,
+    lng: at?.lng ?? null,
+  });
+  return { ...entry, school_id: null, prospect_id: prospectId, school_name: null };
+}
 
 const CHANGED = { error: { _form: ['This entry changed meanwhile. Reload the page.'] } };
 const id = z.guid();
+const identitySchema = z.object({
+  school_id: id.nullable(),
+  prospect_id: id.nullable(),
+  school_name: z.string().nullable(),
+});
 
 export async function createWaitlistAction(form: WaitlistEntryInput) {
   const parsed = waitlistEntrySchema.safeParse(form);
@@ -19,10 +59,43 @@ export async function createWaitlistAction(form: WaitlistEntryInput) {
     return { error: parsed.error.flatten().fieldErrors };
   }
   // A new entry is always waiting; reply_by only means something once it is offered.
-  const { reply_by: _replyBy, ...entry } = parsed.data;
-  const data = await waitlistDb.createWaitlistEntry(await createClient(), entry);
+  const supabase = await createClient();
+  const { reply_by: _replyBy, ...entry } = await withSchool(supabase, parsed.data);
+  const data = await waitlistDb.createWaitlistEntry(supabase, entry).catch(async (error) => {
+    await forgetNewSchool(supabase, parsed.data, entry.prospect_id);
+    throw error;
+  });
   revalidatePath('/asp/waitlist');
   return { data };
+}
+
+/** A school not served yet added for a save that then failed: it isn't left behind. */
+async function forgetNewSchool(supabase: Db, form: Parsed, prospectId: string | null | undefined) {
+  if (form.newSchool && prospectId) {
+    await deleteProspect(supabase, prospectId).catch(() => undefined);
+  }
+}
+
+/** A new reply-by date, only while the entry is offered and still at the school just saved. */
+function saveDeadline(
+  supabase: Db,
+  entryId: string,
+  saved: Partial<waitlistDb.Identity>,
+  replyBy: string
+) {
+  return waitlistDb.updateWaitlistEntry(
+    supabase,
+    entryId,
+    { reply_by: replyBy },
+    {
+      from: ['offered'],
+      identity: {
+        school_id: saved.school_id ?? null,
+        prospect_id: saved.prospect_id ?? null,
+        school_name: null,
+      },
+    }
+  );
 }
 
 /**
@@ -30,21 +103,31 @@ export async function createWaitlistAction(form: WaitlistEntryInput) {
  * changes on an entry that is offered right now, and never to blank: a form opened before someone
  * else made the offer can't wipe its deadline.
  */
-export async function updateWaitlistAction(entryId: string, form: WaitlistEntryInput) {
+export async function updateWaitlistAction(
+  entryId: string,
+  form: WaitlistEntryInput,
+  opened: waitlistDb.Identity
+) {
   const parsed = waitlistEntrySchema.safeParse(form);
-  if (!parsed.success || !id.safeParse(entryId).success) {
+  const identity = identitySchema.safeParse(opened);
+  if (!parsed.success || !id.safeParse(entryId).success || !identity.success) {
     return { error: parsed.error?.flatten().fieldErrors ?? CHANGED.error };
   }
   const supabase = await createClient();
-  const { reply_by: replyBy, ...details } = parsed.data;
-  const saved = await waitlistDb.updateWaitlistEntry(supabase, entryId, details, [
-    'waiting',
-    'offered',
-    'declined',
-  ]);
+  const { reply_by: replyBy, ...details } = await withSchool(supabase, parsed.data);
+  // Saved only if the entry still points at the school it did when the form was opened.
+  const saved = await waitlistDb
+    .updateWaitlistEntry(supabase, entryId, details, {
+      from: ['waiting', 'offered', 'declined'],
+      identity: identity.data,
+    })
+    .catch(() => false);
+  if (!saved) {
+    // Refused or failed: a new school added just for this edit isn't left behind.
+    await forgetNewSchool(supabase, parsed.data, details.prospect_id);
+  }
   const deadlineSaved =
-    !(saved && replyBy) ||
-    (await waitlistDb.updateWaitlistEntry(supabase, entryId, { reply_by: replyBy }, ['offered']));
+    !(saved && replyBy) || (await saveDeadline(supabase, entryId, details, replyBy));
   revalidatePath('/asp/waitlist');
   return saved && deadlineSaved ? {} : CHANGED;
 }
@@ -58,7 +141,7 @@ export async function offerWaitlistAction(entryId: string) {
     supabase,
     entryId,
     { status: 'offered', offered_on: today, reply_by: addDays(today, waitlistReplyDays) },
-    ['waiting']
+    { from: ['waiting'] }
   );
   revalidatePath('/asp/waitlist');
   return offered ? {} : CHANGED;
@@ -66,25 +149,35 @@ export async function offerWaitlistAction(entryId: string) {
 
 export async function declineWaitlistAction(entryId: string) {
   const supabase = await createClient();
-  const declined = await waitlistDb.updateWaitlistEntry(supabase, entryId, { status: 'declined' }, [
-    'waiting',
-    'offered',
-  ]);
+  const declined = await waitlistDb.updateWaitlistEntry(
+    supabase,
+    entryId,
+    { status: 'declined' },
+    {
+      from: ['waiting', 'offered'],
+    }
+  );
   revalidatePath('/asp/waitlist');
   return declined ? {} : CHANGED;
 }
 
 /** Adds the child from a waiting or offered entry and marks the entry enrolled, together. */
-export async function enrollFromWaitlistAction(entryId: string, form: WaitlistChildInput) {
+export async function enrollFromWaitlistAction(
+  entryId: string,
+  form: WaitlistChildInput,
+  opened: waitlistDb.Identity
+) {
   const parsed = waitlistChildSchema.safeParse(form);
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
   }
-  if (!id.safeParse(entryId).success) {
+  const identity = identitySchema.safeParse(opened);
+  if (!id.safeParse(entryId).success || !identity.success) {
     return CHANGED;
   }
+  // The database refuses if the entry's school changed since this form was opened.
   const result = await saveChild(parsed.data, (supabase, child) =>
-    waitlistDb.enrollFromWaitlist(supabase, entryId, child)
+    waitlistDb.enrollFromWaitlist(supabase, { id: entryId, opened: identity.data }, child)
   );
   revalidatePath('/asp/waitlist');
   return result;
@@ -93,4 +186,54 @@ export async function enrollFromWaitlistAction(entryId: string, form: WaitlistCh
 export async function deleteWaitlistAction(entryId: string) {
   await waitlistDb.deleteWaitlistEntry(await createClient(), entryId);
   revalidatePath('/asp/waitlist');
+}
+
+type Maps = ReturnType<typeof createDistanceService>;
+type At = { lat: number; lng: number };
+
+/** Schools not served yet whose address wasn't found when they were added get another try. */
+async function placeUnplaced(supabase: Db, maps: Maps) {
+  const { prospects } = await loadSchoolsPlan(supabase);
+  for (const prospect of prospects.filter((p) => p.lat === null || p.lng === null)) {
+    const at = await maps.geocode(prospect.address).catch(() => null);
+    if (at) {
+      await locateProspect(supabase, prospect.id, at).catch(() => undefined);
+    }
+  }
+}
+
+/**
+ * One drive time looked up and saved; false when it couldn't be (a drive time that couldn't be
+ * saved counts as not looked up: the plan still needs it).
+ */
+async function lookUpLeg(supabase: Db, maps: Maps, from: At | undefined, to: At | undefined) {
+  const leg = from && to ? await maps.distance(from, to).catch(() => null) : null;
+  if (!(from && to && leg)) {
+    return false;
+  }
+  const key = buildCacheKey('google_maps', from, to, 'driving');
+  return saveDriveTime(supabase, {
+    origin: key.originLatLng,
+    destination: key.destinationLatLng,
+    km: leg.km,
+    minutes: leg.minutes,
+  }).then(
+    () => true,
+    () => false
+  );
+}
+
+/** Looks up the drive times the seating plan is missing, the most useful first, and saves them. */
+export async function lookUpDriveTimesAction() {
+  const supabase = await createClient();
+  requireOwner(await getAuthorizedUser(supabase));
+  const maps = createDistanceService();
+  await placeUnplaced(supabase, maps);
+  const { plan, coordinates } = await loadSchoolsPlan(supabase);
+  let saved = 0;
+  for (const [from, to] of plan.lookups) {
+    saved += (await lookUpLeg(supabase, maps, coordinates.get(from), coordinates.get(to))) ? 1 : 0;
+  }
+  revalidatePath('/asp/waitlist');
+  return { looked: saved, failed: plan.lookups.length - saved, left: plan.lookupsLeft - saved };
 }
