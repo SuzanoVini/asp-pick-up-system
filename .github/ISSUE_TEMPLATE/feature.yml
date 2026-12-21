@@ -1,0 +1,24 @@
+name: Feature
+description: New behaviour or an improvement to existing behaviour
+labels: ["type:feat"]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem or the need this solves.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: What done looks like
+      description: Observable outcomes, one per line.
+      placeholder: "- ..."
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Constraints, links, open questions.

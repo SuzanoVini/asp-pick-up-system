@@ -52,3 +52,11 @@ coverage/
 supabase/.temp/
 
 .vercel
+
+# Local tool config, not part of the project
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.agents/
+.ai/
+.codex/
