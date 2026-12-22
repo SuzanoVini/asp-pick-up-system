@@ -1,21 +1,31 @@
 'use client';
 
 import { format, parseISO } from 'date-fns';
-import { Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react';
 import type { Column } from '@/asp/_components/ui/DataTable';
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
-import type { DayOfWeek } from '@/asp/_lib/engine/types';
+import { DayMarks, FIT_LABELS } from './FitDays';
 import type { WaitlistData, WaitlistRow } from './page-data';
+import { entrySchool } from './school-name';
 
 type Row = WaitlistRow & Record<string, unknown>;
 
 export interface RowActions {
+  busy: boolean;
+  move: (row: WaitlistRow, position: number) => void;
+  explain: (row: WaitlistRow) => void;
   offer: (row: WaitlistRow) => void;
   decline: (row: WaitlistRow) => void;
   enroll: (row: WaitlistRow) => void;
   edit: (row: WaitlistRow) => void;
   remove: (row: WaitlistRow) => void;
 }
+
+/** Runs a row's own button without also opening the row. */
+const stop = (run: () => void) => (event: React.MouseEvent) => {
+  event.stopPropagation();
+  run();
+};
 
 const OPEN = ['waiting', 'offered'];
 const shortDate = (date: string) => format(parseISO(date), 'MMM d');
@@ -24,6 +34,7 @@ function ChildCell({ row }: { row: WaitlistRow }) {
   return (
     <div className="whitespace-normal">
       <span className="font-medium">{row.child_name}</span>
+      {row.parent_name && <p className="text-xs text-[var(--muted)]">{row.parent_name}</p>}
       {row.notes && <p className="text-xs text-[var(--muted)]">{row.notes}</p>}
       {row.tags.length > 0 && (
         <p className="mt-1 flex flex-wrap gap-1">
@@ -38,26 +49,63 @@ function ChildCell({ row }: { row: WaitlistRow }) {
   );
 }
 
-function DaysCell({ row, seated }: { row: WaitlistRow; seated: DayOfWeek[] }) {
-  const days = row.intended_days ?? [];
-  if (days.length === 0) {
-    return '-';
+interface PositionCellProps {
+  row: WaitlistRow;
+  last: number;
+  actions: RowActions;
+}
+
+/** The family's number in line, with arrows to move it. Only waiting families have one. */
+function PositionCell({ row, last, actions }: PositionCellProps) {
+  const { place } = row;
+  if (place === null) {
+    return <span className="text-[var(--muted)]">-</span>;
   }
-  if (!OPEN.includes(row.status)) {
-    return days.join(', ');
-  }
-  // Green where the seating plan has a seat for the child that day, amber where it doesn't.
+  const arrow = (label: string, to: number, Icon: typeof ChevronUp) => (
+    <button
+      type="button"
+      disabled={actions.busy || to < 1 || to > last}
+      onClick={stop(() => actions.move(row, to))}
+      aria-label={`Move ${row.child_name} ${label}, to position ${to}`}
+      className="flex h-6 w-6 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)] disabled:opacity-30"
+    >
+      <Icon size={16} />
+    </button>
+  );
   return (
-    <span className="flex gap-1">
-      {days.map((day) => (
-        <span
-          key={day}
-          className={`rounded px-1 text-xs ${seated.includes(day as DayOfWeek) ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800'}`}
-        >
-          {day}
-        </span>
-      ))}
-    </span>
+    <div className="flex items-center gap-2">
+      <div className="min-w-10">
+        <span className="num text-2xl font-semibold leading-none text-[var(--navy)]">{place}</span>
+        {row.manual_position !== null && (
+          <p className="mt-1 text-xs text-[var(--muted)]">By hand</p>
+        )}
+      </div>
+      <div>
+        {arrow('up', place - 1, ChevronUp)}
+        {arrow('down', place + 1, ChevronDown)}
+      </div>
+    </div>
+  );
+}
+
+/** How well the family fits the routes, which opens the reasons. */
+function FitCell({ row, actions }: { row: WaitlistRow; actions: RowActions }) {
+  if (!OPEN.includes(row.status)) {
+    return row.intended_days?.join(', ') || '-';
+  }
+  const { label, style } = FIT_LABELS[row.fitLevel];
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={stop(() => actions.explain(row))}
+        aria-label={`${label}: why, for ${row.child_name}`}
+        className={`text-sm font-medium underline decoration-dotted underline-offset-4 ${style}`}
+      >
+        {label}
+      </button>
+      <DayMarks fit={row.fit} days={row.intended_days ?? []} />
+    </div>
   );
 }
 
@@ -79,10 +127,6 @@ function StatusCell({ row, today }: { row: WaitlistRow; today: string }) {
 const button = 'rounded px-2 py-1 text-xs';
 
 function ActionsCell({ row, actions }: { row: WaitlistRow; actions: RowActions }) {
-  const stop = (run: () => void) => (event: React.MouseEvent) => {
-    event.stopPropagation();
-    run();
-  };
   return (
     <div className="flex gap-1">
       {row.status === 'waiting' && (
@@ -139,29 +183,37 @@ export function waitlistColumns(
   data: Pick<WaitlistData, 'plan' | 'today' | 'schoolNames' | 'prospects'>,
   actions: RowActions
 ): Column<Row>[] {
-  const prospectName = new Map(data.prospects.map((p) => [p.id, p.name]));
+  const last = Object.keys(data.plan.places).length;
   return [
+    {
+      key: 'place',
+      label: 'Position',
+      render: (r) => <PositionCell row={r} last={last} actions={actions} />,
+    },
     { key: 'child_name', label: 'Child', sortable: true, render: (r) => <ChildCell row={r} /> },
     {
       key: 'school_name',
       label: 'School',
-      render: (r) =>
-        (r.school_id && data.schoolNames[r.school_id]) ||
-        (r.prospect_id && `${prospectName.get(r.prospect_id) ?? 'School'} (not served yet)`) ||
-        (r.school_name ? `${r.school_name} (link a school)` : '-'),
+      render: (r) => {
+        const { name, note } = entrySchool(data, r);
+        return (
+          <div className="whitespace-normal">
+            {name}
+            {note && <p className="text-xs text-[var(--muted)]">{note}</p>}
+          </div>
+        );
+      },
     },
-    { key: 'parent_name', label: 'Parent', render: (r) => r.parent_name || '-' },
     {
       key: 'intended_days',
-      label: 'Days',
-      render: (r) => <DaysCell row={r} seated={data.plan.seatedDays[r.id] ?? []} />,
+      label: 'Route fit',
+      render: (r) => <FitCell row={r} actions={actions} />,
     },
     {
       key: 'waitlisted_on',
       label: 'Added',
       sortable: true,
-      render: (r) =>
-        r.place ? `${shortDate(r.waitlisted_on)} · #${r.place}` : shortDate(r.waitlisted_on),
+      render: (r) => shortDate(r.waitlisted_on),
     },
     {
       key: 'status',

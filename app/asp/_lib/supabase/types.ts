@@ -286,6 +286,25 @@ export type Database = {
           { foreignKeyName: 'asp_guardians_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
         ];
       };
+      asp_map_calls: {
+        Row: {
+          calls: number;
+          day: string;
+          service: 'routes' | 'geocoding';
+        };
+        Insert: {
+          calls?: number | undefined;
+          day: string;
+          service: 'routes' | 'geocoding';
+        };
+        Update: {
+          calls?: number | undefined;
+          day?: string | undefined;
+          service?: 'routes' | 'geocoding' | undefined;
+        };
+        Relationships: [
+        ];
+      };
       asp_plan_changes: {
         Row: {
           created_at: string;
@@ -1034,6 +1053,7 @@ export type Database = {
           date_of_birth: string | null;
           id: string;
           intended_days: string[] | null;
+          manual_position: number | null;
           notes: string | null;
           offered_on: string | null;
           parent_email: string | null;
@@ -1055,6 +1075,7 @@ export type Database = {
           date_of_birth?: string | null | undefined;
           id?: string | undefined;
           intended_days?: string[] | null | undefined;
+          manual_position?: number | null | undefined;
           notes?: string | null | undefined;
           offered_on?: string | null | undefined;
           parent_email?: string | null | undefined;
@@ -1076,6 +1097,7 @@ export type Database = {
           date_of_birth?: string | null | undefined;
           id?: string | undefined;
           intended_days?: string[] | null | undefined;
+          manual_position?: number | null | undefined;
           notes?: string | null | undefined;
           offered_on?: string | null | undefined;
           parent_email?: string | null | undefined;
@@ -1188,6 +1210,7 @@ export type Database = {
       asp_enroll_from_waitlist: { Args: { p_waitlist_id: string | null; p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null; p_opened: Json | null }; Returns: string };
       asp_finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
       asp_mark_absent: { Args: { p_student_ids: string[] | null; p_start_date: string | null; p_end_date: string | null }; Returns: undefined };
+      asp_move_on_waitlist: { Args: { p_id: string | null; p_from: number | null; p_to: number | null; p_seen: Json | null }; Returns: boolean };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_persist_materialized_attendance_and_sync_plan: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
       asp_remove_route_stop: { Args: { p_stop_id: string | null }; Returns: string };
@@ -1208,6 +1231,7 @@ export type Database = {
       asp_set_trip_label: { Args: { p_route_id: string | null; p_label: string | null }; Returns: undefined };
       asp_set_trip_notes: { Args: { p_route_id: string | null; p_notes: string | null }; Returns: undefined };
       asp_set_trip_staff: { Args: { p_route_id: string | null; p_role: string | null; p_staff_id: string | null }; Returns: undefined };
+      asp_take_map_call: { Args: { p_service: string | null }; Returns: boolean };
       asp_upsert_staff_assignment_for_vehicle_date: { Args: { p_staff_id: string | null; p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: Database['public']['Tables']['asp_staff_assignments']['Row'] };
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
     };

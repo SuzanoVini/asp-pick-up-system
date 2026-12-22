@@ -1,6 +1,7 @@
 import type { DayOfWeek as Weekday } from '@/asp/_lib/engine/types';
-import { allocate, type Child, type Place, type Setup } from '../allocate';
+import { allocate } from '../allocate';
 import type { Drive, Trip } from '../timetable';
+import type { Child, Place, Setup } from '../trips';
 
 const minutes: Record<string, number> = {
   'gym>riv': 10,
@@ -102,5 +103,75 @@ describe('allocate', () => {
     const result = allocate(children, [place('unmapped', false)], setup());
     expect(result.seats).toEqual([]);
     expect(result.unknown).toEqual(expect.arrayContaining([['gym', 'unmapped']]));
+  });
+
+  const oneVan = (more: Partial<Setup> = {}) =>
+    setup({ days: { Mon: day().slice(0, 1) }, ...more });
+  const fitOf = (result: ReturnType<typeof allocate>, id: string) =>
+    result.fits.find((fit) => fit.child === id);
+
+  it('gives the children who go ahead their seats before the rest', () => {
+    // Two seats left on the only van, three children older than the one moved up.
+    const children = ['a', 'b', 'c', 'up'].map((id) => child(id, 'riv', ['Mon']));
+    const seats = allocate(children, [place('riv', true)], oneVan({ first: ['up'] })).seats;
+    expect(seats.map((s) => s.child)).toEqual(['up', 'a']);
+  });
+
+  it('starts no new school below the minimum, even for a child who goes ahead', () => {
+    const result = allocate([child('n1', 'new', ['Mon'])], [place('new', false, 905)], {
+      ...setup(),
+      first: ['n1'],
+    });
+    expect(result.seats).toEqual([]);
+    // But it says the seat is there once the school starts.
+    expect(fitOf(result, 'n1')).toMatchObject({
+      waitsForSchool: true,
+      days: [{ day: 'Mon', problem: null, seat: { stops: ['riv', 'new'] } }],
+    });
+  });
+
+  it('shows the numbers behind a seat', () => {
+    const result = allocate([child('n1', 'new', ['Mon'])], [place('new', true, 905)], oneVan());
+    // 3:00 at riv, load 3, 5 to new (3:08), load 3, 12 back: 3:23. Without it: back at 3:13.
+    expect(fitOf(result, 'n1')?.days[0]?.seat).toMatchObject({
+      trip: 'van1',
+      back: 923,
+      extra: 10,
+      seatsLeft: 1,
+    });
+  });
+
+  it('says for each day why a child has no seat', () => {
+    const riv = ['a', 'b', 'c'].map((id) => child(id, 'riv', ['Mon', 'Fri']));
+    const noTime = { key: 'quiet', served: true, ready: {} };
+    const result = allocate(
+      [...riv, child('f', 'far', ['Mon']), child('q', 'quiet', ['Mon'])],
+      [place('riv', true), place('far', true), noTime],
+      setup({ days: { Mon: day().slice(0, 1) } })
+    );
+    const reasons = (id: string) => fitOf(result, id)?.days.map((d) => d.problem?.reason ?? null);
+    expect(reasons('a')).toEqual([null, 'no-route']);
+    expect(reasons('c')).toEqual(['seats', 'no-route']);
+    expect(reasons('q')).toEqual(['no-time']);
+    const alone = allocate(
+      [child('f', 'far', ['Mon'])],
+      [place('far', true)],
+      setup({ days: { Mon: day().slice(1) } })
+    );
+    // The empty van: 3:00 at far, load 3, 40 back: 3:43, 3 minutes past the 3:40 limit.
+    expect(alone.fits[0]?.days[0]?.problem).toEqual({ reason: 'late', by: 3, atLeast: false });
+  });
+
+  it('tells a missing birth date from a booster seat that is really gone', () => {
+    const noBooster = day()
+      .slice(0, 1)
+      .map((trip) => ({ ...trip, boosterSeats: 0 }));
+    const children = [
+      child('known', 'riv', ['Mon'], true),
+      { ...child('unsure', 'riv', ['Mon'], true), boosterUnknown: true },
+    ];
+    const result = allocate(children, [place('riv', true)], setup({ days: { Mon: noBooster } }));
+    expect(fitOf(result, 'known')?.days[0]?.problem).toEqual({ reason: 'booster' });
+    expect(fitOf(result, 'unsure')?.days[0]?.problem).toEqual({ reason: 'birth-date' });
   });
 });

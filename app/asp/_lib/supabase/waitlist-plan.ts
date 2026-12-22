@@ -93,7 +93,9 @@ export async function createProspect(supabase: Db, input: Insert<'asp_school_pro
 export async function getSchoolsForPlan(supabase: Db) {
   const { data, error } = await supabase
     .from('asp_schools')
-    .select('id, name, status, lat, lng, standard_dismissal_time, weekday_dismissal_times');
+    .select(
+      'id, name, address, status, lat, lng, standard_dismissal_time, weekday_dismissal_times'
+    );
   if (error) {
     throw error;
   }

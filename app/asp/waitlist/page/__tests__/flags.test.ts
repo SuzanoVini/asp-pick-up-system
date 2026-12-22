@@ -1,4 +1,4 @@
-import { type Neighbours, queuePlaces, waitlistTags, withListedSchool } from '../flags';
+import { type Neighbours, waitlistTags, withListedSchool } from '../flags';
 
 const entry = (id: string, child_name: string, more: object = {}) => ({
   id,
@@ -6,15 +6,13 @@ const entry = (id: string, child_name: string, more: object = {}) => ({
   status: 'waiting',
   parent_email: null,
   parent_phone: null,
-  waitlisted_on: '2026-11-01',
-  created_at: `2026-11-01T00:00:0${id}`,
   ...more,
 });
 
 describe('waitlist tags and queue', () => {
   const entries = [
     entry('1', 'Kid One'),
-    entry('2', ' kid  one ', { waitlisted_on: '2026-10-01' }),
+    entry('2', ' kid  one '),
     entry('3', 'Kid Three', { parent_phone: '(604) 555-0100' }),
     entry('4', 'Kid Four', { status: 'enrolled' }),
     entry('5', 'Kid Five', { status: 'offered', parent_email: 'Parent@Example.com' }),
@@ -83,15 +81,6 @@ describe('waitlist tags and queue', () => {
     });
     expect(both.get('9')).toEqual(['Same name as a student']);
   });
-
-  it('numbers waiting entries oldest first, siblings first only when asked', () => {
-    expect([...queuePlaces(entries, tags, false)]).toEqual([
-      ['2', 1],
-      ['1', 2],
-      ['3', 3],
-    ]);
-    expect(queuePlaces(entries, tags, true).get('3')).toBe(1);
-  });
 });
 
 describe('withListedSchool', () => {
@@ -134,24 +123,6 @@ describe('the gym member tag', () => {
     const byEmail = { ...member, phone: null, email: 'Family@Example.com ' };
     expect(tag('Kid Gym', { parent_email: 'family@example.com' }, [byEmail])).toEqual([
       'Gym member',
-    ]);
-  });
-});
-
-describe('one queue per school', () => {
-  it("numbers a typed entry matched to a listed school in that school's queue", () => {
-    const schools = [{ id: 's1', name: 'School One' }];
-    const both = [
-      {
-        ...entry('1', 'Kid One', { waitlisted_on: '2026-10-01' }),
-        school_id: null,
-        school_name: 'school one',
-      },
-      { ...entry('2', 'Kid Two'), school_id: 's1', school_name: null },
-    ].map((e) => withListedSchool(e, schools));
-    expect([...queuePlaces(both, new Map(), false)]).toEqual([
-      ['1', 1],
-      ['2', 2],
     ]);
   });
 });

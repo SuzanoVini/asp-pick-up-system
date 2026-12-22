@@ -26,12 +26,13 @@ export const WAITLIST_SETTINGS = {
   waitlistOrder: define<'added' | 'siblings_first'>({
     key: 'waitlist_order',
     scope: 'waitlist',
-    label: 'Order inside a school',
+    label: 'Families who fit equally well',
+    help: 'The list puts families who fit the routes best first. This decides between equals.',
     input: {
       type: 'select',
       options: [
-        { value: 'added', label: 'The order families were added' },
-        { value: 'siblings_first', label: 'Families with a child already enrolled first' },
+        { value: 'added', label: 'Oldest first' },
+        { value: 'siblings_first', label: 'With a child already enrolled first, then oldest' },
       ],
     },
     schema: z.enum(['added', 'siblings_first']),
@@ -72,5 +73,14 @@ export const WAITLIST_SETTINGS = {
     input: { type: 'number', min: 1, max: 100 },
     schema: z.coerce.number().int().min(1).max(100),
     fallback: 30,
+  }),
+  mapDailyLimit: define({
+    key: 'map_daily_limit',
+    scope: 'waitlist',
+    label: 'Google Maps requests a day',
+    help: "Counted for drive times and for addresses separately, everywhere in the app. 100 is the most Google's free key allows.",
+    input: { type: 'number', min: 0, max: 100 },
+    schema: z.coerce.number().int().min(0).max(100),
+    fallback: 100,
   }),
 };

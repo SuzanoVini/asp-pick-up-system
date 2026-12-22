@@ -7,6 +7,8 @@ jest.mock('@/asp/_lib/supabase/settings', () => ({
 }));
 jest.mock('@/asp/_lib/supabase/waitlist', () => ({
   updateWaitlistEntry: jest.fn(),
+  moveOnWaitlist: jest.fn(() => Promise.resolve(true)),
+  deleteWaitlistEntry: jest.fn(() => Promise.resolve()),
   createWaitlistEntry: jest.fn(() => Promise.reject(new Error('insert failed'))),
 }));
 jest.mock('@/asp/_lib/supabase/waitlist-plan', () => ({
@@ -14,31 +16,19 @@ jest.mock('@/asp/_lib/supabase/waitlist-plan', () => ({
   findSchoolNamed: jest.fn(() => Promise.resolve(null)),
   deleteProspect: jest.fn(() => Promise.resolve()),
   locateProspect: jest.fn(() => Promise.resolve()),
-  saveDriveTime: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/asp/waitlist/page/plan/load-plan', () => ({
-  // Before placing: the school has no coordinates. After: one drive time to look up.
-  loadSchoolsPlan: jest
-    .fn()
-    .mockResolvedValueOnce({
-      plan: { lookups: [], lookupsLeft: 0 },
-      coordinates: new Map(),
-      prospects: [{ id: 'p1', address: '1 Test Street', lat: null, lng: null }],
-    })
-    .mockResolvedValue({
-      plan: { lookups: [['gym', 'prospect:p1']], lookupsLeft: 1, unplaced: 1 },
-      coordinates: new Map([
-        ['gym', { lat: 49.1, lng: -123.2 }],
-        ['prospect:p1', { lat: 49.2, lng: -123.1 }],
-      ]),
-      prospects: [],
-    }),
+  loadPlanInputs: jest.fn(() => Promise.resolve({ entries: [], schools: [], prospects: [] })),
+  planFrom: jest.fn(),
 }));
+jest.mock('@/asp/waitlist/page/plan/measure', () => ({ measureDrives: jest.fn() }));
 jest.mock('@/asp/_lib/security/authorization', () => ({
   getAuthorizedUser: jest.fn(() => Promise.resolve({})),
   requireOwner: jest.fn(),
 }));
 jest.mock('@/asp/_lib/services/distance', () => ({
+  hasMapsKey: () => true,
+  MapLimitError: class extends Error {},
   createDistanceService: () => ({
     geocode: (address: string) =>
       Promise.resolve(address === '1 Test Street' ? { lat: 49.2, lng: -123.1 } : null),
@@ -48,12 +38,16 @@ jest.mock('@/asp/_lib/services/distance', () => ({
 
 import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
 import * as planDb from '@/asp/_lib/supabase/waitlist-plan';
+import { loadPlanInputs, planFrom } from '@/asp/waitlist/page/plan/load-plan';
+import { measureDrives } from '@/asp/waitlist/page/plan/measure';
 import {
   createWaitlistAction,
-  lookUpDriveTimesAction,
+  deleteWaitlistAction,
+  moveWaitlistAction,
   offerWaitlistAction,
   updateWaitlistAction,
 } from '../waitlist';
+import { checkSchoolAction } from '../waitlist-check';
 
 const opened = { school_id: null, prospect_id: null, school_name: null };
 
@@ -141,14 +135,6 @@ describe('waitlist actions', () => {
     expect(planDb.deleteProspect).toHaveBeenCalledTimes(2);
   });
 
-  it('places a school not served yet whose address was not found the first time', async () => {
-    const result = await lookUpDriveTimesAction();
-    expect(planDb.locateProspect).toHaveBeenCalledWith({}, 'p1', { lat: 49.2, lng: -123.1 });
-    // Then the drive time to it is looked up and saved.
-    expect(planDb.saveDriveTime).toHaveBeenCalledWith({}, expect.objectContaining({ minutes: 9 }));
-    expect(result).toEqual({ looked: 1, failed: 0, left: 0, unplaced: 1 });
-  });
-
   it('reuses a school typed again instead of adding a second one', async () => {
     (planDb.findSchoolNamed as jest.Mock).mockResolvedValueOnce({
       school_id: null,
@@ -209,5 +195,101 @@ describe('waitlist actions', () => {
     const result = await createWaitlistAction({ child_name: 'Kid One', new_school: newSchool });
     // Saved once: nothing for the owner to retry into a duplicate.
     expect(result).toEqual({ data: { id: 'saved' } });
+  });
+});
+
+describe('places in line', () => {
+  const waiting = (manual: number | null) => ({
+    entries: [{ id: entryId, status: 'waiting', manual_position: manual }],
+    schools: [],
+    prospects: [],
+  });
+  const at = (place: number) =>
+    (planFrom as jest.Mock).mockReturnValue({ plan: { places: { [entryId]: place, other: 1 } } });
+  beforeEach(() => {
+    update.mockReset().mockResolvedValue(true);
+    (waitlistDb.moveOnWaitlist as jest.Mock).mockClear();
+  });
+
+  it('moves from the current place, and past the end means last', async () => {
+    at(2);
+    (loadPlanInputs as jest.Mock).mockResolvedValueOnce(waiting(5));
+    expect(await moveWaitlistAction(entryId, 99)).toEqual({});
+    expect(waitlistDb.moveOnWaitlist).toHaveBeenCalledWith({}, entryId, {
+      from: 2,
+      to: 2,
+      seen: { [entryId]: 5 },
+    });
+    expect(await moveWaitlistAction(entryId, 0)).toHaveProperty('error');
+    expect(waitlistDb.moveOnWaitlist).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back to automatic only while still waiting', async () => {
+    await moveWaitlistAction(entryId, null);
+    expect(update).toHaveBeenCalledWith(
+      {},
+      entryId,
+      { manual_position: null },
+      { from: ['waiting'] }
+    );
+  });
+
+  it('notes the place before a family leaves, and takes it back if it does not', async () => {
+    at(2);
+    (loadPlanInputs as jest.Mock).mockResolvedValue(waiting(5));
+    const changes = () => (update.mock.calls as unknown[][]).map((call) => call[2]);
+    await offerWaitlistAction(entryId);
+    expect(changes()).toEqual([
+      { manual_position: 2 },
+      expect.objectContaining({ status: 'offered' }),
+    ]);
+    update.mockClear();
+    update.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect(await offerWaitlistAction(entryId)).toHaveProperty('error');
+    expect(changes().at(-1)).toEqual({ manual_position: 5 });
+    update.mockClear();
+    (waitlistDb.deleteWaitlistEntry as jest.Mock).mockRejectedValueOnce(new Error('no'));
+    await expect(deleteWaitlistAction(entryId)).rejects.toThrow('no');
+    expect(changes()).toEqual([{ manual_position: 2 }, { manual_position: 5 }]);
+  });
+});
+
+describe('checking a school for a family that is asking', () => {
+  const ask = { intended_days: ['Mon' as const] };
+  const newSchool = { name: 'School New', address: '1 Test Street', dismissal_time: '15:05' };
+
+  it('plans with the family counted in and stores nothing about it', async () => {
+    (planDb.createProspect as jest.Mock).mockClear();
+    (waitlistDb.createWaitlistEntry as jest.Mock).mockClear();
+    (measureDrives as jest.Mock).mockResolvedValueOnce({
+      plan: {
+        fits: { lead: { child: 'lead', waitsForSchool: true, days: [] } },
+        places: { a: 1, lead: 2 },
+        schools: [{ key: 'prospect:lead', demand: 1 }],
+        unlocated: [],
+        gymLocated: true,
+      },
+      inputs: { schools: [], prospects: [] },
+      measured: { left: 0 },
+    });
+    const answer = await checkSchoolAction({ ...ask, new_school: newSchool });
+    expect(answer.result).toMatchObject({ place: 2, waiting: 2, demand: 1, located: true });
+    expect(measureDrives).toHaveBeenCalledWith(
+      {},
+      {
+        entry: expect.objectContaining({ prospect_id: 'lead', intended_days: ['Mon'] }) as unknown,
+        prospect: expect.objectContaining({ lat: 49.2, lng: -123.1 }) as unknown,
+      }
+    );
+    expect(planDb.createProspect).not.toHaveBeenCalled();
+    expect(waitlistDb.createWaitlistEntry).not.toHaveBeenCalled();
+  });
+
+  it('asks for a school, a day and an address Google knows', async () => {
+    expect((await checkSchoolAction(ask)).error).toBe('Choose a school');
+    const days = { new_school: newSchool, intended_days: [] };
+    expect((await checkSchoolAction(days)).error).toBe('Pick a day');
+    const lost = { ...ask, new_school: { ...newSchool, address: 'Nowhere' } };
+    expect((await checkSchoolAction(lost)).error).toMatch("couldn't find that address");
   });
 });

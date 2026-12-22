@@ -1,15 +1,17 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { logger } from '@/asp/_lib/logger';
 import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
-import { createDistanceService } from '@/asp/_lib/services/distance';
+import { createDistanceService, MapLimitError } from '@/asp/_lib/services/distance';
 import {
   SETTINGS,
   type SettingName,
   type SettingScope,
   validateSettings,
 } from '@/asp/_lib/settings/definitions';
+import type { Db } from '@/asp/_lib/supabase/db';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { getSystemSettings, resetSetting, saveSettings } from '@/asp/_lib/supabase/settings';
 import type { Json } from '@/asp/_lib/supabase/types';
@@ -52,7 +54,11 @@ interface RouteOrigin {
 }
 
 /** Coordinates for the address, reusing the saved ones when unchanged. Null if not found. */
-async function resolveOrigin(address: string, current: RouteOrigin): Promise<RouteOrigin | null> {
+async function resolveOrigin(
+  supabase: Db,
+  address: string,
+  current: RouteOrigin
+): Promise<RouteOrigin | null> {
   if (!address) {
     return { routeOriginAddress: null, routeOriginLat: null, routeOriginLng: null };
   }
@@ -61,7 +67,7 @@ async function resolveOrigin(address: string, current: RouteOrigin): Promise<Rou
   if (unchanged && routeOriginLat !== null && routeOriginLng !== null) {
     return { routeOriginAddress: address, routeOriginLat, routeOriginLng };
   }
-  const location = await createDistanceService().geocode(address);
+  const location = await createDistanceService(supabase).geocode(address);
   return location
     ? { routeOriginAddress: address, routeOriginLat: location.lat, routeOriginLng: location.lng }
     : null;
@@ -69,7 +75,16 @@ async function resolveOrigin(address: string, current: RouteOrigin): Promise<Rou
 
 export async function saveRouteOriginAction(address: string) {
   const supabase = await ownerClient();
-  const origin = await resolveOrigin(address.trim(), await getSystemSettings(supabase));
+  const current = await getSystemSettings(supabase);
+  const origin = await resolveOrigin(supabase, address.trim(), current).catch((error: unknown) => {
+    logger.error('Could not look up the route origin', error);
+    return error instanceof MapLimitError
+      ? error
+      : new Error('Google Maps did not answer. Try again.');
+  });
+  if (origin instanceof Error) {
+    return { error: origin.message };
+  }
   if (!origin) {
     return {
       error: process.env.GOOGLE_MAPS_API_KEY

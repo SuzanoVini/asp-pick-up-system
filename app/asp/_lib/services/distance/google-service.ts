@@ -1,8 +1,11 @@
+import { MapLimitError } from './budget';
 import type { DistanceResult, GeocodingService, LatLng } from './types';
 
 // Geocoding API v4 and the Routes API: the current Google Maps APIs, and the ones a free
 // Maps Demo Key can call. The older geocode/json and Distance Matrix endpoints need billing.
 const GEOCODE_URL = 'https://geocode.googleapis.com/v4/geocode/address/';
+// A lookup that hangs mustn't hold up a save or a live check.
+const TIMEOUT_MS = 10_000;
 const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 
 interface GeocodeResponse {
@@ -30,7 +33,9 @@ export class GoogleDistanceService implements GeocodingService {
 
     const response = await fetch(`${GEOCODE_URL}${encodeURIComponent(trimmed)}`, {
       headers: { 'X-Goog-Api-Key': this.apiKey, 'X-Goog-FieldMask': 'results.location' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    refuseOverLimit(response);
     if (!response.ok) {
       throw new Error(`Google Maps geocoding failed with HTTP ${response.status}`);
     }
@@ -52,7 +57,9 @@ export class GoogleDistanceService implements GeocodingService {
         destination: waypoint(to),
         travelMode: 'DRIVE',
       }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    refuseOverLimit(response);
     if (!response.ok) {
       throw new Error(`Google Maps routes failed with HTTP ${response.status}`);
     }
@@ -65,6 +72,13 @@ export class GoogleDistanceService implements GeocodingService {
       km: Math.round(route.distanceMeters / 10) / 100,
       minutes: Math.max(1, Math.round(Number.parseFloat(route.duration) / 60)),
     };
+  }
+}
+
+/** Google's own limit, which other apps on the same key also use up. */
+function refuseOverLimit(response: Response) {
+  if (response.status === 429) {
+    throw new MapLimitError();
   }
 }
 

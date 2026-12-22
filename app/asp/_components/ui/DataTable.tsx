@@ -95,7 +95,7 @@ export function DataTable<T extends Record<string, unknown>>({
           />
         </div>
       )}
-      <div className="card overflow-x-auto">
+      <div className="card relative overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead>
             <tr>

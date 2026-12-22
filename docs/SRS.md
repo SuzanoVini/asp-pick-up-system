@@ -146,6 +146,11 @@ Cannot:
 | FR-W01 | Waitlist entries track a child's name, date of birth, school name, parent contact info, intended days, date waitlisted, and status. |
 | FR-W02 | Waitlist status shall be one of: waiting, offered, enrolled, or declined. |
 | FR-W03 | When a waitlist entry transitions to enrolled, the system shall guide creation of corresponding student and enrollment records. |
+| FR-W04 | Waiting families shall have one overall position, worked out from how many of their days fit the latest routes, then the number of children their school can seat, then the siblings setting, then the date added. |
+| FR-W05 | The owner can move a family to any position by hand and return it to automatic. A family moved up chooses seats first but never exceeds a van's seats or its time limits. |
+| FR-W06 | The system shall show what decided each position: van and trip, extra driving, arrival against the limit, seats left, and the new-school minimum. |
+| FR-W07 | The owner can check a school for a new lead (fit per day and likely position) without saving a waitlist entry. |
+| FR-W08 | Google Maps requests are made only on owner actions, never on a schedule, and stop at a daily limit the owner sets (at most 100 per service). |
 
 ## 6. Calendar Rules & Attendance
 
