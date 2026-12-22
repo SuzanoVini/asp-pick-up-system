@@ -67,3 +67,16 @@ export async function getSchoolCoordinates(supabase: Db, ids: string[]) {
   }
   return data;
 }
+
+/** A school's saved address and where it is on the map. */
+export async function getSchoolPlace(supabase: Db, id: string) {
+  const { data, error } = await supabase
+    .from('asp_schools')
+    .select('address, lat, lng')
+    .eq('id', id)
+    .single();
+  if (error) {
+    throw error;
+  }
+  return data;
+}

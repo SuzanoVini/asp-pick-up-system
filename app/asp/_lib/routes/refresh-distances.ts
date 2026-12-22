@@ -33,7 +33,7 @@ export async function getDistanceWithCache(
     return { km: Number(cached.distance_km), minutes: Number(cached.duration_min) };
   }
 
-  const result = await createDistanceService().distance(from, to);
+  const result = await createDistanceService(supabase).distance(from, to);
   if (!result) {
     return null;
   }

@@ -60,6 +60,27 @@ export async function deleteWaitlistEntry(supabase: Db, id: string) {
   }
 }
 
+/**
+ * Moves a waiting entry from one place in line to another. `seen` is the list the places were worked
+ * out from: false when it has changed since.
+ */
+export async function moveOnWaitlist(
+  supabase: Db,
+  id: string,
+  { from, to, seen }: { from: number; to: number; seen: Record<string, number | null> }
+) {
+  const { data, error } = await supabase.rpc('asp_move_on_waitlist', {
+    p_id: id,
+    p_from: from,
+    p_to: to,
+    p_seen: seen,
+  });
+  if (error) {
+    throw error;
+  }
+  return data;
+}
+
 /** Creates the child from an entry and marks it enrolled, in one transaction. */
 export async function enrollFromWaitlist(
   supabase: Db,

@@ -30,20 +30,20 @@ describe('checkVanDay', () => {
     // 3:00 at a, load 3, 6 to b (3:09, b out at 3:05), load 3, 12 back: 3:24.
     expect(checkVanDay([trip(1, [visit('a', 900), visit('b', 905)])], drive, margins)).toEqual({
       ok: true,
-      back: [924],
+      trips: [{ id: 't1', depart: 890, back: 924 }],
     });
   });
 
   it('fails a trip back too late to get ready for class', () => {
     // b let out at 3:30: back at 3:45, but they must be in by 3:40 to get ready.
     const late = checkVanDay([trip(1, [visit('a', 900), visit('b', 930)])], drive, margins);
-    expect(late).toEqual({ ok: false, reason: 'late' });
+    expect(late).toEqual({ ok: false, reason: 'late', by: 5, atLeast: false });
   });
 
   it('fails a child waiting too long after dismissal', () => {
     // b is let out at 2:45 but the van, starting at a at 3:00, only gets there at 3:09.
     const wait = checkVanDay([trip(1, [visit('a', 900), visit('b', 885)])], drive, margins);
-    expect(wait).toEqual({ ok: false, reason: 'wait' });
+    expect(wait).toEqual({ ok: false, reason: 'wait', by: 9, atLeast: false });
   });
 
   it('starts a second trip after the first is back plus the turnaround', () => {
@@ -53,7 +53,7 @@ describe('checkVanDay', () => {
       drive,
       margins
     );
-    expect(second).toEqual({ ok: false, reason: 'late' });
+    expect(second).toEqual({ ok: false, reason: 'late', by: 1, atLeast: false });
   });
 
   it('says which drive times are missing instead of guessing', () => {
@@ -64,6 +64,16 @@ describe('checkVanDay', () => {
         [GYM, 'c'],
         ['c', GYM],
       ],
+    });
+  });
+
+  it('needs no lookup when the day fails even with nothing to drive', () => {
+    // Let out at 3:41: past the 3:40 limit however close the school is.
+    expect(checkVanDay([trip(1, [visit('c', 941)])], drive, margins)).toEqual({
+      ok: false,
+      reason: 'late',
+      by: 4,
+      atLeast: true,
     });
   });
 });

@@ -321,6 +321,9 @@ Pre-enrollment waitlist for prospective students.
 | intended_days | text[] | |
 | waitlisted_on | date | NOT NULL, DEFAULT CURRENT_DATE |
 | status | text | NOT NULL, DEFAULT 'waiting'. CHECK: waiting, offered, enrolled, declined |
+| manual_position | integer | Place in line held by hand. Null = placed by route fit. CHECK >= 1 |
+
+Places are moved only through `asp_move_on_waitlist(p_id, p_from, p_to, p_seen)`, which returns false when the list has changed since it was read. Triggers close the gap when a family held in place stops waiting or is deleted.
 
 Owner-only table. Staff do not have read access.
 
@@ -402,6 +405,20 @@ Key constraints:
 - UNIQUE(provider, origin_lat_lng, destination_lat_lng, travel_mode).
 
 Stale entries (older than configurable TTL, default 30 days) are refreshed on next request. Server-managed table (service role writes during route generation). Owner has read-only access.
+
+---
+
+### asp_map_calls
+
+Google Maps requests made each day.
+
+| Column | Type | Constraints / Notes |
+|--------|------|---------------------|
+| day | date | PK with service. The day in Pacific time, when Google's daily quota resets |
+| service | text | PK with day. CHECK: routes, geocoding |
+| calls | integer | NOT NULL, DEFAULT 0 |
+
+Every request first calls `asp_take_map_call(p_service)`, which counts it or returns false once the daily limit is reached (the `map_daily_limit` setting, never above 100). Owner has read-only access.
 
 ---
 

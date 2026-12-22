@@ -8,7 +8,6 @@ import { type WaitlistChildInput, waitlistChildSchema } from '@/asp/_lib/schemas
 import { type WaitlistEntryInput, waitlistEntrySchema } from '@/asp/_lib/schemas/waitlist';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
 import { createDistanceService } from '@/asp/_lib/services/distance';
-import { buildCacheKey } from '@/asp/_lib/services/distance/cache';
 import { saveChild } from '@/asp/_lib/services/save-child';
 import type { Db } from '@/asp/_lib/supabase/db';
 import { createClient } from '@/asp/_lib/supabase/server';
@@ -19,10 +18,9 @@ import {
   deleteProspect,
   findSchoolNamed,
   locateProspect,
-  saveDriveTime,
 } from '@/asp/_lib/supabase/waitlist-plan';
 import { addDays, todayInTimeZone } from '@/asp/_lib/utils/dates';
-import { loadSchoolsPlan } from '@/asp/waitlist/page/plan/load-plan';
+import { loadPlanInputs, planFrom } from '@/asp/waitlist/page/plan/load-plan';
 
 type Parsed = zod.infer<typeof waitlistEntrySchema>;
 
@@ -34,7 +32,7 @@ async function relocate(supabase: Db, corrected: Corrected) {
   if (!corrected) {
     return;
   }
-  const at = await createDistanceService()
+  const at = await createDistanceService(supabase)
     .geocode(corrected.address)
     .catch(() => null);
   // The entry has already saved: a failure here is logged, not reported as a failed save.
@@ -73,7 +71,7 @@ async function withSchool(supabase: Db, { newSchool, ...entry }: Parsed) {
       corrected,
     };
   }
-  const at = await createDistanceService()
+  const at = await createDistanceService(supabase)
     .geocode(newSchool.address)
     .catch(() => null);
   const prospectId = await createProspect(supabase, {
@@ -180,16 +178,61 @@ export async function updateWaitlistAction(
   return saved && deadlineSaved ? {} : CHANGED;
 }
 
+/**
+ * Runs something that takes a waiting entry off the list. Its place in line is noted on it first, so
+ * the database can move up the families held by hand below it as the entry leaves; if it doesn't
+ * leave after all, the note is taken back. With nobody held in place there is nothing to do.
+ */
+async function leaving<T>(
+  supabase: Db,
+  entryId: string,
+  run: () => Promise<T>,
+  left: (result: T) => boolean
+): Promise<T> {
+  const inputs = await loadPlanInputs(supabase);
+  const held = inputs.entries.some((e) => e.status === 'waiting' && e.manual_position !== null);
+  const place = held ? planFrom(inputs).plan.places[entryId] : undefined;
+  if (place === undefined) {
+    return run();
+  }
+  const note = (position: number | null) =>
+    waitlistDb.updateWaitlistEntry(
+      supabase,
+      entryId,
+      { manual_position: position },
+      { from: ['waiting'] }
+    );
+  const before = inputs.entries.find((e) => e.id === entryId)?.manual_position ?? null;
+  await note(place);
+  let gone = false;
+  try {
+    const result = await run();
+    gone = left(result);
+    return result;
+  } finally {
+    if (!gone) {
+      await note(before);
+    }
+  }
+}
+
 /** Offers a waiting entry a place, with a date to answer by. */
 export async function offerWaitlistAction(entryId: string) {
   const supabase = await createClient();
   const { timezone, waitlistReplyDays } = await getSystemSettings(supabase);
   const today = todayInTimeZone(timezone);
-  const offered = await waitlistDb.updateWaitlistEntry(
+  const offer = { offered_on: today, reply_by: addDays(today, waitlistReplyDays) };
+  const offered = await leaving(
     supabase,
     entryId,
-    { status: 'offered', offered_on: today, reply_by: addDays(today, waitlistReplyDays) },
-    { from: ['waiting'] }
+    () =>
+      waitlistDb.updateWaitlistEntry(
+        supabase,
+        entryId,
+        { status: 'offered', ...offer },
+        { from: ['waiting'] }
+      ),
+    (done) => done
   );
   revalidatePath('/asp/waitlist');
   return offered ? {} : CHANGED;
@@ -197,16 +240,55 @@ export async function offerWaitlistAction(entryId: string) {
 
 export async function declineWaitlistAction(entryId: string) {
   const supabase = await createClient();
-  const declined = await waitlistDb.updateWaitlistEntry(
+  const declined = await leaving(
     supabase,
     entryId,
-    { status: 'declined' },
-    {
-      from: ['waiting', 'offered'],
-    }
+    () =>
+      waitlistDb.updateWaitlistEntry(
+        supabase,
+        entryId,
+        { status: 'declined' },
+        { from: ['waiting', 'offered'] }
+      ),
+    (done) => done
   );
   revalidatePath('/asp/waitlist');
   return declined ? {} : CHANGED;
+}
+
+const positionSchema = z.number().int().min(1).max(10_000).nullable();
+
+/** Puts a waiting entry at a place in line by hand, or (null) back where the rules put it. */
+export async function moveWaitlistAction(entryId: string, position: number | null) {
+  if (!id.safeParse(entryId).success || !positionSchema.safeParse(position).success) {
+    return CHANGED;
+  }
+  const supabase = await createClient();
+  requireOwner(await getAuthorizedUser(supabase));
+  let moved: boolean;
+  if (position === null) {
+    moved = await waitlistDb.updateWaitlistEntry(
+      supabase,
+      entryId,
+      { manual_position: null },
+      { from: ['waiting'] }
+    );
+  } else {
+    // ponytail: the list is checked again as it is saved, but not the children's details or the
+    // routes. An edit in that instant can leave a neighbour one place off, put back by moving it.
+    const inputs = await loadPlanInputs(supabase);
+    const { places } = planFrom(inputs).plan;
+    const waiting = inputs.entries.filter((entry) => entry.status === 'waiting');
+    const seen = Object.fromEntries(waiting.map((entry) => [entry.id, entry.manual_position]));
+    const from = places[entryId];
+    // Past the end of the list means last.
+    const to = Math.min(position, Object.keys(places).length);
+    moved =
+      from !== undefined &&
+      (await waitlistDb.moveOnWaitlist(supabase, entryId, { from, to, seen }));
+  }
+  revalidatePath('/asp/waitlist');
+  return moved ? {} : CHANGED;
 }
 
 /** Adds the child from a waiting or offered entry and marks the entry enrolled, together. */
@@ -224,69 +306,26 @@ export async function enrollFromWaitlistAction(
     return CHANGED;
   }
   // The database refuses if the entry's school changed since this form was opened.
-  const result = await saveChild(parsed.data, (supabase, child) =>
-    waitlistDb.enrollFromWaitlist(supabase, { id: entryId, opened: identity.data }, child)
+  const result = await leaving(
+    await createClient(),
+    entryId,
+    () =>
+      saveChild(parsed.data, (supabase, child) =>
+        waitlistDb.enrollFromWaitlist(supabase, { id: entryId, opened: identity.data }, child)
+      ),
+    (saved) => !('error' in saved)
   );
   revalidatePath('/asp/waitlist');
   return result;
 }
 
 export async function deleteWaitlistAction(entryId: string) {
-  await waitlistDb.deleteWaitlistEntry(await createClient(), entryId);
-  revalidatePath('/asp/waitlist');
-}
-
-type Maps = ReturnType<typeof createDistanceService>;
-type At = { lat: number; lng: number };
-
-/** Schools not served yet whose address wasn't found when they were added get another try. */
-async function placeUnplaced(supabase: Db, maps: Maps) {
-  const { prospects } = await loadSchoolsPlan(supabase);
-  for (const prospect of prospects.filter((p) => p.lat === null || p.lng === null)) {
-    const at = await maps.geocode(prospect.address).catch(() => null);
-    if (at) {
-      await locateProspect(supabase, prospect.id, at).catch(() => undefined);
-    }
-  }
-}
-
-/**
- * One drive time looked up and saved; false when it couldn't be (a drive time that couldn't be
- * saved counts as not looked up: the plan still needs it).
- */
-async function lookUpLeg(supabase: Db, maps: Maps, from: At | undefined, to: At | undefined) {
-  const leg = from && to ? await maps.distance(from, to).catch(() => null) : null;
-  if (!(from && to && leg)) {
-    return false;
-  }
-  const key = buildCacheKey('google_maps', from, to, 'driving');
-  return saveDriveTime(supabase, {
-    origin: key.originLatLng,
-    destination: key.destinationLatLng,
-    km: leg.km,
-    minutes: leg.minutes,
-  }).then(
-    () => true,
-    () => false
-  );
-}
-
-/** Looks up the drive times the seating plan is missing, the most useful first, and saves them. */
-export async function lookUpDriveTimesAction() {
   const supabase = await createClient();
-  requireOwner(await getAuthorizedUser(supabase));
-  const maps = createDistanceService();
-  await placeUnplaced(supabase, maps);
-  const { plan, coordinates } = await loadSchoolsPlan(supabase);
-  let saved = 0;
-  for (const [from, to] of plan.lookups) {
-    saved += (await lookUpLeg(supabase, maps, coordinates.get(from), coordinates.get(to))) ? 1 : 0;
-  }
+  await leaving(
+    supabase,
+    entryId,
+    () => waitlistDb.deleteWaitlistEntry(supabase, entryId),
+    () => true
+  );
   revalidatePath('/asp/waitlist');
-  return {
-    looked: saved,
-    failed: plan.lookups.length - saved,
-    left: plan.lookupsLeft - saved,
-    unplaced: plan.unplaced,
-  };
 }

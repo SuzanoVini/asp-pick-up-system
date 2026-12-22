@@ -12,15 +12,19 @@ import { ConfirmDialog } from '@/asp/_components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { FilterTabs } from '@/asp/_components/ui/FilterTabs';
 import { AddChildForm } from '@/asp/students/page/AddChildForm';
+import { type CheckedFamily, CheckSchool } from './CheckSchool';
+import { PositionDetail } from './PositionDetail';
 import type { WaitlistData, WaitlistRow } from './page-data';
+import { RouteStatus } from './RouteStatus';
 import { SchoolsPlanView } from './SchoolsPlanView';
+import { useWaitlistChanges } from './useWaitlistChanges';
 import { waitlistColumns } from './WaitlistColumns';
 import { WaitlistForm } from './WaitlistForm';
 
 type Row = WaitlistRow & Record<string, unknown>;
 type Mode =
   | { kind: 'list' }
-  | { kind: 'edit'; entry?: WaitlistRow }
+  | { kind: 'edit'; entry?: WaitlistRow; checked?: CheckedFamily }
   | { kind: 'enroll'; entry: WaitlistRow };
 
 const FILTERS = ['all', 'waiting', 'offered', 'enrolled', 'declined'] as const;
@@ -40,17 +44,75 @@ function childFromEntry(entry: WaitlistRow, data: WaitlistData) {
   };
 }
 
+interface EnrollFormProps {
+  entry: WaitlistRow;
+  data: WaitlistData;
+  onClose: () => void;
+}
+
+function EnrollForm({ entry, data, onClose }: EnrollFormProps) {
+  return (
+    <AddChildForm
+      // Every school, switched-off ones too: enrolling switches a picked one back on.
+      schools={Object.entries(data.schoolNames).map(([id, name]) => ({ id, name }))}
+      defaults={data.newChild}
+      onClose={onClose}
+      fromWaitlist={{
+        values: childFromEntry(entry, data),
+        newSchool: entry.prospect_id
+          ? (data.prospects.find((p) => p.id === entry.prospect_id)?.name ?? null)
+          : null,
+        save: (input) => enrollFromWaitlistAction(entry.id, input, entry.stored),
+      }}
+    />
+  );
+}
+
+const VIEWS = ['Families', 'By school'] as const;
+
+function ViewSwitch(props: { bySchool: boolean; onChange: (bySchool: boolean) => void }) {
+  return (
+    <fieldset className="mb-4 flex gap-5 border-b border-[var(--border)]">
+      <legend className="sr-only">View</legend>
+      {VIEWS.map((view) => {
+        const current = props.bySchool === (view === 'By school');
+        return (
+          <button
+            key={view}
+            type="button"
+            aria-pressed={current}
+            onClick={() => props.onChange(view === 'By school')}
+            className={`-mb-px border-b-2 px-1 py-2 text-sm font-medium ${
+              current
+                ? 'border-[var(--navy)] text-[var(--navy)]'
+                : 'border-transparent text-[var(--muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            {view}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 export function WaitlistList(data: WaitlistData) {
   const [mode, setMode] = useState<Mode>({ kind: 'list' });
   const [deleting, setDeleting] = useState<WaitlistRow | null>(null);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
-  const [error, setError] = useState('');
   const [bySchool, setBySchool] = useState(false);
+  const [explained, setExplained] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const { error, setError, run, move, moving, looking, measured, lookUp } = useWaitlistChanges();
   const close = () => setMode({ kind: 'list' });
 
-  const run = async (action: Promise<{ error?: { _form?: string[] } }>) =>
-    setError((await action).error?._form?.[0] ?? '');
   const columns = waitlistColumns(data, {
+    busy: moving,
+    move,
+    explain: (row) => {
+      setError('');
+      setExplained(row.id);
+    },
     offer: (row) => void run(offerWaitlistAction(row.id)),
     decline: (row) => void run(declineWaitlistAction(row.id)),
     enroll: (entry) => setMode({ kind: 'enroll', entry }),
@@ -62,65 +124,43 @@ export function WaitlistList(data: WaitlistData) {
     return (
       <WaitlistForm
         entry={mode.entry}
+        checked={mode.checked}
         schools={data.schools}
         prospects={data.prospects}
         known={Object.entries(data.schoolNames).map(([id, name]) => ({ id, name }))}
+        // A new school or a change of days may need drive times: they are looked up right away.
+        onSaved={lookUp}
         onClose={close}
       />
     );
   }
   if (mode.kind === 'enroll') {
-    const { entry } = mode;
-    return (
-      <AddChildForm
-        // Every school, switched-off ones too: enrolling switches a picked one back on.
-        schools={Object.entries(data.schoolNames).map(([id, name]) => ({ id, name }))}
-        defaults={data.newChild}
-        onClose={close}
-        fromWaitlist={{
-          values: childFromEntry(entry, data),
-          newSchool: entry.prospect_id
-            ? (data.prospects.find((p) => p.id === entry.prospect_id)?.name ?? null)
-            : null,
-          save: (input) => enrollFromWaitlistAction(entry.id, input, entry.stored),
-        }}
-      />
-    );
+    return <EnrollForm entry={mode.entry} data={data} onClose={close} />;
   }
 
+  const detail = data.entries.find((entry) => entry.id === explained);
   const shown = filter === 'all' ? data.entries : data.entries.filter((e) => e.status === filter);
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex gap-2">
+      <RouteStatus data={data} looking={looking} message={measured} onLookUp={lookUp} />
+      <ViewSwitch bySchool={bySchool} onChange={setBySchool} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
           {!bySchool && <FilterTabs options={FILTERS} value={filter} onChange={setFilter} />}
         </div>
-        <button
-          type="button"
-          onClick={() => setMode({ kind: 'edit' })}
-          className="inline-flex items-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          <Plus size={16} /> Add to Waitlist
-        </button>
-      </div>
-      <fieldset className="mb-3 flex gap-2">
-        <legend className="sr-only">View</legend>
-        {(['Families', 'By school'] as const).map((view) => (
-          <button
-            key={view}
-            type="button"
-            aria-pressed={bySchool === (view === 'By school')}
-            onClick={() => setBySchool(view === 'By school')}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-              bySchool === (view === 'By school')
-                ? 'bg-[var(--color-primary)] text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            {view}
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setChecking(true)} className="btn btn-secondary">
+            Check a school
           </button>
-        ))}
-      </fieldset>
+          <button
+            type="button"
+            onClick={() => setMode({ kind: 'edit' })}
+            className="btn btn-primary"
+          >
+            <Plus size={16} /> Add to Waitlist
+          </button>
+        </div>
+      </div>
       {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
       {bySchool ? (
         <SchoolsPlanView data={data} />
@@ -130,6 +170,26 @@ export function WaitlistList(data: WaitlistData) {
           columns={columns as Column<Row>[]}
           searchable
           searchKeys={['child_name', 'parent_name']}
+        />
+      )}
+      {detail && (
+        <PositionDetail
+          row={detail}
+          data={data}
+          busy={moving}
+          error={error}
+          onMove={(position) => move(detail, position)}
+          onClose={() => setExplained(null)}
+        />
+      )}
+      {checking && (
+        <CheckSchool
+          data={data}
+          onAdd={(checked) => {
+            setChecking(false);
+            setMode({ kind: 'edit', checked });
+          }}
+          onClose={() => setChecking(false)}
         />
       )}
       <ConfirmDialog

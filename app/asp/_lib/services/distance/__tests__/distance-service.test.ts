@@ -1,3 +1,5 @@
+import type { Db } from '@/asp/_lib/supabase/db';
+import { BudgetedDistanceService, MapLimitError } from '../budget';
 import { buildCacheKey } from '../cache';
 import { GoogleDistanceService } from '../google-service';
 import { createDistanceService } from '../index';
@@ -76,7 +78,9 @@ describe('GoogleDistanceService', () => {
     expect(result).toEqual({ lat: 49.26383, lng: -123.13828 });
     expect(global.fetch).toHaveBeenCalledWith(
       'https://geocode.googleapis.com/v4/geocode/address/100%20Test%20Street',
-      { headers: { 'X-Goog-Api-Key': 'test-key', 'X-Goog-FieldMask': 'results.location' } }
+      expect.objectContaining({
+        headers: { 'X-Goog-Api-Key': 'test-key', 'X-Goog-FieldMask': 'results.location' },
+      })
     );
   });
 
@@ -130,13 +134,53 @@ describe('createDistanceService factory', () => {
 
   it('returns NullDistanceService when no API key', () => {
     delete process.env.GOOGLE_MAPS_API_KEY;
-    const service = createDistanceService();
+    const service = createDistanceService({} as Db);
     expect(service.constructor.name).toBe('NullDistanceService');
   });
 
-  it('returns GoogleDistanceService when API key is set', () => {
+  it('counts every Google request when an API key is set', () => {
     process.env.GOOGLE_MAPS_API_KEY = 'test-key-123';
-    const service = createDistanceService();
-    expect(service.constructor.name).toBe('GoogleDistanceService');
+    const service = createDistanceService({} as Db);
+    expect(service.constructor.name).toBe('BudgetedDistanceService');
+  });
+});
+
+describe('BudgetedDistanceService', () => {
+  const point = { lat: 49.2, lng: -123.1 };
+  const google = {
+    geocode: jest.fn(() => Promise.resolve(point)),
+    distance: jest.fn(() => Promise.resolve({ km: 1, minutes: 2 })),
+  };
+  const allowing = (data: boolean | null, error: Error | null = null) => {
+    const rpc = jest.fn(() => Promise.resolve({ data, error }));
+    return { rpc, service: new BudgetedDistanceService(google, { rpc } as unknown as Db) };
+  };
+  beforeEach(() => jest.clearAllMocks());
+
+  it('takes each request from the allowance of its own service', async () => {
+    const { rpc, service } = allowing(true);
+    await service.geocode('1 Test Street');
+    await service.distance(point, point);
+    expect(rpc.mock.calls).toEqual([
+      ['asp_take_map_call', { p_service: 'geocoding' }],
+      ['asp_take_map_call', { p_service: 'routes' }],
+    ]);
+  });
+
+  it('never reaches Google once the allowance is used up, or when it cannot be checked', async () => {
+    await expect(allowing(false).service.distance(point, point)).rejects.toThrow(MapLimitError);
+    const broken = allowing(null, new Error('database down')).service;
+    await expect(broken.geocode('1 Test Street')).rejects.toThrow('database down');
+    expect(google.distance).not.toHaveBeenCalled();
+    expect(google.geocode).not.toHaveBeenCalled();
+  });
+
+  it('treats a refusal for too many requests as the limit', async () => {
+    const original = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 429 }) as jest.Mock;
+    await expect(new GoogleDistanceService('test-key').geocode('1 Test Street')).rejects.toThrow(
+      MapLimitError
+    );
+    global.fetch = original;
   });
 });

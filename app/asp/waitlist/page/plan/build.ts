@@ -1,8 +1,8 @@
 import type { DayOfWeek as Weekday } from '@/asp/_lib/engine/types';
 import { buildCacheKey } from '@/asp/_lib/services/distance/cache';
 import { ageOn, weekdayOf } from '@/asp/_lib/utils/dates';
-import type { Child, Place } from './allocate';
 import { type Drive, GYM, type Trip, type Visit } from './timetable';
+import type { Child, Place } from './trips';
 
 /** 15:05 or 15:05:00 as minutes after midnight; null when blank. */
 export function toMinutes(time: string | null | undefined): number | null {
@@ -12,6 +12,8 @@ export function toMinutes(time: string | null | undefined): number | null {
 
 export interface SchoolRow {
   id: string;
+  name: string;
+  address: string | null;
   status: string;
   lat: number | null;
   lng: number | null;
@@ -21,6 +23,8 @@ export interface SchoolRow {
 
 export interface ProspectRow {
   id: string;
+  name: string;
+  address: string;
   lat: number | null;
   lng: number | null;
   dismissal_time: string;
@@ -188,6 +192,9 @@ export interface EntryRow {
   prospect_id: string | null;
   date_of_birth: string | null;
   intended_days: string[] | null;
+  offered_on: string | null;
+  /** The place an owner gave it by hand. */
+  manual_position: number | null;
 }
 
 export const placeKey = (entry: { school_id: string | null; prospect_id: string | null }) =>
