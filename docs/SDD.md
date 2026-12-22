@@ -99,7 +99,7 @@ app/
 
 ### 4.1 Schema Overview
 
-The database uses 18 active tables with `asp_` prefix, plus one deferred reporting table. All operational tables include `created_at`, `updated_at`, `created_by`, `updated_by` columns. Immutable log tables use their own timestamp/actor fields, and `asp_map_calls` is a plain counter without them.
+The database uses 18 active tables with `asp_` prefix, plus one deferred reporting table. Tables of records people edit include `created_at`, `updated_at`, `created_by`, `updated_by` columns. Log, settings, cache and counter tables use their own timestamp/actor fields; see `docs/database.md`.
 
 | Table | Purpose |
 |-------|---------|
