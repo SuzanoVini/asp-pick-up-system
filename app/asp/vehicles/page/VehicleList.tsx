@@ -1,22 +1,27 @@
 'use client';
 
+import { format, parseISO } from 'date-fns';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { deleteVehicleAction } from '@/asp/_actions/vehicles';
 import { ConfirmDialog } from '@/asp/_components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
+import type { Row } from '@/asp/_lib/supabase/types';
 import { VehicleForm } from './VehicleForm';
 
-interface Vehicle {
-  id: string;
-  name: string;
-  total_seats: number;
-  kids_seats: number;
-  booster_seats: number;
-  license_plate: string | null;
-  is_active: boolean;
-  is_walking: boolean;
+type Vehicle = Row<'asp_vehicles'>;
+
+/** What is planned for a van, in a few words. */
+function plannedText(van: Vehicle): string {
+  const on = (date: string) => format(parseISO(date), 'MMM d, yyyy');
+  return [
+    van.in_use_from && `From ${on(van.in_use_from)}`,
+    van.in_use_until && `Until ${on(van.in_use_until)}`,
+    van.seats_change_on && `${van.next_kids_seats} kids seats from ${on(van.seats_change_on)}`,
+  ]
+    .filter(Boolean)
+    .join('. ');
 }
 
 export function VehicleList({ vehicles }: { vehicles: Vehicle[] }) {
@@ -41,7 +46,12 @@ export function VehicleList({ vehicles }: { vehicles: Vehicle[] }) {
     {
       key: 'is_active',
       label: 'Status',
-      render: (r) => <StatusBadge status={r.is_active ? 'active' : 'inactive'} />,
+      render: (r) => (
+        <div>
+          <StatusBadge status={r.is_active ? 'active' : 'inactive'} />
+          <p className="mt-1 text-xs text-[var(--muted)]">{plannedText(r)}</p>
+        </div>
+      ),
     },
     {
       key: 'actions',

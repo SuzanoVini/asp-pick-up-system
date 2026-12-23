@@ -82,6 +82,17 @@ describe('starting a school year', () => {
     ).toEqual([null, null]);
   });
 
+  it('copies the times over a school whose service was already chosen, and keeps the choice', async () => {
+    await db.exec(`INSERT INTO asp_school_year_schools(school_year_id, school_id, service,
+        standard_dismissal_time) VALUES ('${nextYear}', '${ids.school}', 'keep', '14:00')`);
+    await start();
+    expect(
+      await texts(`SELECT concat_ws(' ', service, standard_dismissal_time) AS text
+        FROM asp_school_year_schools
+        WHERE school_year_id = '${nextYear}' AND school_id = '${ids.school}'`)
+    ).toEqual(['keep 15:00:00']);
+  });
+
   it('turns what a family already asked for that year into their request', async () => {
     await db.exec(`INSERT INTO asp_waitlist(child_name, date_of_birth, school_id, intended_days,
         school_year_id)

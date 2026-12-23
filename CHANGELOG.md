@@ -8,6 +8,11 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 - Waitlist "By school" view: a seating plan on each weekday's latest route using real drive times, new schools started once enough children fit, and a button to look up missing drive times (#3)
 
+- Year Opening: one list of what is still open before a school year's first pickup (answers, paperwork, school times, days off, first week, vans, drivers, promises), with children going home by van each day (#25)
+- Choose the week a new year's first routes are copied from, its class time, and which schools to keep or stop going to (#25)
+- Vans can have a first day, a last day, or other seats from a date; each day uses its own (#25)
+- A child whose family never answered can be marked as coming and seated in one click from the dashboard or the route board (#25)
+- The dashboard says when to start next year, how many answers are in, and what is left before opening (#25)
 - A waitlist for each school year: next year's families are measured against the seats held for it, with what would make room (a last day, a family not renewing) and whose seat would be enough (#23)
 - Offers for some of the days, worked out again when saved so two offers can't take one seat (#23)
 - Accept an enrolled child's request in place of the seat they have, and see at the top which promises no longer fit (#23)
@@ -30,6 +35,7 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 ### Changed
 
+- No routes are made between two school years, and a child whose school changed is left to seat instead of getting the old seat back (#25)
 - The program's start and end dates are now each school year's own, on the Students page's settings (#19)
 - The waitlist shows the position, the route fit and the date added in separate columns (#9)
 - The waitlist is measured against the routes that run now: everyone enrolled for a weekday keeps their seat even when they were away on that date, and families are tried in the seats that are really empty (#11)
@@ -42,6 +48,7 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 ### Fixed
 
+- A waitlist offer is no longer listed as "no longer fits" only because a drive time is missing (#25)
 - An empty or future route sheet is no longer taken for a weekday's current route when seating the waitlist (#11)
 - A route already later than the limit can take a child who makes it no later (#11)
 - A new school typed again on the waitlist is added to the one already known instead of creating a copy (#5)

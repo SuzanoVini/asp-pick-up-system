@@ -4,7 +4,7 @@ import { getEnrolledChildren } from '@/asp/_lib/supabase/enrollments';
 import { getMapCallsToday } from '@/asp/_lib/supabase/map-calls';
 import { getYearSchools } from '@/asp/_lib/supabase/school-years';
 import type { Row } from '@/asp/_lib/supabase/types';
-import { getVehicles } from '@/asp/_lib/supabase/vehicles';
+import { getVehicles, vehiclesOn } from '@/asp/_lib/supabase/vehicles';
 import { getActiveParentContacts, getSeatsStamp, getWaitlist } from '@/asp/_lib/supabase/waitlist';
 import * as planDb from '@/asp/_lib/supabase/waitlist-plan';
 import { addDays, startOfWeek } from '@/asp/_lib/utils/dates';
@@ -162,7 +162,7 @@ export async function loadPlanInputs(supabase: Db, asked?: string) {
     schools: schoolsOfYear(schools, yearSchools, year.id),
     prospects,
     plans,
-    vans,
+    vans: vehiclesOn(vans, day).filter((van) => van.is_active),
     cache,
     parents,
     mapCalls,

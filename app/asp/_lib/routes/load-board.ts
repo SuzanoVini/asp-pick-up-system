@@ -8,7 +8,7 @@ import { getStopsForPlan } from '@/asp/_lib/supabase/route-stops';
 import { getRoutesForPlan } from '@/asp/_lib/supabase/routes';
 import { getStaffForDate } from '@/asp/_lib/supabase/staff-schedule';
 import { getMissingBirthDates } from '@/asp/_lib/supabase/students';
-import { getVehicles } from '@/asp/_lib/supabase/vehicles';
+import { getVehicles, vehiclesOn } from '@/asp/_lib/supabase/vehicles';
 import { todayInTimeZone } from '@/asp/_lib/utils/dates';
 import { liveChildren } from '../services/attendance/live-children';
 import { loadAttendanceDay } from '../services/attendance/loadAttendanceDay';
@@ -35,7 +35,7 @@ function exportState(
 /** Everything the route board shows for a plan, and what an export prints. */
 export async function loadBoard(supabase: Db, plan: Plan, settings: Settings) {
   const date = plan.plan_date;
-  const [routes, stops, students, vehicles, staff, changes, day] = await Promise.all([
+  const [routes, stops, students, allVehicles, staff, changes, day] = await Promise.all([
     getRoutesForPlan(supabase, plan.id),
     getStopsForPlan(supabase, plan.id),
     getPlanStudents(supabase, plan.id),
@@ -44,6 +44,7 @@ export async function loadBoard(supabase: Db, plan: Plan, settings: Settings) {
     getPlanChanges(supabase, plan.id),
     loadAttendanceDay(supabase, date, undefined, settings),
   ]);
+  const vehicles = vehiclesOn(allVehicles, date);
   const today = todayInTimeZone(settings.timezone);
   const notComing = notComingSeats(
     stops.map((stop) => ({ studentId: stop.student_id, schoolId: stop.school_id })),

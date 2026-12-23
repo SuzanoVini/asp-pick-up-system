@@ -67,7 +67,7 @@ export async function getEnrolledChildren(supabase: Db, yearIds: string[]) {
   const { data, error } = await supabase
     .from('asp_enrollments')
     .select(
-      'id, student_id, school_year_id, status, start_date, end_date, contract_days, drop_off_days, school_id, dismissal_time, closed_reason, asp_students!inner(name, date_of_birth)'
+      'id, student_id, school_year_id, status, start_date, end_date, contract_days, drop_off_days, school_id, dismissal_time, closed_reason, reply_by, asp_students!inner(name, date_of_birth)'
     )
     .in('school_year_id', yearIds)
     .eq('asp_students.drop_off_only', false)

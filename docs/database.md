@@ -92,6 +92,12 @@ Every day is read "as on that date": `asp_children_on(date)` in the database and
 
 ---
 
+### Opening a year
+
+A new sheet copies the last one of the same weekday. Until a year has sheets of its own, `asp_sheet_rank` puts those of its `base_week` first. A child whose school changed keeps no seat. `asp_school_year_schools.service` says whether to go to a school while children ride from it (`automatic`), always (`keep`) or no longer (`stop`); `no_days_off` records that an owner checked and the school has none of its own. The checklist on Year Opening is worked out from these on every visit and stores nothing.
+
+---
+
 ### Renewals
 
 `asp_start_year` gives each child enrolled to the end of the year before a `pending` enrollment (a held seat, on no route), copies the school times unconfirmed, and copies children's own schedules switched off (`asp_calendar_rules.to_confirm`). `asp_answer_renewal` records the answer. `asp_request_change` applies fewer days at once and puts extra days or another school on that year's waitlist (`wanted_days` is the whole week asked for); `asp_accept_request` swaps the old seat for the new one. `asp_leave` sets a last day and writes the gym's `cancellations` row; a later email about the same exit joins it (`asp_gym_new_cancellation`).
@@ -267,6 +273,10 @@ Vehicle fleet used for pickup routes.
 | booster_seats | integer | NOT NULL, DEFAULT 0. Warning threshold, not a hard constraint |
 | license_plate | text | UNIQUE |
 | is_active | boolean | NOT NULL, DEFAULT true |
+| in_use_from, in_use_until | date | Nullable. First and last day the van runs |
+| seats_change_on, next_kids_seats, next_booster_seats | date, integer | All or none. The seats from that day on |
+
+Every day is planned with the vans of that day: `asp_vehicles_on(date)` in the database, `vehiclesOn()` in `_lib/supabase/vehicles.ts`. A trigger refuses a change that would leave a seated child without a seat.
 
 ---
 
