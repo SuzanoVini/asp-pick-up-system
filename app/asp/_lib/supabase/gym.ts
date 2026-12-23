@@ -36,6 +36,7 @@ const noticesSchema = z.array(
       'dropped',
       'not_linked',
       'signed_up',
+      'signup_added',
     ]),
     student_id: z.string().nullable(),
     name: z.string(),

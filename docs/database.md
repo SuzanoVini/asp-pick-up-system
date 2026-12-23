@@ -92,6 +92,12 @@ Every day is read "as on that date": `asp_children_on(date)` in the database and
 
 ---
 
+### The gym's sign-ups
+
+A confirmed enrollment adds an `ASP` row to the gym's `signups`, once for each time a child joins. `asp_gym_signups` remembers which rows were added here: one taken back before its first day is removed, and one typed or imported in the gym app later replaces it. The gym member itself comes from Zen Planner.
+
+---
+
 ### Opening a year
 
 A new sheet copies the last one of the same weekday. Until a year has sheets of its own, `asp_sheet_rank` puts those of its `base_week` first. A child whose school changed keeps no seat. `asp_school_year_schools.service` says whether to go to a school while children ride from it (`automatic`), always (`keep`) or no longer (`stop`); `no_days_off` records that an owner checked and the school has none of its own. The checklist on Year Opening is worked out from these on every visit and stores nothing.

@@ -8,6 +8,7 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 - Waitlist "By school" view: a seating plan on each weekday's latest route using real drive times, new schools started once enough children fit, and a button to look up missing drive times (#3)
 
+- Enrolling a child adds their sign-up in the gym app, never twice: not for a renewal, not when it is already there, and one typed there later replaces it (#31)
 - Year Opening: one list of what is still open before a school year's first pickup (answers, paperwork, school times, days off, first week, vans, drivers, promises), with children going home by van each day (#25)
 - Choose the week a new year's first routes are copied from, its class time, and which schools to keep or stop going to (#25)
 - Vans can have a first day, a last day, or other seats from a date; each day uses its own (#25)

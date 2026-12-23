@@ -17,6 +17,8 @@ const TEXT: Record<GymNotice['kind'], (date: string, passed: boolean) => string>
     `was dropped in Zen Planner on ${date} with no cancellation, so stays on the routes. Check with the family.`,
   not_linked: () => "isn't linked to a gym member, so a gym cancellation won't reach them.",
   signed_up: (date) => `signed up for the After School Program on ${date} and isn't here yet.`,
+  signup_added: (date) =>
+    `was added to the gym app's Sign-ups on ${date}. The first payment date is still to fill in there.`,
 };
 
 /** What the gym app says about these children. Nothing is shown when there is nothing to say. */
