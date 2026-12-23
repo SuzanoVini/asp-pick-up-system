@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { AttendanceGrid } from '@/asp/_components/dashboard/AttendanceGrid';
+import { GymNotices } from '@/asp/_components/dashboard/GymNotices';
 import { summarizeChild } from '@/asp/_components/dashboard/rule-summary';
 import { TodayRoutes } from '@/asp/_components/dashboard/TodayRoutes';
 import { TodaySummary } from '@/asp/_components/dashboard/TodaySummary';
@@ -8,6 +9,7 @@ import { canMarkAbsent } from '@/asp/_lib/engine/compute-attendance';
 import { notComingSeats } from '@/asp/_lib/routes/not-coming';
 import { liveChildren } from '@/asp/_lib/services/attendance/live-children';
 import { loadAttendanceWeek } from '@/asp/_lib/services/attendance/loadAttendanceWeek';
+import { loadGymNotices } from '@/asp/_lib/services/gym-notices';
 import { siblingNames } from '@/asp/kids-and-schools/page/siblings';
 
 interface PageProps {
@@ -16,6 +18,8 @@ interface PageProps {
 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const params = await searchParams;
+  // First: a cancellation at the gym can change who is on the list below.
+  const notices = await loadGymNotices();
   const week = await loadAttendanceWeek(params.date);
   const { date: dateStr, results, students, schools, settings, seats, parents } = week;
   const absentable = new Set(
@@ -92,6 +96,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </button>
         </form>
       </div>
+
+      <GymNotices notices={notices} today={week.today} />
 
       <TodaySummary
         schoolsServed={schoolsServed}

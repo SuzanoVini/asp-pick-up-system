@@ -24,19 +24,6 @@ export async function getEnrollments(
   return data;
 }
 
-export async function getEnrollmentById(supabase: Db, id: string) {
-  const { data, error } = await supabase
-    .from('asp_enrollments')
-    .select('*, asp_students(name)')
-    .eq('id', id)
-    .single();
-
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
 export async function createEnrollment(supabase: Db, input: Insert<'asp_enrollments'>) {
   const { data, error } = await supabase.from('asp_enrollments').insert(input).select().single();
 
@@ -58,19 +45,6 @@ export async function updateEnrollment(supabase: Db, id: string, input: Update<'
     throw error;
   }
   return data;
-}
-
-export async function countActiveEnrollments(supabase: Db, studentId: string) {
-  const { count, error } = await supabase
-    .from('asp_enrollments')
-    .select('*', { count: 'exact', head: true })
-    .eq('student_id', studentId)
-    .eq('status', 'active');
-
-  if (error) {
-    throw error;
-  }
-  return count ?? 0;
 }
 
 /** Everyone enrolled for pickup, now or starting soon, with their weekdays and school. */

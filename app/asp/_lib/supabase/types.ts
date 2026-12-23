@@ -286,6 +286,59 @@ export type Database = {
           { foreignKeyName: 'asp_guardians_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
         ];
       };
+      asp_gym_ends: {
+        Row: {
+          enrollment_id: string;
+          own_end: string | null;
+          written_end: string | null;
+        };
+        Insert: {
+          enrollment_id: string;
+          own_end?: string | null | undefined;
+          written_end?: string | null | undefined;
+        };
+        Update: {
+          enrollment_id?: string | undefined;
+          own_end?: string | null | undefined;
+          written_end?: string | null | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_gym_ends_enrollment_id_fkey'; columns: ['enrollment_id']; isOneToOne: true; referencedRelation: 'asp_enrollments'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_gym_exits: {
+        Row: {
+          cancellation_id: string;
+          cancelled_for: string | null;
+          changed_at: string;
+          enrollment_id: string;
+          last_day: string;
+          state: 'leaving' | 'unsure' | 'ended' | 'returned' | 'owner';
+          student_id: string;
+        };
+        Insert: {
+          cancellation_id: string;
+          cancelled_for?: string | null | undefined;
+          changed_at?: string | undefined;
+          enrollment_id: string;
+          last_day: string;
+          state: 'leaving' | 'unsure' | 'ended' | 'returned' | 'owner';
+          student_id: string;
+        };
+        Update: {
+          cancellation_id?: string | undefined;
+          cancelled_for?: string | null | undefined;
+          changed_at?: string | undefined;
+          enrollment_id?: string | undefined;
+          last_day?: string | undefined;
+          state?: 'leaving' | 'unsure' | 'ended' | 'returned' | 'owner' | undefined;
+          student_id?: string | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_gym_exits_enrollment_id_fkey'; columns: ['enrollment_id']; isOneToOne: false; referencedRelation: 'asp_enrollments'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_gym_exits_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
+        ];
+      };
       asp_map_calls: {
         Row: {
           calls: number;
@@ -1117,36 +1170,110 @@ export type Database = {
           { foreignKeyName: 'asp_waitlist_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
         ];
       };
+      cancellations: {
+        Row: {
+          created_at: string | null;
+          date: string | null;
+          details_done_at: string | null;
+          id: string;
+          kind: 'left' | 'asp_ended' | 'regular_ended' | 'plan_change' | null;
+          name: string;
+          name_normalized: string | null;
+          received_on: string | null;
+          source: string | null;
+          undone_on: string | null;
+          zp_person_id: string | null;
+        };
+        Insert: {
+          created_at?: string | null | undefined;
+          date?: string | null | undefined;
+          details_done_at?: string | null | undefined;
+          id?: string | undefined;
+          kind?: 'left' | 'asp_ended' | 'regular_ended' | 'plan_change' | null | undefined;
+          name: string;
+          name_normalized?: string | null | undefined;
+          received_on?: string | null | undefined;
+          source?: string | null | undefined;
+          undone_on?: string | null | undefined;
+          zp_person_id?: string | null | undefined;
+        };
+        Update: {
+          created_at?: string | null | undefined;
+          date?: string | null | undefined;
+          details_done_at?: string | null | undefined;
+          id?: string | undefined;
+          kind?: 'left' | 'asp_ended' | 'regular_ended' | 'plan_change' | null | undefined;
+          name?: string | undefined;
+          name_normalized?: string | null | undefined;
+          received_on?: string | null | undefined;
+          source?: string | null | undefined;
+          undone_on?: string | null | undefined;
+          zp_person_id?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
       members: {
         Row: {
+          birth_date: string | null;
           email: string | null;
           first_name: string | null;
           id: string;
           last_name: string | null;
           membership_type: string | null;
           name: string | null;
+          name_normalized: string | null;
           phone: string | null;
           status: string | null;
+          zp_person_id: string | null;
         };
         Insert: {
+          birth_date?: string | null | undefined;
           email?: string | null | undefined;
           first_name?: string | null | undefined;
           id?: string | undefined;
           last_name?: string | null | undefined;
           membership_type?: string | null | undefined;
           name?: string | null | undefined;
+          name_normalized?: string | null | undefined;
           phone?: string | null | undefined;
           status?: string | null | undefined;
+          zp_person_id?: string | null | undefined;
         };
         Update: {
+          birth_date?: string | null | undefined;
           email?: string | null | undefined;
           first_name?: string | null | undefined;
           id?: string | undefined;
           last_name?: string | null | undefined;
           membership_type?: string | null | undefined;
           name?: string | null | undefined;
+          name_normalized?: string | null | undefined;
           phone?: string | null | undefined;
           status?: string | null | undefined;
+          zp_person_id?: string | null | undefined;
+        };
+        Relationships: [
+        ];
+      };
+      signups: {
+        Row: {
+          id: string;
+          membership: string | null;
+          membership_date: string | null;
+          name: string;
+        };
+        Insert: {
+          id?: string | undefined;
+          membership?: string | null | undefined;
+          membership_date?: string | null | undefined;
+          name: string;
+        };
+        Update: {
+          id?: string | undefined;
+          membership?: string | null | undefined;
+          membership_date?: string | null | undefined;
+          name?: string | undefined;
         };
         Relationships: [
         ];
@@ -1195,6 +1322,40 @@ export type Database = {
         Relationships: [
         ];
       };
+      zenplanner_people: {
+        Row: {
+          birth_date: string | null;
+          last_event_at: string;
+          left_at: string | null;
+          name: string;
+          person_id: string;
+          returned_at: string | null;
+          status: string;
+          status_since: string;
+        };
+        Insert: {
+          birth_date?: string | null | undefined;
+          last_event_at?: string | undefined;
+          left_at?: string | null | undefined;
+          name: string;
+          person_id: string;
+          returned_at?: string | null | undefined;
+          status: string;
+          status_since?: string | undefined;
+        };
+        Update: {
+          birth_date?: string | null | undefined;
+          last_event_at?: string | undefined;
+          left_at?: string | null | undefined;
+          name?: string | undefined;
+          person_id?: string | undefined;
+          returned_at?: string | null | undefined;
+          status?: string | undefined;
+          status_since?: string | undefined;
+        };
+        Relationships: [
+        ];
+      };
     };
     Views: {
     };
@@ -1209,6 +1370,7 @@ export type Database = {
       asp_delete_student: { Args: { p_student_id: string | null }; Returns: undefined };
       asp_enroll_from_waitlist: { Args: { p_waitlist_id: string | null; p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null; p_opened: Json | null }; Returns: string };
       asp_finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
+      asp_gym_notices: { Args: Record<PropertyKey, never>; Returns: Json };
       asp_mark_absent: { Args: { p_student_ids: string[] | null; p_start_date: string | null; p_end_date: string | null }; Returns: undefined };
       asp_move_on_waitlist: { Args: { p_id: string | null; p_from: number | null; p_to: number | null; p_seen: Json | null }; Returns: boolean };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };

@@ -24,12 +24,14 @@ interface StudentFormProps {
         dismissal_time: string | null;
         early_dismissal_time: string | null;
         first_pickup_date: string | null;
-        status: string;
+        member_id: string | null;
         comments_pickup: string | null;
         comments_dropoff: string | null;
       }
     | undefined;
   schools: { id: string; name: string }[];
+  /** Gym members to choose from when the child wasn't matched by name and birth date. */
+  members: { id: string; name: string }[];
   onClose: () => void;
 }
 
@@ -42,21 +44,15 @@ const DEFAULTS = {
   dismissal_time: '',
   early_dismissal_time: '',
   first_pickup_date: '',
-  status: 'active',
+  member_id: '',
   comments_pickup: '',
   comments_dropoff: '',
 };
 
-const STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'former', label: 'Former' },
-];
-
 function toPayload(values: typeof DEFAULTS) {
   return {
     ...values,
-    school_id: values.school_id,
+    member_id: values.member_id || null,
     date_of_birth: values.date_of_birth || null,
     home_address: values.home_address || null,
     dismissal_time: values.dismissal_time || null,
@@ -67,7 +63,7 @@ function toPayload(values: typeof DEFAULTS) {
   };
 }
 
-export function StudentForm({ student, schools, onClose }: StudentFormProps) {
+export function StudentForm({ student, schools, members, onClose }: StudentFormProps) {
   const form = useRecordForm({
     initial: initialValues(DEFAULTS, student),
     onClose,
@@ -103,6 +99,12 @@ export function StudentForm({ student, schools, onClose }: StudentFormProps) {
           type="time"
           {...form.field('early_dismissal_time')}
         />
+        <SelectField
+          label="Gym member"
+          placeholder="Match by name and birth date"
+          options={nameOptions(members)}
+          {...form.field('member_id')}
+        />
       </div>
       <TextAreaField label="Home Address" {...form.field('home_address')} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -118,9 +120,6 @@ export function StudentForm({ student, schools, onClose }: StudentFormProps) {
             Uses home drop-off
           </Checkbox>
         </FormField>
-        {student && (
-          <SelectField label="Status" options={STATUS_OPTIONS} {...form.field('status')} />
-        )}
       </div>
     </RecordForm>
   );
