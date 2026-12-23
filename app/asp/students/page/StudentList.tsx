@@ -1,7 +1,7 @@
 'use client';
 
 import { differenceInYears } from 'date-fns';
-import { Eye, Pencil, Plus } from 'lucide-react';
+import { Eye, LogOut, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { FilterTabs } from '@/asp/_components/ui/FilterTabs';
@@ -9,6 +9,7 @@ import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
 import { ANSWERS, CHILD_STATES } from '@/asp/_lib/utils/child-state';
 import { AddChildForm, type NewChildDefaults } from './AddChildForm';
 import { DeleteStudentButton } from './DeleteStudentButton';
+import { LeavingForm } from './LeavingForm';
 import type { ListedStudent } from './page-data';
 import { StudentDetail } from './StudentDetail';
 import { StudentForm } from './StudentForm';
@@ -25,6 +26,7 @@ interface Props {
   /** The year being worked in lists everyone; another year only its own children. */
   isCurrent: boolean;
   isPast: boolean;
+  nextYear: string | null;
   boosterAge: number;
   newChild: NewChildDefaults;
   students: Student[];
@@ -86,11 +88,13 @@ function RowButtons({
   readOnly,
   onView,
   onEdit,
+  onLeave,
 }: {
   student: Student;
   readOnly: boolean;
   onView: () => void;
   onEdit: () => void;
+  onLeave: () => void;
 }) {
   const buttonClass = 'rounded p-1 text-gray-400 hover:text-gray-600';
   return (
@@ -103,6 +107,17 @@ function RowButtons({
           <button type="button" onClick={onEdit} className={buttonClass} aria-label="Edit">
             <Pencil size={16} />
           </button>
+          {student.status === 'active' && (
+            <button
+              type="button"
+              onClick={onLeave}
+              className={buttonClass}
+              title="Leaving"
+              aria-label={`${student.name} is leaving`}
+            >
+              <LogOut size={16} />
+            </button>
+          )}
           <DeleteStudentButton student={student} />
         </>
       )}
@@ -122,6 +137,7 @@ export function StudentList({
   yearId,
   isCurrent,
   isPast,
+  nextYear,
 }: Props) {
   const view: typeof CURRENT_VIEW | typeof YEAR_VIEW = isCurrent ? CURRENT_VIEW : YEAR_VIEW;
   const { labels } = view;
@@ -129,6 +145,7 @@ export function StudentList({
     students.find((student) => student.id === openChild) ?? null
   );
   const [showForm, setShowForm] = useState(editing !== null);
+  const [leaving, setLeaving] = useState<Student | null>(null);
   const [viewing, setViewing] = useState<Student | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(view.start);
   const [schoolFilter, setSchoolFilter] = useState<string>('all');
@@ -171,6 +188,7 @@ export function StudentList({
           student={r}
           readOnly={isPast}
           onView={() => setViewing(r)}
+          onLeave={() => setLeaving(r)}
           onEdit={() => {
             setEditing(r);
             setShowForm(true);
@@ -255,6 +273,9 @@ export function StudentList({
         searchable
         searchKeys={['name']}
       />
+      {leaving && (
+        <LeavingForm child={leaving} nextYear={nextYear} onClose={() => setLeaving(null)} />
+      )}
     </div>
   );
 }

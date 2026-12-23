@@ -1,8 +1,9 @@
 'use client';
 
-import { CheckCircle, Pencil, Plus, XCircle } from 'lucide-react';
+import { CheckCircle, ListPlus, Pencil, Plus, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { updateEnrollmentAction } from '@/asp/_actions/enrollments';
+import { ChangeRequest } from '@/asp/_components/enrollments/ChangeRequest';
 import { ConfirmDialog } from '@/asp/_components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { FilterTabs } from '@/asp/_components/ui/FilterTabs';
@@ -23,9 +24,58 @@ interface Props {
   isPast: boolean;
 }
 
+interface RowActionsProps {
+  enrollment: Enrollment;
+  onComing: () => void;
+  onEdit: () => void;
+  onAsk: () => void;
+  onCancel: () => void;
+}
+
+function RowActions({ enrollment, onComing, onEdit, onAsk, onCancel }: RowActionsProps) {
+  const button = 'rounded p-1 text-gray-400 hover:text-gray-600';
+  if (enrollment.status === 'cancelled') {
+    return null;
+  }
+  return (
+    <div className="flex gap-2">
+      {enrollment.status === 'pending' && (
+        <button
+          type="button"
+          onClick={onComing}
+          className="rounded p-1 text-green-500 hover:text-green-700"
+          title="Coming"
+        >
+          <CheckCircle size={16} />
+        </button>
+      )}
+      <button type="button" onClick={onEdit} className={button} aria-label="Edit">
+        <Pencil size={16} />
+      </button>
+      <button
+        type="button"
+        onClick={onAsk}
+        className={button}
+        title="Asks for more days or another school"
+      >
+        <ListPlus size={16} />
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="rounded p-1 text-gray-400 hover:text-red-600"
+        title="Cancel enrollment"
+      >
+        <XCircle size={16} />
+      </button>
+    </div>
+  );
+}
+
 export function EnrollmentList({ enrollments, isPast, ...formProps }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Enrollment | null>(null);
+  const [asking, setAsking] = useState<Enrollment | null>(null);
   const [cancelling, setCancelling] = useState<Enrollment | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'active' | 'cancelled'>(
     'all'
@@ -68,50 +118,19 @@ export function EnrollmentList({ enrollments, isPast, ...formProps }: Props) {
     {
       key: 'actions',
       label: '',
-      render: (r) => (
-        <div className="flex gap-2">
-          {!isPast && r.status === 'pending' && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                void handleActivate(r.id);
-              }}
-              className="rounded p-1 text-green-500 hover:text-green-700"
-              title="Coming"
-            >
-              <CheckCircle size={16} />
-            </button>
-          )}
-          {!isPast && r.status !== 'cancelled' && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setEditing(r);
-                  setShowForm(true);
-                }}
-                className="rounded p-1 text-gray-400 hover:text-gray-600"
-                aria-label="Edit"
-              >
-                <Pencil size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCancelling(r);
-                }}
-                className="rounded p-1 text-gray-400 hover:text-red-600"
-                title="Cancel enrollment"
-              >
-                <XCircle size={16} />
-              </button>
-            </>
-          )}
-        </div>
-      ),
+      render: (r) =>
+        isPast ? null : (
+          <RowActions
+            enrollment={r}
+            onComing={() => void handleActivate(r.id)}
+            onEdit={() => {
+              setEditing(r);
+              setShowForm(true);
+            }}
+            onAsk={() => setAsking(r)}
+            onCancel={() => setCancelling(r)}
+          />
+        ),
     },
   ];
 
@@ -158,6 +177,14 @@ export function EnrollmentList({ enrollments, isPast, ...formProps }: Props) {
         searchable
         searchKeys={['name']}
       />
+      {asking && (
+        <ChangeRequest
+          child={{ ...asking, days: asking.contract_days }}
+          schools={formProps.schools}
+          coming={false}
+          onClose={() => setAsking(null)}
+        />
+      )}
       <ConfirmDialog
         open={!!cancelling}
         title="Cancel Enrollment"

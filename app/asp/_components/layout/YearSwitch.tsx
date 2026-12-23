@@ -17,7 +17,7 @@ export function YearSwitch({ choice, path }: YearSwitchProps) {
         {years.map((item) => (
           <Link
             key={item.id}
-            href={item.id === current.id ? path : `${path}?year=${item.starts_on.slice(0, 4)}`}
+            href={`${path}?year=${item.starts_on.slice(0, 4)}`}
             aria-current={item.id === year.id ? 'page' : undefined}
             className={`num rounded-full border px-3 py-1 text-sm ${
               item.id === year.id

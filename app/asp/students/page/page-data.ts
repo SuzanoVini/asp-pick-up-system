@@ -64,6 +64,8 @@ export async function loadStudents(asked?: string) {
     students: listed,
     isCurrent,
     isPast,
+    /** The year after, to ask a child who leaves about. */
+    nextYear: after ? yearName(after) : null,
     yearId: year.id,
     schools,
     members,

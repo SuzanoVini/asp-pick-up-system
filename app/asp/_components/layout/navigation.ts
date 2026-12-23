@@ -1,6 +1,7 @@
 import {
   Archive,
   Backpack,
+  CalendarCheck,
   CalendarClock,
   CalendarDays,
   Car,
@@ -52,6 +53,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/asp/schools', label: 'Schools', icon: School, byYear: true },
       { href: '/asp/guardians', label: 'Guardians', icon: UserCheck },
       { href: '/asp/enrollments', label: 'Enrollments', icon: FileText, byYear: true },
+      { href: '/asp/renewals', label: 'Renewals', icon: CalendarCheck, byYear: true },
       { href: '/asp/waitlist', label: 'Waitlist', icon: ListOrdered },
       { href: '/asp/former-students', label: 'Former Students', icon: Archive },
     ],

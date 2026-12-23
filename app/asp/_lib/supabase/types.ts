@@ -54,6 +54,7 @@ export type Database = {
           target_school_id: string | null;
           target_student_id: string | null;
           target_type: 'all' | 'school' | 'student';
+          to_confirm: boolean;
           updated_at: string;
           updated_by: string | null;
         };
@@ -74,6 +75,7 @@ export type Database = {
           target_school_id?: string | null | undefined;
           target_student_id?: string | null | undefined;
           target_type: 'all' | 'school' | 'student';
+          to_confirm?: boolean | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
         };
@@ -94,6 +96,7 @@ export type Database = {
           target_school_id?: string | null | undefined;
           target_student_id?: string | null | undefined;
           target_type?: 'all' | 'school' | 'student' | undefined;
+          to_confirm?: boolean | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
         };
@@ -1226,18 +1229,24 @@ export type Database = {
           intended_days: string[] | null;
           manual_position: number | null;
           notes: string | null;
+          offered_days: string[] | null;
           offered_on: string | null;
           parent_email: string | null;
           parent_name: string | null;
           parent_phone: string | null;
           prospect_id: string | null;
           reply_by: string | null;
+          request_id: string | null;
           school_id: string | null;
           school_name: string | null;
+          school_year_id: string;
+          start_on: string | null;
           status: 'waiting' | 'offered' | 'enrolled' | 'declined';
+          student_id: string | null;
           updated_at: string;
           updated_by: string | null;
           waitlisted_on: string;
+          wanted_days: string[] | null;
         };
         Insert: {
           child_name: string;
@@ -1248,18 +1257,24 @@ export type Database = {
           intended_days?: string[] | null | undefined;
           manual_position?: number | null | undefined;
           notes?: string | null | undefined;
+          offered_days?: string[] | null | undefined;
           offered_on?: string | null | undefined;
           parent_email?: string | null | undefined;
           parent_name?: string | null | undefined;
           parent_phone?: string | null | undefined;
           prospect_id?: string | null | undefined;
           reply_by?: string | null | undefined;
+          request_id?: string | null | undefined;
           school_id?: string | null | undefined;
           school_name?: string | null | undefined;
+          school_year_id: string;
+          start_on?: string | null | undefined;
           status?: 'waiting' | 'offered' | 'enrolled' | 'declined' | undefined;
+          student_id?: string | null | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
           waitlisted_on?: string | undefined;
+          wanted_days?: string[] | null | undefined;
         };
         Update: {
           child_name?: string | undefined;
@@ -1270,22 +1285,30 @@ export type Database = {
           intended_days?: string[] | null | undefined;
           manual_position?: number | null | undefined;
           notes?: string | null | undefined;
+          offered_days?: string[] | null | undefined;
           offered_on?: string | null | undefined;
           parent_email?: string | null | undefined;
           parent_name?: string | null | undefined;
           parent_phone?: string | null | undefined;
           prospect_id?: string | null | undefined;
           reply_by?: string | null | undefined;
+          request_id?: string | null | undefined;
           school_id?: string | null | undefined;
           school_name?: string | null | undefined;
+          school_year_id?: string | undefined;
+          start_on?: string | null | undefined;
           status?: 'waiting' | 'offered' | 'enrolled' | 'declined' | undefined;
+          student_id?: string | null | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
           waitlisted_on?: string | undefined;
+          wanted_days?: string[] | null | undefined;
         };
         Relationships: [
           { foreignKeyName: 'asp_waitlist_prospect_id_fkey'; columns: ['prospect_id']; isOneToOne: false; referencedRelation: 'asp_school_prospects'; referencedColumns: ['id'] },
           { foreignKeyName: 'asp_waitlist_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_waitlist_school_year_id_fkey'; columns: ['school_year_id']; isOneToOne: false; referencedRelation: 'asp_school_years'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_waitlist_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
         ];
       };
       cancellations: {
@@ -1295,11 +1318,15 @@ export type Database = {
           details_done_at: string | null;
           id: string;
           kind: 'left' | 'asp_ended' | 'regular_ended' | 'plan_change' | null;
+          month: string | null;
           name: string;
           name_normalized: string | null;
+          reason: string | null;
           received_on: string | null;
           source: string | null;
           undone_on: string | null;
+          undone_reason: 'returned' | 'replaced' | null;
+          year: number | null;
           zp_person_id: string | null;
         };
         Insert: {
@@ -1308,11 +1335,15 @@ export type Database = {
           details_done_at?: string | null | undefined;
           id?: string | undefined;
           kind?: 'left' | 'asp_ended' | 'regular_ended' | 'plan_change' | null | undefined;
+          month?: string | null | undefined;
           name: string;
           name_normalized?: string | null | undefined;
+          reason?: string | null | undefined;
           received_on?: string | null | undefined;
           source?: string | null | undefined;
           undone_on?: string | null | undefined;
+          undone_reason?: 'returned' | 'replaced' | null | undefined;
+          year?: number | null | undefined;
           zp_person_id?: string | null | undefined;
         };
         Update: {
@@ -1321,11 +1352,15 @@ export type Database = {
           details_done_at?: string | null | undefined;
           id?: string | undefined;
           kind?: 'left' | 'asp_ended' | 'regular_ended' | 'plan_change' | null | undefined;
+          month?: string | null | undefined;
           name?: string | undefined;
           name_normalized?: string | null | undefined;
+          reason?: string | null | undefined;
           received_on?: string | null | undefined;
           source?: string | null | undefined;
           undone_on?: string | null | undefined;
+          undone_reason?: 'returned' | 'replaced' | null | undefined;
+          year?: number | null | undefined;
           zp_person_id?: string | null | undefined;
         };
         Relationships: [
@@ -1478,7 +1513,9 @@ export type Database = {
     Views: {
     };
     Functions: {
+      asp_accept_request: { Args: { p_waitlist_id: string | null; p_days: string[] | null; p_from?: string | null }; Returns: undefined };
       asp_add_child: { Args: { p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null }; Returns: string };
+      asp_answer_renewal: { Args: { p_enrollment_id: string | null; p_answer: string | null; p_reason?: string | null }; Returns: undefined };
       asp_assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
       asp_assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_change_attendance: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_dismissal_time: string | null; p_rows: Json | null }; Returns: undefined };
@@ -1490,6 +1527,7 @@ export type Database = {
       asp_enroll_from_waitlist: { Args: { p_waitlist_id: string | null; p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null; p_opened: Json | null }; Returns: string };
       asp_finalize_route_plan: { Args: { p_plan_id: string | null; p_acknowledged_warnings: string[] | null; p_overridden_blockers: string[] | null; p_override_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
       asp_gym_notices: { Args: Record<PropertyKey, never>; Returns: Json };
+      asp_leave: { Args: { p_student_id: string | null; p_last_day: string | null; p_gym: string | null; p_next_year: boolean | null; p_reason?: string | null }; Returns: boolean };
       asp_mark_absent: { Args: { p_student_ids: string[] | null; p_start_date: string | null; p_end_date: string | null }; Returns: undefined };
       asp_move_on_waitlist: { Args: { p_id: string | null; p_from: number | null; p_to: number | null; p_seen: Json | null }; Returns: boolean };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
@@ -1501,6 +1539,7 @@ export type Database = {
       asp_reorder_route_stops: { Args: { p_route_id: string | null; p_stop_ids: string[] | null }; Returns: number };
       asp_replace_route_plan_snapshot: { Args: { p_plan_date: string | null; p_students: Json | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
       asp_reposition_route_stop_seat: { Args: { p_stop_id: string | null; p_seat_number: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      asp_request_change: { Args: { p_enrollment_id: string | null; p_days: string[] | null; p_school_id: string | null; p_notes?: string | null; p_coming?: boolean | null }; Returns: string };
       asp_reset_setting: { Args: { p_key: string | null }; Returns: undefined };
       asp_save_attendance: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
       asp_save_attendance_override_and_sync_plan: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_effective_dismissal_time: string | null }; Returns: Database['public']['Tables']['asp_daily_attendance']['Row'] };
@@ -1514,7 +1553,9 @@ export type Database = {
       asp_set_trip_label: { Args: { p_route_id: string | null; p_label: string | null }; Returns: undefined };
       asp_set_trip_notes: { Args: { p_route_id: string | null; p_notes: string | null }; Returns: undefined };
       asp_set_trip_staff: { Args: { p_route_id: string | null; p_role: string | null; p_staff_id: string | null }; Returns: undefined };
+      asp_start_year: { Args: { p_year_id: string | null; p_reply_by?: string | null }; Returns: number };
       asp_take_map_call: { Args: { p_service: string | null }; Returns: boolean };
+      asp_undo_start_year: { Args: { p_year_id: string | null }; Returns: undefined };
       asp_update_child: { Args: { p_student_id: string | null; p_year_id: string | null; p_student: Json | null; p_also_next?: boolean | null }; Returns: undefined };
       asp_upsert_staff_assignment_for_vehicle_date: { Args: { p_staff_id: string | null; p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: Database['public']['Tables']['asp_staff_assignments']['Row'] };
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
