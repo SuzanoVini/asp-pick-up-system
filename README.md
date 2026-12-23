@@ -6,11 +6,11 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
 ![CI](https://img.shields.io/badge/CI-lint_·_typecheck_·_tests-2ea44f?style=flat&logo=githubactions&logoColor=white)
 
-Plans the daily school pick-ups for an after-school program: which children are coming today, which van and seat each one gets, who drives, and the route sheet each driver takes along.
+Plans the daily school pick-ups for an after-school program: which children are coming today, which van and seat each one gets, who drives, and the route sheet each driver takes along. It also tells the program, on the spot, whether a new family would fit on the vans it already runs.
 
 ![A tour: the week's attendance, calendar rules, the daily list by school, the route board and route history](docs/media/tour.gif)
 
-> Everything shown here is fictional: invented children, schools, staff, addresses and licence plates. It comes from [`supabase/seed.sql`](supabase/seed.sql), plus a few more invented children added through the app for the screenshots.
+> Everything shown here is fictional: invented children, schools, staff, addresses and licence plates. It comes from [`supabase/seed.sql`](supabase/seed.sql), plus more invented children, routes and drive times made up for the screenshots.
 
 ---
 
@@ -64,6 +64,27 @@ The **Export Readiness** panel checks the plan before it goes out. Export is ref
 
 ![The finished route board with every check passing](docs/media/route-board.png)
 
+### The waitlist: who fits the vans that already run
+
+Every new family raises the same question: can we pick this child up? Answering it by hand means going through each weekday's routes, the free seats, booster seats, dismissal times and driving distances, then judging whether everyone would still be back before class. It was slow and imprecise, and in the back-to-school rush, July to September, a reply could take a day or two. By then some families had signed up somewhere else.
+
+**Check a school** answers while the family is still on the phone: which days fit, on which van, when it would be back, and where the family would stand in line. Nothing is saved until they decide.
+
+![Checking a school for a new family: the days that fit, the van, the arrival time and the place in line](docs/media/waitlist-check.gif)
+
+The waitlist does the same for everyone on it, and puts the families who fit best first:
+
+- **Real routes, real seats.** Each weekday starts from its current route with every enrolled child in a seat, including those who were away that day. Only what is left counts as empty.
+- **Every stop is timed.** Each possible place for a stop is tried against Google Maps drive times, dismissal times, loading time, the longest a child may wait at school and the time to be ready for class. A van's second trip only leaves once the first is back.
+- **As many children as possible.** Seats are given out to sign up the most children, on vans that already go out before sending another one. A new school starts once enough children from it fit.
+- **Reasons, not just a ranking.** Each position shows the van, the extra time, the arrival against the limit and the seats left. The owner can move any family by hand; a move never overfills a van or breaks a time limit.
+
+![The waitlist in order of route fit](docs/media/waitlist.png)
+
+![One family's position explained, day by day](docs/media/waitlist-fit.png)
+
+Drive times are saved and looked up only when the owner asks, within a daily limit, so it all runs on Google's free key.
+
 ### Driver PDFs
 
 Export produces one PDF per trip, laid out like the sheet the drivers already knew: seats, booster seats, school, pick-up time (early ones in yellow), address, driver and helper. Several trips download as one ZIP, or download alongside a ready-written WhatsApp message for the drivers' group.
@@ -99,7 +120,7 @@ Anything the program might want to change, such as default pick-up times, the ag
 | **pdfkit** | The driver route sheets |
 | **Jest + PGlite** | Unit tests, plus database tests that run the real migrations in an embedded PostgreSQL |
 | **ESLint + Biome** | Zero-warning lint gate with file, function and complexity limits, plus a Husky pre-commit hook |
-| **Google Maps** (optional) | Geocoding API v4 for school and route-origin addresses, Routes API for each trip's driving distance |
+| **Google Maps** (optional) | Geocoding API v4 for school and route-origin addresses, Routes API for driving distances and the waitlist's drive times |
 
 ---
 
@@ -121,6 +142,7 @@ app/
 │   ├── route-management/   # The route board
 │   ├── calendar-rules/     # Rules list and form
 │   ├── kids-and-schools/   # The daily list
+│   ├── waitlist/           # The waitlist; page/plan/ is the seating planner, pure functions
 │   └── ...                 # One folder per remaining page
 ├── login/                  # Sign-in
 └── no-access/              # Shown to anyone who isn't an owner
@@ -182,7 +204,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon or publishable key>
 | Variable | Needed | What it does |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Your database |
-| `GOOGLE_MAPS_API_KEY` | No | Coordinates for school and route-origin addresses, and each trip's driving distance. A free [Maps Demo Key](https://developers.google.com/maps/demo-key) works for trying it out |
+| `GOOGLE_MAPS_API_KEY` | No | Coordinates for school and route-origin addresses, each trip's driving distance, and the waitlist's drive times. A free [Maps Demo Key](https://developers.google.com/maps/demo-key) works for trying it out |
 | `NEXT_PUBLIC_APP_NAME` | No | The name in the header (default: ASP Manager) |
 | `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_PASSWORD` | No | Adds a one-click "Explore the demo" button to the sign-in page. Only for a database holding fictional data |
 
@@ -218,7 +240,7 @@ Open [localhost:3000](http://localhost:3000) and sign in. The seed's children at
 
 | Command | What it runs |
 |---------|--------------|
-| `npm test` | Jest: the rule engine, route logic, PDF layout, and database tests that apply every migration to an embedded PostgreSQL (PGlite) and check permissions, constraints and the Postgres functions |
+| `npm test` | Jest: the rule engine, route logic, waitlist planner, PDF layout, and database tests that apply every migration to an embedded PostgreSQL (PGlite) and check permissions, constraints and the Postgres functions |
 | `npm run lint:types` | Type-aware lint |
 | `npm run quality` | Lint, Biome, typecheck and tests: the same gate CI runs on every push |
 
