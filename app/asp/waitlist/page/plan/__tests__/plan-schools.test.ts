@@ -13,6 +13,7 @@ const leg = (from: keyof typeof at, to: keyof typeof at, minutes: number) => {
 const rules: PlanRules = {
   today: '2026-12-18',
   boosterAge: 9,
+  specialTimeWins: 'school',
   usualDays: ['Mon'],
   newSchoolMinimum: 3,
   classStart: '15:45',
@@ -24,11 +25,21 @@ const rules: PlanRules = {
   gym: at.gym,
 };
 const stop = {
+  student_id: 'k1',
   school_id: 'riv',
   order_index: 1,
   dismissal_time_snapshot: '15:00',
-  needs_booster: false,
 };
+const pupil = (student_id: string, more: object = {}) => ({
+  student_id,
+  school_id: 'riv',
+  end_date: null,
+  contract_days: ['Mon'],
+  drop_off_days: [],
+  date_of_birth: '2015-01-01',
+  dismissal_time: null,
+  ...more,
+});
 const plan = (date: string, stops = [stop]) => ({
   plan_date: date,
   asp_routes: [{ id: `r-${date}`, vehicle_id: 'van', run_number: 1, asp_route_stops: stops }],
@@ -98,6 +109,7 @@ describe('planSchools', () => {
         },
       ],
       cache: [leg('gym', 'riv', 10), leg('riv', 'gym', 10)],
+      enrolled: [pupil('k1')],
     },
     rules
   );
@@ -148,12 +160,13 @@ describe('planSchools with a free van', () => {
       },
     ],
     cache: [leg('gym', 'riv', 10), leg('riv', 'gym', 10)],
+    enrolled: [pupil('k1')],
   });
 
   it('starts a new school on a van with no trip that day', () => {
     const result = planSchools(rows('2015-01-01'), rules);
     expect(result.schools[0]).toMatchObject({ seatedCount: 3, reason: null });
-    expect(result.trips['free:van2:Mon']).toBe('Van 2 (free all day)');
+    expect(result.trips['idle:van2:Mon']).toBe('Van 2 (extra van)');
   });
 
   it('uses the free vans of a weekday whose plan has no trips at all', () => {
@@ -200,6 +213,7 @@ describe('planSchools queue order', () => {
       },
     ],
     cache: [leg('gym', 'riv', 10), leg('riv', 'gym', 10)],
+    enrolled: [pupil('k1')],
   };
 
   const seated = (result: ReturnType<typeof planSchools>) =>

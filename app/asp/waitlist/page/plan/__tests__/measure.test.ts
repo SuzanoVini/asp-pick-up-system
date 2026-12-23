@@ -35,6 +35,7 @@ function inputs(limit: number) {
     ],
     prospects: [{ id: 'p1', address: '3 Test Street', ...nowhere }],
     plans: [],
+    enrolled: [],
     cache: [],
   };
 }

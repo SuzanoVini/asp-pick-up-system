@@ -89,6 +89,34 @@ export function waitlistTags(entries: Entry[], neighbours: Neighbours): Map<stri
   return tags;
 }
 
+// Words families leave out or mix up when they type a school's name.
+const GENERIC = new Set(['the', 'school', 'elementary', 'secondary', 'high', 'academy', 'ecole']);
+
+const nameWords = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word && !GENERIC.has(word));
+
+/**
+ * The one listed school a typed name can mean: the same name, else the only school whose name
+ * starts with the same words ("Hillside" for "Hillside Park School"). None when several could be.
+ */
+function listedSchool<S extends { name: string }>(typed: string, schools: S[]): S | undefined {
+  const same = schools.find((school) => sameName(school.name) === sameName(typed));
+  const words = nameWords(typed);
+  if (same || words.length === 0) {
+    return same;
+  }
+  const alike = schools.filter((school) => {
+    const listed = nameWords(school.name);
+    return words.every((word, index) => listed[index] === word);
+  });
+  return alike.length === 1 ? alike[0] : undefined;
+}
+
 /**
  * An entry whose typed school matches a school in the list (entries from before schools were
  * picked from it) is shown and edited as that school, not as a new one.
@@ -99,7 +127,6 @@ export function withListedSchool<
   if (entry.school_id || !entry.school_name) {
     return entry;
   }
-  const typed = sameName(entry.school_name);
-  const listed = schools.find((school) => sameName(school.name) === typed);
+  const listed = listedSchool(entry.school_name, schools);
   return listed ? { ...entry, school_id: listed.id, school_name: null } : entry;
 }

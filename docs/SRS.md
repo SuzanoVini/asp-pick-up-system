@@ -146,11 +146,14 @@ Cannot:
 | FR-W01 | Waitlist entries track a child's name, date of birth, school name, parent contact info, intended days, date waitlisted, and status. |
 | FR-W02 | Waitlist status shall be one of: waiting, offered, enrolled, or declined. |
 | FR-W03 | When a waitlist entry transitions to enrolled, the system shall guide creation of corresponding student and enrollment records. |
-| FR-W04 | Waiting families shall have one overall position, worked out from how many of their days fit the latest routes, then the number of children their school can seat, then the siblings setting, then the date added. |
+| FR-W04 | Waiting families shall have one overall position, worked out from how well they fit the routes that run now (every day, some days, only with an extra van, only if families ahead decline, new school short of its minimum, not known yet, no room), then the number of children their school can seat, then the siblings setting, then the date added. |
 | FR-W05 | The owner can move a family to any position by hand and return it to automatic. A family moved up chooses seats first but never exceeds a van's seats or its time limits. |
-| FR-W06 | The system shall show what decided each position: van and trip, extra driving, arrival against the limit, seats left, and the new-school minimum. |
+| FR-W06 | The system shall show what decided each position: van and trip, extra time out, arrival against the limit, seats left, and the new-school minimum. |
 | FR-W07 | The owner can check a school for a new lead (fit per day and likely position) without saving a waitlist entry. |
 | FR-W08 | Google Maps requests are made only on owner actions, never on a schedule, and stop at a daily limit the owner sets (at most 100 per service). |
+| FR-W09 | A school is served once an enrolled child from it has been put on a route. Any other school starts only once the minimum number of children fit, counting those already enrolled. |
+| FR-W10 | The waitlist is measured against each weekday's current route: the latest sheet up to today with children on it (a later one only when there is none), with every child enrolled for that weekday in a seat whether or not they were there on that date. Pickups placed this way are counted on the page. |
+| FR-W11 | Seats are given to waiting children so that as many as possible get every day they asked for, then any day, using vans that already go out before vans that stay at the gym, and never making a trip break a time limit or worsen one it already breaks. |
 
 ## 6. Calendar Rules & Attendance
 

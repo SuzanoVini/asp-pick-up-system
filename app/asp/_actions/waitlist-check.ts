@@ -75,11 +75,13 @@ function answerFrom(
     ...inputs.schools.map((s) => [s.id, s.name]),
     ...[...inputs.prospects, ...(added ? [added] : [])].map((p) => [`prospect:${p.id}`, p.name]),
   ];
+  const school = plan.schools.find((s) => s.key === key);
   return {
     fit: plan.fits[LEAD_ID] ?? null,
     place: plan.places[LEAD_ID] ?? null,
     waiting: Object.keys(plan.places).length,
-    demand: plan.schools.find((s) => s.key === key)?.demand ?? 1,
+    /** Children the school has with this one: waiting, offered or enrolled. */
+    children: (school?.demand ?? 1) + (school?.enrolled ?? 0),
     minimum: plan.minimum,
     deadline: plan.deadline,
     trips: plan.trips,

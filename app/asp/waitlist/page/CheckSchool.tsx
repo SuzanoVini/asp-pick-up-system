@@ -25,7 +25,7 @@ export type CheckedFamily = SchoolValues & {
 
 function Answer({ result }: { result: Result }) {
   const level = fitLevel(result.fit ?? undefined);
-  const missing = result.minimum - result.demand;
+  const missing = result.minimum - result.children;
   const unsure = result.fit?.days.some((day) => day.problem?.reason === 'unknown');
   return (
     <section aria-live="polite" className="mt-4 space-y-3 border-t border-[var(--border)] pt-4">
@@ -40,7 +40,7 @@ function Answer({ result }: { result: Result }) {
         )}
         {result.fit?.waitsForSchool && missing > 0 && (
           <p className="text-sm">
-            This school isn't served yet. With this child it has {result.demand} of the{' '}
+            This school isn't served yet. With this child it has {result.children} of the{' '}
             {result.minimum} children needed to start.
           </p>
         )}

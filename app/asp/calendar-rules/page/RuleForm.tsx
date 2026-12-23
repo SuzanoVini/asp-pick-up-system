@@ -248,7 +248,9 @@ export function RuleForm({
     >
       <SelectField
         label="Rule Type"
-        options={types.map((type) => ({ value: type, label: ruleTypeName(type, typeNames) }))}
+        options={types
+          .map((type) => ({ value: type, label: ruleTypeName(type, typeNames) }))
+          .sort((a, b) => a.label.localeCompare(b.label))}
         {...form.field('rule_type')}
         onChange={changeRuleType}
       />

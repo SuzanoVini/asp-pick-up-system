@@ -1,7 +1,7 @@
 import type { DayOfWeek as Weekday } from '@/asp/_lib/engine/types';
 import { buildCacheKey } from '@/asp/_lib/services/distance/cache';
-import { ageOn, weekdayOf } from '@/asp/_lib/utils/dates';
-import { type Drive, GYM, type Trip, type Visit } from './timetable';
+import { ageOn } from '@/asp/_lib/utils/dates';
+import { type Drive, GYM, type Trip } from './timetable';
 import type { Child, Place } from './trips';
 
 /** 15:05 or 15:05:00 as minutes after midnight; null when blank. */
@@ -37,12 +37,24 @@ export interface PlanRow {
     vehicle_id: string | null;
     run_number: number;
     asp_route_stops: {
+      student_id: string;
       school_id: string;
       order_index: number;
       dismissal_time_snapshot: string | null;
-      needs_booster: boolean | null;
     }[];
   }[];
+}
+
+/** A child enrolled for pickup, with the weekdays they come. */
+export interface EnrolledRow {
+  student_id: string;
+  school_id: string;
+  end_date: string | null;
+  contract_days: string[];
+  /** Days they only need the ride home: no seat on the way from school. */
+  drop_off_days: string[];
+  date_of_birth: string | null;
+  dismissal_time: string | null;
 }
 
 export interface VanRow {
@@ -54,98 +66,15 @@ export interface VanRow {
   is_walking: boolean;
 }
 
+/** A school's own time for a weekday, when it has one. */
+export function specialTime(school: SchoolRow | undefined, day: Weekday): number | null {
+  const weekday = (school?.weekday_dismissal_times ?? {}) as Partial<Record<Weekday, string>>;
+  return toMinutes(weekday[day]);
+}
+
 /** A school's dismissal on a weekday: its weekday time, else its usual one. */
 export function schoolReady(school: SchoolRow, day: Weekday): number | null {
-  const weekday = (school.weekday_dismissal_times ?? {}) as Partial<Record<Weekday, string>>;
-  return toMinutes(weekday[day]) ?? toMinutes(school.standard_dismissal_time);
-}
-
-/** A trip's children as visits: children of one school next to each other are one stop. */
-function visitsOf(
-  stops: PlanRow['asp_routes'][number]['asp_route_stops'],
-  fallback: (school: string) => number | null
-) {
-  const visits: Visit[] = [];
-  for (const stop of [...stops].sort((a, b) => a.order_index - b.order_index)) {
-    const ready = toMinutes(stop.dismissal_time_snapshot) ?? fallback(stop.school_id) ?? 0;
-    const booster = stop.needs_booster ? 1 : 0;
-    const last = visits.at(-1);
-    if (last?.place === stop.school_id) {
-      last.ready = Math.max(last.ready, ready);
-      last.earliest = Math.min(last.earliest, ready);
-      last.children += 1;
-      last.boosters += booster;
-    } else {
-      visits.push({
-        place: stop.school_id,
-        ready,
-        earliest: ready,
-        children: 1,
-        boosters: booster,
-      });
-    }
-  }
-  return visits;
-}
-
-/** A van every day starts with but that drives no trip that day: free for the whole afternoon. */
-function freeVans(trips: Trip[], vans: VanRow[], day: Weekday): Trip[] {
-  return vans
-    .filter((van) => van.is_automatic && !van.is_walking)
-    .filter((van) => !trips.some((trip) => trip.vehicleId === van.id))
-    .map((van) => ({
-      id: `free:${van.id}:${day}`,
-      vehicleId: van.id,
-      run: 1,
-      seats: van.kids_seats,
-      boosterSeats: van.booster_seats,
-      visits: [],
-    }));
-}
-
-/**
- * Each weekday's representative trips: the most recent plan for that weekday that has trips (the
- * plan a new day copies). Walking groups and trips without a van are left out.
- */
-export function representativeDays(plans: PlanRow[], vans: VanRow[], schools: SchoolRow[]) {
-  const days: Partial<Record<Weekday, Trip[]>> = {};
-  const dates: Partial<Record<Weekday, string>> = {};
-  const byDate = [...plans].sort((a, b) => b.plan_date.localeCompare(a.plan_date));
-  for (const plan of byDate) {
-    const day = weekdayOf(plan.plan_date);
-    if (!day || days[day] || plan.asp_routes.length === 0) {
-      // A weekday whose plans have no trips yet still has its free vans (added below).
-      if (day && !days[day] && !dates[day]) {
-        dates[day] = plan.plan_date;
-      }
-      continue;
-    }
-    const fallback = (id: string) => {
-      const school = schools.find((s) => s.id === id);
-      return school ? schoolReady(school, day) : null;
-    };
-    days[day] = plan.asp_routes.flatMap((route) => {
-      const van = vans.find((v) => v.id === route.vehicle_id);
-      return van && !van.is_walking
-        ? [
-            {
-              id: route.id,
-              vehicleId: van.id,
-              run: route.run_number,
-              seats: van.kids_seats,
-              boosterSeats: van.booster_seats,
-              visits: visitsOf(route.asp_route_stops, fallback),
-            },
-          ]
-        : [];
-    });
-    days[day].push(...freeVans(days[day], vans, day));
-    dates[day] = plan.plan_date;
-  }
-  for (const day of Object.keys(dates) as Weekday[]) {
-    days[day] ??= freeVans([], vans, day);
-  }
-  return { days, dates };
+  return specialTime(school, day) ?? toMinutes(school.standard_dismissal_time);
 }
 
 export interface CacheRow {
@@ -229,25 +158,29 @@ export function childrenOf(
   });
 }
 
-/** The places children wait for: schools (served when active) and schools not served yet. */
+/** The places children wait for. One is served while it is on the current routes. */
 export function placesOf(
   children: Child[],
   schools: SchoolRow[],
-  prospects: ProspectRow[]
+  prospects: ProspectRow[],
+  now: { served: Set<string>; enrolled: EnrolledRow[] }
 ): Place[] {
   const keys = [...new Set(children.map((child) => child.place))];
   return keys.flatMap((key) => {
     const prospect = prospects.find((p) => `prospect:${p.id}` === key);
     if (prospect) {
       const ready = toMinutes(prospect.dismissal_time);
-      return [{ key, served: false, ready: everyDay(() => ready) }];
+      return [{ key, served: false, enrolled: 0, ready: everyDay(() => ready) }];
     }
     const school = schools.find((s) => s.id === key);
     return school
       ? [
           {
             key,
-            served: school.status === 'active',
+            served: now.served.has(key),
+            enrolled: new Set(
+              now.enrolled.filter((c) => c.school_id === key).map((c) => c.student_id)
+            ).size,
             ready: everyDay((day) => schoolReady(school, day)),
           },
         ]
@@ -285,14 +218,12 @@ export function coordinatesOf(
   );
 }
 
-/** "Van 2, trip 1" for each trip, or "Van 3 (free all day)" for a van with no trip yet. */
+/** "Van 2, trip 1" for each trip, or "Van 3 (extra van)" for one that stays at the gym that day. */
 export function tripNames(days: Partial<Record<Weekday, Trip[]>>, vans: VanRow[]) {
   const names: Record<string, string> = {};
   for (const trip of Object.values(days).flat()) {
     const van = vans.find((v) => v.id === trip.vehicleId)?.name ?? 'Van';
-    names[trip.id] = trip.id.startsWith('free:')
-      ? `${van} (free all day)`
-      : `${van}, trip ${trip.run}`;
+    names[trip.id] = trip.idle ? `${van} (extra van)` : `${van}, trip ${trip.run}`;
   }
   return names;
 }

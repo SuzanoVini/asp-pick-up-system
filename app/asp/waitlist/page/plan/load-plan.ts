@@ -1,4 +1,5 @@
 import type { Db } from '@/asp/_lib/supabase/db';
+import { getEnrolledChildren } from '@/asp/_lib/supabase/enrollments';
 import { getMapCallsToday } from '@/asp/_lib/supabase/map-calls';
 import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import { getVehicles } from '@/asp/_lib/supabase/vehicles';
@@ -18,7 +19,7 @@ export interface Lead {
 
 /** Everything the seating plan reads. */
 export async function loadPlanInputs(supabase: Db) {
-  const [entries, settings, schools, prospects, plans, vans, cache, parents, mapCalls] =
+  const [entries, settings, schools, prospects, plans, vans, cache, parents, mapCalls, enrolled] =
     await Promise.all([
       getWaitlist(supabase),
       getSystemSettings(supabase),
@@ -29,6 +30,7 @@ export async function loadPlanInputs(supabase: Db) {
       planDb.getDriveTimes(supabase),
       getActiveParentContacts(supabase),
       getMapCallsToday(supabase),
+      getEnrolledChildren(supabase),
     ]);
   // Older entries with only a typed school count for the listed school of that name.
   const listed = schools.filter((school) => school.status === 'active');
@@ -53,6 +55,7 @@ export async function loadPlanInputs(supabase: Db) {
     cache,
     parents,
     mapCalls,
+    enrolled,
     priority,
     gym,
   };

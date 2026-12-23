@@ -93,6 +93,19 @@ describe('withListedSchool', () => {
     });
   });
 
+  it('sees through a shortened name when only one school can be meant', () => {
+    const list = ['Hillside Park School', 'St. Example School', 'Queen One', 'Queen Two'].map(
+      (name, index) => ({ id: `s${index}`, name })
+    );
+    const linked = (school_name: string) =>
+      withListedSchool({ school_id: null, school_name }, list).school_id;
+    expect(linked('Hillside Elementary')).toBe('s0');
+    expect(linked('St Example')).toBe('s1');
+    expect(linked('Queen')).toBeNull();
+    expect(linked('Hillside North')).toBeNull();
+    expect(linked('School')).toBeNull();
+  });
+
   it('leaves a new school and a picked school alone', () => {
     const typed = { school_id: null, school_name: 'School New' };
     const picked = { school_id: 's2', school_name: null };

@@ -47,11 +47,11 @@ export async function loadWaitlist() {
       })),
     schools: schools
       .filter((school) => school.status === 'active')
-      .map(named)
+      .map((school) => ({ ...named(school), served: plan.served.includes(school.id) }))
       .sort(byName),
     // Names of every school, switched off ones too, for entries that already point at one.
     schoolNames: Object.fromEntries(schools.map((school) => [school.id, school.name])),
-    // Schools not served yet, waiting for their first child.
+    // Schools no child has enrolled from yet.
     prospects: prospects.map(named),
     today,
     plan,

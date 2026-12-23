@@ -5,6 +5,8 @@ import type { FitLevel } from './plan/order';
 export const FIT_LABELS: Record<FitLevel, { label: string; style: string }> = {
   all: { label: 'Fits every day', style: 'text-green-800' },
   some: { label: 'Fits some days', style: 'text-amber-800' },
+  extra: { label: 'Needs an extra van', style: 'text-amber-800' },
+  taken: { label: 'Fits, but seats go to families ahead', style: 'text-amber-800' },
   starts: { label: 'Fits once the school starts', style: 'text-[var(--navy)]' },
   unknown: { label: "Can't tell yet", style: 'text-[var(--muted)]' },
   none: { label: 'No room', style: 'text-red-800' },
@@ -41,14 +43,14 @@ interface FitTableProps {
   schoolName: (key: string) => string;
 }
 
-/** Day by day: the van and trip that has a seat, with its numbers, or why none does. */
+/** Day by day: the van and trip with a seat for the child, with its numbers, or why none has. */
 export function FitTable({ fit, trips, deadline, schoolName }: FitTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="text-sm">
         <thead>
           <tr>
-            {['Day', 'Van and stops', 'Extra driving', 'Back at the gym', 'Seats left after'].map(
+            {['Day', 'Van and stops', 'Extra time out', 'Back at the gym', 'Seats left after'].map(
               (label) => (
                 <th key={label} className="py-2 pr-4">
                   {label}
@@ -58,33 +60,39 @@ export function FitTable({ fit, trips, deadline, schoolName }: FitTableProps) {
           </tr>
         </thead>
         <tbody>
-          {fit.days.map((day) => (
-            <tr key={day.day} className="align-top">
-              <td className="py-2 pr-4 font-medium">{day.day}</td>
-              {day.seat ? (
-                <>
-                  <td className="py-2 pr-4">
-                    {trips[day.seat.trip] ?? 'Trip'}
-                    <p className="text-xs text-[var(--muted)]">
-                      {day.seat.stops.map(schoolName).join(', then ')}
-                    </p>
+          {fit.days
+            .map((day) => ({ ...day, ride: day.seat ?? day.alone }))
+            .map((day) => (
+              <tr key={day.day} className="align-top">
+                <td className="py-2 pr-4 font-medium">{day.day}</td>
+                {day.ride ? (
+                  <>
+                    <td className="py-2 pr-4">
+                      {trips[day.ride.trip] ?? 'Trip'}
+                      <p className="text-xs text-[var(--muted)]">
+                        {day.ride.stops.map(schoolName).join(', then ')}
+                      </p>
+                      {!day.seat && <p className="text-xs text-amber-800">{problemText(day)}</p>}
+                    </td>
+                    <td className="py-2 pr-4">
+                      {day.ride.extra > 0 ? `${Math.ceil(day.ride.extra)} min` : 'None'}
+                    </td>
+                    <td className="py-2 pr-4">
+                      {clock(day.ride.back)}
+                      <p className="text-xs text-[var(--muted)]">
+                        Limit {clock(deadline)}
+                        {day.ride.back > deadline && ' (already later today)'}
+                      </p>
+                    </td>
+                    <td className="py-2 pr-4">{day.ride.seatsLeft}</td>
+                  </>
+                ) : (
+                  <td colSpan={4} className="py-2 pr-4 text-[var(--muted)]">
+                    {problemText(day)}
                   </td>
-                  <td className="py-2 pr-4">
-                    {day.seat.extra > 0 ? `${Math.ceil(day.seat.extra)} min` : 'None'}
-                  </td>
-                  <td className="py-2 pr-4">
-                    {clock(day.seat.back)}
-                    <p className="text-xs text-[var(--muted)]">Limit {clock(deadline)}</p>
-                  </td>
-                  <td className="py-2 pr-4">{day.seat.seatsLeft}</td>
-                </>
-              ) : (
-                <td colSpan={4} className="py-2 pr-4 text-[var(--muted)]">
-                  {problemText(day)}
-                </td>
-              )}
-            </tr>
-          ))}
+                )}
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>

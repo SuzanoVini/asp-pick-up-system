@@ -8,7 +8,7 @@ import { initialValues, useRecordForm } from '@/asp/_hooks/useRecordForm';
 import { WEEKDAYS } from '@/asp/_lib/utils/weekdays';
 import type { CheckedFamily } from './CheckSchool';
 import type { WaitlistRow } from './page-data';
-import { SchoolFields, schoolPayload } from './SchoolFields';
+import { type ListedSchool, SchoolFields, schoolPayload } from './SchoolFields';
 
 type Named = { id: string; name: string };
 
@@ -16,7 +16,7 @@ interface WaitlistFormProps {
   entry?: WaitlistRow | undefined;
   /** A family just checked, carried into a new entry. */
   checked?: CheckedFamily | undefined;
-  schools: Named[];
+  schools: ListedSchool[];
   prospects: Named[];
   /** Every school, switched-off ones too: a typed name matching one is added to it. */
   known: Named[];

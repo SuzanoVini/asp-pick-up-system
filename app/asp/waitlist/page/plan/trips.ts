@@ -4,6 +4,7 @@ import {
   type DayCheck,
   type Drive,
   type Margins,
+  type Standing,
   type Trip,
   type Visit,
 } from './timetable';
@@ -22,19 +23,23 @@ export interface Child {
 
 export interface Place {
   key: string;
-  /** Already picked up from: no minimum to start. */
+  /** On the current routes: no minimum to start. */
   served: boolean;
+  /** Children already enrolled from it, who count towards the minimum. */
+  enrolled: number;
   /** Dismissal per weekday, minutes after midnight; missing = not known. */
   ready: Partial<Record<Weekday, number>>;
 }
 
 export interface Setup {
-  /** Each weekday's representative trips; a weekday without any route is absent. */
+  /** Each weekday's trips as they run now; a weekday without any route is absent. */
   days: Partial<Record<Weekday, Trip[]>>;
   drive: Drive;
   margins: Margins;
   minimum: number;
-  /** Children who choose their seats before the rest, in this order (offers, then moved up). */
+  /** Children already offered a place, oldest offer first: their seats are as good as taken. */
+  offered?: string[];
+  /** Children moved up by hand, who choose their seats before the rest, in this order. */
   first?: string[];
 }
 
@@ -44,6 +49,8 @@ export interface Seat {
   trip: string;
   /** Minutes the van is out for longer because of the stop these children were seated with. */
   extra: number;
+  /** On a van that stays at the gym today, so it takes one more driver. */
+  extraVan: boolean;
 }
 
 export type Days = Partial<Record<Weekday, Trip[]>>;
@@ -92,6 +99,8 @@ function withChildren(trip: Trip, visit: Visit, at: number): Visit[] {
 
 export interface Context {
   setup: Setup;
+  /** The trips as they run today, by trip id. */
+  today: Map<string, Standing>;
   children: Child[];
   /** Drive times a check needed but didn't have, as "from>to". */
   unknown: Set<string>;
@@ -104,7 +113,7 @@ export function tryTrip(on: On, visits: Visit[], context: Context): DayCheck {
   const van = on.trips
     .filter((other) => other.vehicleId === on.trip.vehicleId)
     .map((other) => (other.id === on.trip.id ? { ...other, visits } : other));
-  const check = checkVanDay(van, context.setup.drive, context.setup.margins);
+  const check = checkVanDay(van, context.setup.drive, context.setup.margins, context.today);
   if (!check.ok && check.reason === 'unknown') {
     for (const [from, to] of check.missing) {
       context.unknown.add(`${from}>${to}`);

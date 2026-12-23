@@ -4,17 +4,18 @@ import {
   childrenOf,
   coordinatesOf,
   driveFrom,
+  type EnrolledRow,
   type EntryRow,
   type PlanRow,
   type ProspectRow,
   placesOf,
-  representativeDays,
   type SchoolRow,
   toMinutes,
   tripNames,
   type VanRow,
 } from './build';
 import { automaticOrder, numbered, withMoved } from './order';
+import { standingWeek } from './standing';
 import { summarize } from './summary';
 import { GYM } from './timetable';
 import type { Child } from './trips';
@@ -22,6 +23,7 @@ import type { Child } from './trips';
 export interface PlanRules {
   today: string;
   boosterAge: number;
+  specialTimeWins: 'school' | 'student';
   usualDays: string[];
   newSchoolMinimum: number;
   classStart: string;
@@ -42,6 +44,7 @@ export interface PlanRows {
   plans: PlanRow[];
   vans: VanRow[];
   cache: CacheRow[];
+  enrolled: EnrolledRow[];
 }
 
 const minutesOf = (rules: PlanRules) => ({
@@ -75,7 +78,10 @@ function requeued(children: Child[], up: string[], down: Set<string>): Child[] {
 }
 
 type Allocation = ReturnType<typeof allocate>;
-type Seating = (first: string[], queue: (children: Child[]) => Child[]) => Allocation;
+type Seating = (
+  ahead: { offered: string[]; first: string[] },
+  queue: (children: Child[]) => Child[]
+) => Allocation;
 
 /**
  * Seats everyone and puts the waiting families in order. First as if nobody had been moved by hand:
@@ -87,7 +93,7 @@ function seatInOrder(entries: EntryRow[], rules: PlanRules, seat: Seating) {
   const inOrder = ({ fits }: Allocation) =>
     automaticOrder(entries, { fits: new Map(fits.map((f) => [f.child, f])), priority });
   const offered = offeredFirst(entries);
-  const plain = seat(offered, (children) => children);
+  const plain = seat({ offered, first: [] }, (children) => children);
   const automatic = numbered(inOrder(plain));
   const moved = withMoved(inOrder(plain)).filter((entry) => entry.manual_position !== null);
   if (moved.length === 0) {
@@ -96,7 +102,7 @@ function seatInOrder(entries: EntryRow[], rules: PlanRules, seat: Seating) {
   const shift = (entry: EntryRow) => (entry.manual_position ?? 0) - (automatic.get(entry.id) ?? 0);
   const up = moved.filter((entry) => shift(entry) < 0).map((entry) => entry.id);
   const down = new Set(moved.filter((entry) => shift(entry) > 0).map((entry) => entry.id));
-  const result = seat([...offered, ...up], (children) => requeued(children, up, down));
+  const result = seat({ offered, first: up }, (children) => requeued(children, up, down));
   return {
     result,
     automatic,
@@ -106,14 +112,18 @@ function seatInOrder(entries: EntryRow[], rules: PlanRules, seat: Seating) {
 }
 
 /**
- * The waitlist's seating plan: which waiting children fit on which weekday's route, school by
- * school, with reasons for the rest, everyone's place in line, and the drive times still to look up.
+ * The waitlist's seating plan: which waiting children fit in the empty seats of the routes that run
+ * today, school by school, with reasons for the rest, everyone's place in line, and the drive times
+ * still to look up.
  */
 export function planSchools(rows: PlanRows, rules: PlanRules) {
   const coordinates = coordinatesOf(rules.gym, rows.schools, rows.prospects);
-  const { days, dates } = representativeDays(rows.plans, rows.vans, rows.schools);
+  const { days, dates, served, unseated, assumed } = standingWeek(rows, rules);
   const children = childrenOf(rows.entries, rules);
-  const places = placesOf(children, rows.schools, rows.prospects);
+  const places = placesOf(children, rows.schools, rows.prospects, {
+    served,
+    enrolled: rows.enrolled,
+  });
   const margins = minutesOf(rules);
   const setup = {
     days,
@@ -121,8 +131,8 @@ export function planSchools(rows: PlanRows, rules: PlanRules) {
     margins,
     minimum: rules.newSchoolMinimum,
   };
-  const { result, automatic, order, unknown } = seatInOrder(rows.entries, rules, (first, queue) =>
-    allocate(queue(children), places, { ...setup, first })
+  const { result, automatic, order, unknown } = seatInOrder(rows.entries, rules, (ahead, queue) =>
+    allocate(queue(children), places, { ...setup, ...ahead })
   );
   const located = new Set(coordinates.keys());
   const schools = summarize(children, places, result, {
@@ -141,6 +151,12 @@ export function planSchools(rows: PlanRows, rules: PlanRules) {
     /** Schools (and the gym) that can't be measured: no place on the map. */
     unlocated: places.map((place) => place.key).filter((key) => !located.has(key)),
     routeDates: dates,
+    /** Schools an enrolled child is picked up from: the rest aren't served yet. */
+    served: [...served],
+    /** Pickups of enrolled children no route has ever taken, so their seats can't be counted. */
+    unseated,
+    /** Pickups of enrolled children away on the current sheet, counted on their usual van. */
+    assumed,
     trips: tripNames(days, rows.vans),
     /** The latest a van may be back, minutes after midnight. */
     deadline: margins.classStart - margins.readyMinutes,

@@ -77,9 +77,7 @@ async function placeMissing(run: Run) {
     ...inputs.entries
       .filter((entry) => ['waiting', 'offered'].includes(entry.status))
       .map((entry) => entry.school_id),
-    ...inputs.plans.flatMap((plan) =>
-      plan.asp_routes.flatMap((route) => route.asp_route_stops.map((stop) => stop.school_id))
-    ),
+    ...inputs.enrolled.map((child) => child.school_id),
   ]);
   for (const school of inputs.schools.filter((s) => unplaced(s) && used.has(s.id))) {
     const { address } = school;

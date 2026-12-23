@@ -1,4 +1,4 @@
-import { checkVanDay, type Drive, GYM, type Margins, type Trip } from '../timetable';
+import { checkVanDay, type Drive, GYM, type Margins, standingOf, type Trip } from '../timetable';
 
 const margins: Margins = {
   classStart: 945, // 3:45 pm
@@ -22,6 +22,7 @@ const trip = (run: number, visits: Trip['visits']): Trip => ({
   run,
   seats: 8,
   boosterSeats: 2,
+  idle: false,
   visits,
 });
 
@@ -75,5 +76,19 @@ describe('checkVanDay', () => {
       by: 4,
       atLeast: true,
     });
+  });
+
+  it('lets a route that is over the limit today take a child who makes it no later', () => {
+    const trips = [trip(1, [visit('a', 900), visit('b', 930)])];
+    const today = new Map(standingOf(trips, drive, margins));
+    expect(checkVanDay(trips, drive, margins, today)).toMatchObject({ ok: true });
+    const later = [trip(1, [visit('a', 900), visit('b', 932)])];
+    expect(checkVanDay(later, drive, margins, today)).toMatchObject({ reason: 'late', by: 7 });
+  });
+
+  it("asks for today's route first when its drive times aren't known", () => {
+    const today = new Map(standingOf([trip(1, [visit('c', 900)])], drive, margins));
+    const check = checkVanDay([trip(1, [visit('c', 941)])], drive, margins, today);
+    expect(check).toMatchObject({ reason: 'unknown' });
   });
 });
