@@ -62,16 +62,16 @@ export async function changeEnrollment(
   }
 }
 
-/** Everyone with a seat in a school year, now or starting later in it, with their days and school. */
-export async function getEnrolledChildren(supabase: Db, yearId: string) {
+/** The enrollments of some school years, cancelled ones too, with each child's name and birth date. */
+export async function getEnrolledChildren(supabase: Db, yearIds: string[]) {
   const { data, error } = await supabase
     .from('asp_enrollments')
     .select(
-      'id, student_id, status, start_date, end_date, contract_days, drop_off_days, school_id, dismissal_time, asp_students!inner(name, date_of_birth)'
+      'id, student_id, school_year_id, status, start_date, end_date, contract_days, drop_off_days, school_id, dismissal_time, closed_reason, asp_students!inner(name, date_of_birth)'
     )
-    .in('status', ['active', 'pending'])
-    .eq('school_year_id', yearId)
-    .eq('asp_students.drop_off_only', false);
+    .in('school_year_id', yearIds)
+    .eq('asp_students.drop_off_only', false)
+    .order('start_date');
   if (error) {
     throw error;
   }

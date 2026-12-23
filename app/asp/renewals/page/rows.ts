@@ -9,10 +9,13 @@ export type Answer = 'overdue' | 'waiting' | 'coming' | 'not_coming';
 
 /** Who finished a year: enrolled to its end, or until a membership that stopped just before it. */
 export function finishing(
-  enrollments: readonly Pick<
-    Enrollment,
-    'student_id' | 'school_year_id' | 'status' | 'end_date' | 'closed_reason'
-  >[],
+  enrollments: readonly {
+    student_id: string;
+    school_year_id: string;
+    status: string;
+    end_date: string;
+    closed_reason: string | null;
+  }[],
   year: { id: string; ends_on: string }
 ) {
   const last = addDays(year.ends_on, -14);

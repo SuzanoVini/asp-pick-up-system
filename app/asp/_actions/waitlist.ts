@@ -9,10 +9,10 @@ import { type WaitlistEntryInput, waitlistEntrySchema } from '@/asp/_lib/schemas
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
 import { createDistanceService } from '@/asp/_lib/services/distance';
 import { saveChild } from '@/asp/_lib/services/save-child';
-import { loadYear } from '@/asp/_lib/services/school-year';
+import { loadYear, type YearChoice } from '@/asp/_lib/services/school-year';
 import type { Db } from '@/asp/_lib/supabase/db';
+import { YEAR_IS_OVER } from '@/asp/_lib/supabase/errors';
 import { createClient } from '@/asp/_lib/supabase/server';
-import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
 import {
   createProspect,
@@ -20,7 +20,8 @@ import {
   findSchoolNamed,
   locateProspect,
 } from '@/asp/_lib/supabase/waitlist-plan';
-import { addDays, todayInTimeZone } from '@/asp/_lib/utils/dates';
+import { yearOn } from '@/asp/_lib/utils/school-year';
+import { leaving } from '@/asp/waitlist/page/plan/leaving';
 import { loadPlanInputs, planFrom } from '@/asp/waitlist/page/plan/load-plan';
 
 type Parsed = zod.infer<typeof waitlistEntrySchema>;
@@ -46,7 +47,7 @@ async function relocate(supabase: Db, corrected: Corrected) {
 
 type Corrected = { prospectId: string; address: string } | null;
 
-async function withSchool(supabase: Db, { newSchool, ...entry }: Parsed) {
+async function withSchool(supabase: Db, { newSchool, years: _years, ...entry }: Parsed) {
   if (!newSchool) {
     return { entry: { ...entry, school_name: null }, created: null, corrected: null as Corrected };
   }
@@ -95,6 +96,30 @@ const identitySchema = z.object({
   school_name: z.string().nullable(),
 });
 
+/** The lists a new entry goes on: one entry for each year asked for, tied to each other. */
+function listsFor(
+  { years, year, today }: Pick<YearChoice, 'years' | 'year' | 'today'>,
+  { years: asked, start_on: startOn }: Parsed
+) {
+  const open = asked
+    ? years.filter(({ id, ends_on }) => asked.includes(id) && ends_on >= today)
+    : [];
+  const chosen = asked ? open : [year];
+  if (chosen.length === 0) {
+    return { error: { _form: [YEAR_IS_OVER] } };
+  }
+  const starts = startOn ? yearOn(chosen, startOn) : null;
+  if (startOn && !starts) {
+    return { error: { start_on: ['Choose a day inside the school year'] } };
+  }
+  const request = chosen.length > 1 ? crypto.randomUUID() : null;
+  return chosen.map(({ id }) => ({
+    school_year_id: id,
+    start_on: starts?.id === id ? (startOn ?? null) : null,
+    request_id: request,
+  }));
+}
+
 export async function createWaitlistAction(form: WaitlistEntryInput) {
   const parsed = waitlistEntrySchema.safeParse(form);
   if (!parsed.success) {
@@ -102,18 +127,25 @@ export async function createWaitlistAction(form: WaitlistEntryInput) {
   }
   // A new entry is always waiting; reply_by only means something once it is offered.
   const supabase = await createClient();
-  const { year } = await loadYear(supabase);
+  const choice = await loadYear(supabase);
+  const lists = listsFor(choice, parsed.data);
+  if ('error' in lists) {
+    return lists;
+  }
   const { entry: withReply, created, corrected } = await withSchool(supabase, parsed.data);
   const { reply_by: _replyBy, ...entry } = withReply;
-  const data = await waitlistDb
-    .createWaitlistEntry(supabase, { ...entry, school_year_id: year.id })
+  await waitlistDb
+    .createWaitlistEntries(
+      supabase,
+      lists.map((list) => ({ ...entry, ...list }))
+    )
     .catch(async (error) => {
       await forgetNewSchool(supabase, created);
       throw error;
     });
   await relocate(supabase, corrected);
   revalidatePath('/asp/waitlist');
-  return { data };
+  return {};
 }
 
 /** A school not served yet that this save created, then failed: it isn't left behind. */
@@ -172,6 +204,7 @@ export async function updateWaitlistAction(
     .catch(() => false);
   if (saved) {
     await relocate(supabase, corrected);
+    await waitlistDb.updateTwinContacts(supabase, entryId);
   } else {
     // Refused or failed: a new school added just for this edit isn't left behind.
     await forgetNewSchool(supabase, created);
@@ -180,66 +213,6 @@ export async function updateWaitlistAction(
     !(saved && replyBy) || (await saveDeadline(supabase, entryId, details, replyBy));
   revalidatePath('/asp/waitlist');
   return saved && deadlineSaved ? {} : CHANGED;
-}
-
-/**
- * Runs something that takes a waiting entry off the list. Its place in line is noted on it first, so
- * the database can move up the families held by hand below it as the entry leaves; if it doesn't
- * leave after all, the note is taken back. With nobody held in place there is nothing to do.
- */
-async function leaving<T>(
-  supabase: Db,
-  entryId: string,
-  run: () => Promise<T>,
-  left: (result: T) => boolean
-): Promise<T> {
-  const inputs = await loadPlanInputs(supabase);
-  const held = inputs.entries.some((e) => e.status === 'waiting' && e.manual_position !== null);
-  const place = held ? planFrom(inputs).plan.places[entryId] : undefined;
-  if (place === undefined) {
-    return run();
-  }
-  const note = (position: number | null) =>
-    waitlistDb.updateWaitlistEntry(
-      supabase,
-      entryId,
-      { manual_position: position },
-      { from: ['waiting'] }
-    );
-  const before = inputs.entries.find((e) => e.id === entryId)?.manual_position ?? null;
-  await note(place);
-  let gone = false;
-  try {
-    const result = await run();
-    gone = left(result);
-    return result;
-  } finally {
-    if (!gone) {
-      await note(before);
-    }
-  }
-}
-
-/** Offers a waiting entry a place, with a date to answer by. */
-export async function offerWaitlistAction(entryId: string) {
-  const supabase = await createClient();
-  const { timezone, waitlistReplyDays } = await getSystemSettings(supabase);
-  const today = todayInTimeZone(timezone);
-  const offer = { offered_on: today, reply_by: addDays(today, waitlistReplyDays) };
-  const offered = await leaving(
-    supabase,
-    entryId,
-    () =>
-      waitlistDb.updateWaitlistEntry(
-        supabase,
-        entryId,
-        { status: 'offered', ...offer },
-        { from: ['waiting'] }
-      ),
-    (done) => done
-  );
-  revalidatePath('/asp/waitlist');
-  return offered ? {} : CHANGED;
 }
 
 export async function declineWaitlistAction(entryId: string) {
@@ -280,7 +253,7 @@ export async function moveWaitlistAction(entryId: string, position: number | nul
   } else {
     // ponytail: the list is checked again as it is saved, but not the children's details or the
     // routes. An edit in that instant can leave a neighbour one place off, put back by moving it.
-    const inputs = await loadPlanInputs(supabase);
+    const inputs = await loadPlanInputs(supabase, await waitlistDb.getEntryYear(supabase, entryId));
     const { places } = planFrom(inputs).plan;
     const waiting = inputs.entries.filter((entry) => entry.status === 'waiting');
     const seen = Object.fromEntries(waiting.map((entry) => [entry.id, entry.manual_position]));

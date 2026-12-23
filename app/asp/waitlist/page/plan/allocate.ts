@@ -70,7 +70,7 @@ interface Room {
 function bestMove(place: Place, day: Weekday, at: Room, context: Context) {
   const trips = at.days[day];
   const ready = place.ready[day];
-  const wanting = at.open.filter((child) => child.days.includes(day));
+  const wanting = place.stopped ? [] : at.open.filter((child) => child.days.includes(day));
   if (!trips || ready === undefined || wanting.length === 0) {
     return null;
   }

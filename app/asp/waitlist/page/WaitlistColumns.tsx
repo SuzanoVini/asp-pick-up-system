@@ -4,7 +4,7 @@ import { format, parseISO } from 'date-fns';
 import { ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react';
 import type { Column } from '@/asp/_components/ui/DataTable';
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
-import { DayMarks, FIT_LABELS } from './FitDays';
+import { DayMarks, FIT_LABELS, laterText } from './FitDays';
 import type { WaitlistData, WaitlistRow } from './page-data';
 import { entrySchool } from './school-name';
 
@@ -35,6 +35,9 @@ function ChildCell({ row }: { row: WaitlistRow }) {
     <div className="whitespace-normal">
       <span className="font-medium">{row.child_name}</span>
       {row.parent_name && <p className="text-xs text-[var(--muted)]">{row.parent_name}</p>}
+      {row.start_on && (
+        <p className="text-xs text-[var(--muted)]">From {shortDate(row.start_on)}</p>
+      )}
       {row.notes && <p className="text-xs text-[var(--muted)]">{row.notes}</p>}
       {row.tags.length > 0 && (
         <p className="mt-1 flex flex-wrap gap-1">
@@ -93,7 +96,10 @@ function FitCell({ row, actions }: { row: WaitlistRow; actions: RowActions }) {
   if (!OPEN.includes(row.status)) {
     return row.intended_days?.join(', ') || '-';
   }
-  const { label, style } = FIT_LABELS[row.fitLevel];
+  const { label: level, style } = FIT_LABELS[row.fitLevel];
+  // Never as good as certain while something it rests on can still change.
+  const open = row.assumes.length > 0 && ['all', 'some'].includes(row.fitLevel);
+  const label = open ? `${level}, to confirm` : level;
   return (
     <div className="space-y-1">
       <button
@@ -105,6 +111,7 @@ function FitCell({ row, actions }: { row: WaitlistRow; actions: RowActions }) {
         {label}
       </button>
       <DayMarks fit={row.fit} days={row.intended_days ?? []} />
+      {row.later && <p className="text-xs text-[var(--navy-ink)]">{laterText(row.later)}</p>}
     </div>
   );
 }
@@ -113,6 +120,9 @@ function StatusCell({ row, today }: { row: WaitlistRow; today: string }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <StatusBadge status={row.status} />
+      {row.status === 'offered' && row.offered_days && (
+        <span className="text-xs text-[var(--muted)]">{row.offered_days.join(', ')}</span>
+      )}
       {row.status === 'offered' && row.reply_by && (
         <span
           className={`text-xs ${row.reply_by < today ? 'font-medium text-red-700' : 'text-[var(--muted)]'}`}
@@ -127,9 +137,10 @@ function StatusCell({ row, today }: { row: WaitlistRow; today: string }) {
 const button = 'rounded px-2 py-1 text-xs';
 
 function ActionsCell({ row, actions }: { row: WaitlistRow; actions: RowActions }) {
+  const open = OPEN.includes(row.status);
   return (
     <div className="flex gap-1">
-      {row.status === 'waiting' && (
+      {row.status === 'waiting' && !row.isRequest && row.fit && (
         <button
           type="button"
           onClick={stop(() => actions.offer(row))}
@@ -138,7 +149,16 @@ function ActionsCell({ row, actions }: { row: WaitlistRow; actions: RowActions }
           Offer
         </button>
       )}
-      {OPEN.includes(row.status) && (row.school_id || row.prospect_id) && (
+      {row.isRequest && open && (
+        <button
+          type="button"
+          onClick={stop(() => actions.offer(row))}
+          className={`${button} bg-green-50 text-green-700 hover:bg-green-100`}
+        >
+          Accept
+        </button>
+      )}
+      {!row.isRequest && open && (row.school_id || row.prospect_id) && (
         // An older entry with only a typed school is linked to a school (edit) before enrolling.
         <button
           type="button"
@@ -148,7 +168,7 @@ function ActionsCell({ row, actions }: { row: WaitlistRow; actions: RowActions }
           Enroll
         </button>
       )}
-      {OPEN.includes(row.status) && (
+      {open && (
         <button
           type="button"
           onClick={stop(() => actions.decline(row))}

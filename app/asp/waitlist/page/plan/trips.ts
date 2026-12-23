@@ -27,6 +27,8 @@ export interface Place {
   served: boolean;
   /** Children already enrolled from it, who count towards the minimum. */
   enrolled: number;
+  /** The owner decided not to go there. */
+  stopped?: boolean;
   /** Dismissal per weekday, minutes after midnight; missing = not known. */
   ready: Partial<Record<Weekday, number>>;
 }

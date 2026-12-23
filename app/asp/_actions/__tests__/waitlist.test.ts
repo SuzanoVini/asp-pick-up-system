@@ -1,5 +1,21 @@
 jest.mock('@/asp/_lib/services/school-year', () => ({
-  loadYear: () => Promise.resolve({ year: { id: 'year' } }),
+  loadYear: () =>
+    Promise.resolve({
+      year: { id: 'year' },
+      today: '2027-03-01',
+      years: [
+        {
+          id: '80000000-0000-4000-8000-000000000001',
+          starts_on: '2026-09-01',
+          ends_on: '2027-06-30',
+        },
+        {
+          id: '80000000-0000-4000-8000-000000000002',
+          starts_on: '2027-09-01',
+          ends_on: '2028-06-30',
+        },
+      ],
+    }),
 }));
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('@/asp/_lib/supabase/server', () => ({
@@ -12,7 +28,9 @@ jest.mock('@/asp/_lib/supabase/waitlist', () => ({
   updateWaitlistEntry: jest.fn(),
   moveOnWaitlist: jest.fn(() => Promise.resolve(true)),
   deleteWaitlistEntry: jest.fn(() => Promise.resolve()),
-  createWaitlistEntry: jest.fn(() => Promise.reject(new Error('insert failed'))),
+  getEntryYear: jest.fn(() => Promise.resolve('2026')),
+  updateTwinContacts: jest.fn(() => Promise.resolve()),
+  createWaitlistEntries: jest.fn(() => Promise.reject(new Error('insert failed'))),
 }));
 jest.mock('@/asp/_lib/supabase/waitlist-plan', () => ({
   createProspect: jest.fn(() => Promise.resolve('70000000-0000-4000-8000-000000000001')),
@@ -45,9 +63,9 @@ import { loadPlanInputs, planFrom } from '@/asp/waitlist/page/plan/load-plan';
 import { measureDrives } from '@/asp/waitlist/page/plan/measure';
 import {
   createWaitlistAction,
+  declineWaitlistAction,
   deleteWaitlistAction,
   moveWaitlistAction,
-  offerWaitlistAction,
   updateWaitlistAction,
 } from '../waitlist';
 import { checkSchoolAction } from '../waitlist-check';
@@ -64,17 +82,17 @@ describe('waitlist actions', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('offers only a waiting entry, with a date to answer by', async () => {
+  it('declines only an open entry', async () => {
     update.mockResolvedValueOnce(true);
-    expect(await offerWaitlistAction(entryId)).toEqual({});
+    expect(await declineWaitlistAction(entryId)).toEqual({});
     expect(update).toHaveBeenCalledWith(
       {},
       entryId,
-      { status: 'offered', offered_on: '2026-12-18', reply_by: '2026-12-25' },
-      { from: ['waiting'] }
+      { status: 'declined' },
+      { from: ['waiting', 'offered'] }
     );
     update.mockResolvedValueOnce(false);
-    expect(await offerWaitlistAction(entryId)).toHaveProperty('error._form');
+    expect(await declineWaitlistAction(entryId)).toHaveProperty('error._form');
   });
 
   it('never changes status, and sets a reply-by date only on an offered entry', async () => {
@@ -192,12 +210,12 @@ describe('waitlist actions', () => {
       prospect_id: '70000000-0000-4000-8000-000000000009',
       unplaced: true,
     });
-    (waitlistDb.createWaitlistEntry as jest.Mock).mockResolvedValueOnce({ id: 'saved' });
+    (waitlistDb.createWaitlistEntries as jest.Mock).mockResolvedValueOnce(undefined);
     (planDb.locateProspect as jest.Mock).mockRejectedValueOnce(new Error('update failed'));
     const newSchool = { name: 'School New', address: '1 Test Street', dismissal_time: '15:05' };
     const result = await createWaitlistAction({ child_name: 'Kid One', new_school: newSchool });
     // Saved once: nothing for the owner to retry into a duplicate.
-    expect(result).toEqual({ data: { id: 'saved' } });
+    expect(result).toEqual({});
   });
 });
 
@@ -241,14 +259,11 @@ describe('places in line', () => {
     at(2);
     (loadPlanInputs as jest.Mock).mockResolvedValue(waiting(5));
     const changes = () => (update.mock.calls as unknown[][]).map((call) => call[2]);
-    await offerWaitlistAction(entryId);
-    expect(changes()).toEqual([
-      { manual_position: 2 },
-      expect.objectContaining({ status: 'offered' }),
-    ]);
+    await declineWaitlistAction(entryId);
+    expect(changes()).toEqual([{ manual_position: 2 }, { status: 'declined' }]);
     update.mockClear();
     update.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-    expect(await offerWaitlistAction(entryId)).toHaveProperty('error');
+    expect(await declineWaitlistAction(entryId)).toHaveProperty('error');
     expect(changes().at(-1)).toEqual({ manual_position: 5 });
     update.mockClear();
     (waitlistDb.deleteWaitlistEntry as jest.Mock).mockRejectedValueOnce(new Error('no'));
@@ -263,7 +278,7 @@ describe('checking a school for a family that is asking', () => {
 
   it('plans with the family counted in and stores nothing about it', async () => {
     (planDb.createProspect as jest.Mock).mockClear();
-    (waitlistDb.createWaitlistEntry as jest.Mock).mockClear();
+    (waitlistDb.createWaitlistEntries as jest.Mock).mockClear();
     (measureDrives as jest.Mock).mockResolvedValueOnce({
       plan: {
         fits: { lead: { child: 'lead', waitsForSchool: true, days: [] } },
@@ -282,10 +297,11 @@ describe('checking a school for a family that is asking', () => {
       {
         entry: expect.objectContaining({ prospect_id: 'lead', intended_days: ['Mon'] }) as unknown,
         prospect: expect.objectContaining({ lat: 49.2, lng: -123.1 }) as unknown,
-      }
+      },
+      undefined
     );
     expect(planDb.createProspect).not.toHaveBeenCalled();
-    expect(waitlistDb.createWaitlistEntry).not.toHaveBeenCalled();
+    expect(waitlistDb.createWaitlistEntries).not.toHaveBeenCalled();
   });
 
   it('asks for a school, a day and an address Google knows', async () => {
@@ -294,5 +310,34 @@ describe('checking a school for a family that is asking', () => {
     expect((await checkSchoolAction(days)).error).toBe('Pick a day');
     const lost = { ...ask, new_school: { ...newSchool, address: 'Nowhere' } };
     expect((await checkSchoolAction(lost)).error).toMatch("couldn't find that address");
+  });
+});
+
+describe('the lists a new family goes on', () => {
+  const [now, next] = [1, 2].map((n) => `80000000-0000-4000-8000-00000000000${n}`) as [
+    string,
+    string,
+  ];
+  const saved = () =>
+    ((waitlistDb.createWaitlistEntries as jest.Mock).mock.calls as unknown[][]).at(
+      -1
+    )?.[1] as object[];
+  beforeEach(() =>
+    (waitlistDb.createWaitlistEntries as jest.Mock).mockResolvedValueOnce(undefined)
+  );
+
+  it('ties the entries for two years, and starts later only in the year of that date', async () => {
+    const form = { child_name: 'Kid One', school_years: [now, next], start_on: '2027-10-04' };
+    expect(await createWaitlistAction(form)).toEqual({});
+    const [first, second] = saved() as { request_id: string }[];
+    expect(first).toMatchObject({ school_year_id: now, start_on: null });
+    expect(second).toMatchObject({ school_year_id: next, start_on: '2027-10-04' });
+    expect(first?.request_id).toBeTruthy();
+    expect(second?.request_id).toBe(first?.request_id);
+  });
+
+  it('refuses a start outside the year', async () => {
+    const form = { child_name: 'Kid One', school_years: [now], start_on: '2027-07-04' };
+    expect(await createWaitlistAction(form)).toHaveProperty('error.start_on');
   });
 });

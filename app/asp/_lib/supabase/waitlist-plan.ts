@@ -102,15 +102,22 @@ export async function getSchoolsForPlan(supabase: Db) {
   return data;
 }
 
-/** Recent plans with their trips and seated children, newest first: enough to find each weekday's. */
-export async function getRecentPlans(supabase: Db) {
-  const { data, error } = await supabase
+/**
+ * Plans with their trips and seated children, newest first: the latest ones, enough to find each
+ * weekday's, or only those of one week.
+ */
+export async function getRecentPlans(supabase: Db, week?: { from: string; to: string }) {
+  let query = supabase
     .from('asp_route_plans')
     .select(
       'plan_date, asp_routes(id, vehicle_id, run_number, asp_route_stops(student_id, school_id, order_index, dismissal_time_snapshot))'
     )
     .order('plan_date', { ascending: false })
     .limit(40);
+  if (week) {
+    query = query.gte('plan_date', week.from).lte('plan_date', week.to);
+  }
+  const { data, error } = await query;
   if (error) {
     throw error;
   }

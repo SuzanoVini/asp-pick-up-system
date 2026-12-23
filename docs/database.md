@@ -98,6 +98,12 @@ Every day is read "as on that date": `asp_children_on(date)` in the database and
 
 ---
 
+### Offers and the list of each year
+
+`asp_seats_stamp` sums up what a year's seats rest on. It is read before working out who fits; `asp_offer_place` and `asp_accept_place` lock the year and save nothing when it has changed. When a year ends, `asp_refresh_statuses` moves the families still waiting to the next list (`carried_over`).
+
+---
+
 ### asp_enrollments
 
 Enrollment contracts linking students to contracted pickup days.
@@ -344,6 +350,7 @@ Pre-enrollment waitlist for prospective students.
 | student_id | uuid | The child, when we know them (same name and birth date) |
 | wanted_days | text[] | Set on an enrolled child's request: the whole week asked for |
 | offered_days | text[] | The days offered. NULL = every day asked for |
+| carried_over | boolean | Moved here from a list that ended |
 | start_on, request_id | date, uuid | A later start; the same family's entry for another year |
 | manual_position | integer | Place in line held by hand. Null = placed by route fit. CHECK >= 1 |
 

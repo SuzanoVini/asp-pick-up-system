@@ -6,15 +6,17 @@ import {
   declineWaitlistAction,
   deleteWaitlistAction,
   enrollFromWaitlistAction,
-  offerWaitlistAction,
 } from '@/asp/_actions/waitlist';
 import { ConfirmDialog } from '@/asp/_components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { FilterTabs } from '@/asp/_components/ui/FilterTabs';
 import { AddChildForm } from '@/asp/students/page/AddChildForm';
 import { type CheckedFamily, CheckSchool } from './CheckSchool';
+import { OfferForm } from './OfferForm';
 import { PositionDetail } from './PositionDetail';
 import type { WaitlistData, WaitlistRow } from './page-data';
+import { daysAsked } from './plan/build';
+import { daysWithSeat } from './plan/outlook';
 import { RouteStatus } from './RouteStatus';
 import { SchoolsPlanView } from './SchoolsPlanView';
 import { useWaitlistChanges } from './useWaitlistChanges';
@@ -37,7 +39,8 @@ function childFromEntry(entry: WaitlistRow, data: WaitlistData) {
     name: entry.child_name,
     date_of_birth: entry.date_of_birth ?? '',
     school_id: active ? (entry.school_id ?? '') : '',
-    contract_days: entry.intended_days?.length ? entry.intended_days : data.newChild.contract_days,
+    contract_days: daysAsked(entry, data.newChild.contract_days) as string[],
+    ...(entry.start_on && { start_date: entry.start_on }),
     parent1_name: entry.parent_name ?? '',
     parent1_email: entry.parent_email ?? '',
     parent1_phone: entry.parent_phone ?? '',
@@ -96,6 +99,23 @@ function ViewSwitch(props: { bySchool: boolean; onChange: (bySchool: boolean) =>
   );
 }
 
+/** Places already given that no longer hold: an owner decides, nothing is cancelled. */
+function Broken({ promises }: { promises: string[] }) {
+  if (promises.length === 0) {
+    return null;
+  }
+  return (
+    <section className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-900">
+      <h2 className="mb-1 text-sm font-semibold">Promised, but no longer fits</h2>
+      <ul className="space-y-1">
+        {promises.map((promise) => (
+          <li key={promise}>{promise}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function WaitlistList(data: WaitlistData) {
   const [mode, setMode] = useState<Mode>({ kind: 'list' });
   const [deleting, setDeleting] = useState<WaitlistRow | null>(null);
@@ -103,7 +123,10 @@ export function WaitlistList(data: WaitlistData) {
   const [bySchool, setBySchool] = useState(false);
   const [explained, setExplained] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const { error, setError, run, move, moving, looking, measured, lookUp } = useWaitlistChanges();
+  const [offering, setOffering] = useState<string | null>(null);
+  const { error, setError, run, move, moving, looking, measured, lookUp } = useWaitlistChanges(
+    data.year
+  );
   const close = () => setMode({ kind: 'list' });
 
   const columns = waitlistColumns(data, {
@@ -113,7 +136,10 @@ export function WaitlistList(data: WaitlistData) {
       setError('');
       setExplained(row.id);
     },
-    offer: (row) => void run(offerWaitlistAction(row.id)),
+    offer: (row) => {
+      setError('');
+      setOffering(row.id);
+    },
     decline: (row) => void run(declineWaitlistAction(row.id)),
     enroll: (entry) => setMode({ kind: 'enroll', entry }),
     edit: (entry) => setMode({ kind: 'edit', entry }),
@@ -128,6 +154,8 @@ export function WaitlistList(data: WaitlistData) {
         schools={data.schools}
         prospects={data.prospects}
         known={Object.entries(data.schoolNames).map(([id, name]) => ({ id, name }))}
+        lists={data.lists}
+        list={data.yearId}
         // A new school or a change of days may need drive times: they are looked up right away.
         onSaved={lookUp}
         onClose={close}
@@ -139,9 +167,11 @@ export function WaitlistList(data: WaitlistData) {
   }
 
   const detail = data.entries.find((entry) => entry.id === explained);
+  const offered = data.entries.find((entry) => entry.id === offering);
   const shown = filter === 'all' ? data.entries : data.entries.filter((e) => e.status === filter);
   return (
     <div>
+      <Broken promises={data.broken} />
       <RouteStatus data={data} looking={looking} message={measured} onLookUp={lookUp} />
       <ViewSwitch bySchool={bySchool} onChange={setBySchool} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -180,6 +210,15 @@ export function WaitlistList(data: WaitlistData) {
           error={error}
           onMove={(position) => move(detail, position)}
           onClose={() => setExplained(null)}
+        />
+      )}
+      {offered && (
+        <OfferForm
+          // Worked out again after a refused offer: the ticks start from the new answer.
+          key={daysWithSeat(offered.fit).join()}
+          row={offered}
+          data={data}
+          onClose={() => setOffering(null)}
         />
       )}
       {checking && (

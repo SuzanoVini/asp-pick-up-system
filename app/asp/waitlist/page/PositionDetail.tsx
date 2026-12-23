@@ -1,9 +1,10 @@
 'use client';
 
 import { format, parseISO } from 'date-fns';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useState, useTransition } from 'react';
+import { whoseSeatAction } from '@/asp/_actions/waitlist-offers';
 import { Modal } from '@/asp/_components/ui/Modal';
-import { FIT_LABELS, FitTable } from './FitDays';
+import { FIT_LABELS, FitTable, laterText } from './FitDays';
 import type { WaitlistData, WaitlistRow } from './page-data';
 import { entrySchool, schoolNameOf } from './school-name';
 
@@ -85,6 +86,47 @@ function Criteria({ row, data }: { row: WaitlistRow; data: WaitlistData }) {
   );
 }
 
+/** What would make room, whose seat it could be, and what the answer takes for granted. */
+function Room({ row, data }: { row: WaitlistRow; data: WaitlistData }) {
+  const [names, setNames] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [asking, startAsking] = useTransition();
+  if (!row.later && row.assumes.length === 0) {
+    return null;
+  }
+  const ask = () =>
+    startAsking(async () => {
+      const found = await whoseSeatAction(row.id).catch(() => null);
+      setFailed(found === null);
+      setNames(found);
+    });
+  return (
+    <section className="space-y-1 text-sm">
+      {row.later && <p className="font-medium">{laterText(row.later)}.</p>}
+      {row.later?.kind === 'renew' && !names && (
+        <button type="button" onClick={ask} disabled={asking} className="btn btn-secondary">
+          {asking ? 'Checking each family…' : `Whose seat? (${data.unanswered} unanswered)`}
+        </button>
+      )}
+      <div aria-live="polite">
+        {failed && <p className="text-red-700">The check did not finish. Try again.</p>}
+        {names && (
+          <p>
+            {names.length > 0
+              ? `Any one of these is enough: ${names.join(', ')}.`
+              : 'It takes more than one family not coming back.'}
+          </p>
+        )}
+      </div>
+      {row.assumes.map((text) => (
+        <p key={text} className="text-[var(--muted)]">
+          {text}
+        </p>
+      ))}
+    </section>
+  );
+}
+
 interface PositionDetailProps {
   row: WaitlistRow;
   data: WaitlistData;
@@ -123,6 +165,7 @@ export function PositionDetail({ row, data, busy, error, onMove, onClose }: Posi
           <h3 className="mb-2 text-sm">What decides the position</h3>
           <Criteria row={row} data={data} />
         </section>
+        <Room row={row} data={data} />
         <section>
           <h3 className="mb-1 text-sm">Day by day</h3>
           {row.fit ? (

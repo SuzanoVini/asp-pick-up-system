@@ -25,6 +25,7 @@ export interface PlanRules {
   boosterAge: number;
   specialTimeWins: 'school' | 'student';
   usualDays: string[];
+  sheetsUntil?: string;
   newSchoolMinimum: number;
   classStart: string;
   readyMinutes: number;
@@ -93,7 +94,11 @@ function seatInOrder(entries: EntryRow[], rules: PlanRules, seat: Seating) {
   const inOrder = ({ fits }: Allocation) =>
     automaticOrder(entries, { fits: new Map(fits.map((f) => [f.child, f])), priority });
   const offered = offeredFirst(entries);
-  const plain = seat({ offered, first: [] }, (children) => children);
+  // A child already enrolled who asks for more goes ahead of new families.
+  const requests = entries
+    .filter((entry) => entry.status === 'waiting' && entry.wanted_days)
+    .map((entry) => entry.id);
+  const plain = seat({ offered, first: requests }, (children) => children);
   const automatic = numbered(inOrder(plain));
   const moved = withMoved(inOrder(plain)).filter((entry) => entry.manual_position !== null);
   if (moved.length === 0) {
@@ -102,7 +107,9 @@ function seatInOrder(entries: EntryRow[], rules: PlanRules, seat: Seating) {
   const shift = (entry: EntryRow) => (entry.manual_position ?? 0) - (automatic.get(entry.id) ?? 0);
   const up = moved.filter((entry) => shift(entry) < 0).map((entry) => entry.id);
   const down = new Set(moved.filter((entry) => shift(entry) > 0).map((entry) => entry.id));
-  const result = seat({ offered, first: up }, (children) => requeued(children, up, down));
+  const result = seat({ offered, first: [...up, ...requests] }, (children) =>
+    requeued(children, up, down)
+  );
   return {
     result,
     automatic,
@@ -118,7 +125,7 @@ function seatInOrder(entries: EntryRow[], rules: PlanRules, seat: Seating) {
  */
 export function planSchools(rows: PlanRows, rules: PlanRules) {
   const coordinates = coordinatesOf(rules.gym, rows.schools, rows.prospects);
-  const { days, dates, served, unseated, assumed } = standingWeek(rows, rules);
+  const { days, dates, served, unseated, assumed, over } = standingWeek(rows, rules);
   const children = childrenOf(rows.entries, rules);
   const places = placesOf(children, rows.schools, rows.prospects, {
     served,
@@ -157,6 +164,8 @@ export function planSchools(rows: PlanRows, rules: PlanRules) {
     unseated,
     /** Pickups of enrolled children away on the current sheet, counted on their usual van. */
     assumed,
+    /** Trips with more enrolled children than seats. */
+    over,
     trips: tripNames(days, rows.vans),
     /** The latest a van may be back, minutes after midnight. */
     deadline: margins.classStart - margins.readyMinutes,
