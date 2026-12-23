@@ -62,23 +62,18 @@ export async function changeEnrollment(
   }
 }
 
-/** Everyone enrolled for pickup, now or starting soon, with their weekdays and school. */
-export async function getEnrolledChildren(supabase: Db) {
+/** Everyone with a seat in a school year, now or starting later in it, with their days and school. */
+export async function getEnrolledChildren(supabase: Db, yearId: string) {
   const { data, error } = await supabase
     .from('asp_enrollments')
     .select(
-      'student_id, end_date, contract_days, drop_off_days, asp_students!inner(school_id, status, date_of_birth, dismissal_time)'
+      'id, student_id, status, start_date, end_date, contract_days, drop_off_days, school_id, dismissal_time, asp_students!inner(name, date_of_birth)'
     )
     .in('status', ['active', 'pending'])
-    .in('asp_students.status', ['active', 'pending'])
+    .eq('school_year_id', yearId)
     .eq('asp_students.drop_off_only', false);
   if (error) {
     throw error;
   }
-  return data.map(({ asp_students: child, ...enrollment }) => ({
-    ...enrollment,
-    school_id: child.school_id,
-    date_of_birth: child.date_of_birth,
-    dismissal_time: child.dismissal_time,
-  }));
+  return data.map(({ asp_students: child, ...enrollment }) => ({ ...enrollment, ...child }));
 }
