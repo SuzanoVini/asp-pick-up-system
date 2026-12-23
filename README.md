@@ -85,6 +85,19 @@ The waitlist does the same for everyone on it, and puts the families who fit bes
 
 Drive times are saved and looked up only when the owner asks, within a daily limit, so it all runs on Google's free key.
 
+### Next school year, without touching today
+
+Planning September starts in spring, while this year's vans are still running. The owner starts next year with one button: every child keeps the same school and days, with the seat held until the family answers. Days, schools, pickup times and vans can then change for next year alone, because every day is read as it stands on that date.
+
+![Renewals for next year: who has answered, who hasn't, and what still has to be confirmed](docs/media/renewals.png)
+
+- **The waitlist has a year too.** Families asking for September are measured against the seats held for September. When one doesn't fit, it says what would make room: a child whose last day is known, or a family that hasn't answered.
+- **An offer is worked out again when it is saved,** so two offers can't take the same seat, and one that no longer fits is named at the top.
+- **One page lists what is still open** before the first pickup: answers, paperwork, school times, days off, vans, drivers, and the week the first routes are copied from.
+- **Someone always turns up unannounced.** The day's board names the children whose families never answered; one click records the answer and seats the child.
+
+![Year Opening: what is done and what is still open before the first pickup](docs/media/year-opening.png)
+
 ### In step with the gym
 
 The program shares its database with the gym's own management app. When a member cancels there, the dashboard says who is leaving and when, but the child stays on the routes until the membership system actually drops them. That system sends no word when a cancellation is undone, so waiting for the drop is what keeps an undone one from costing a child a pick-up. Children who leave move to Former Students by themselves.
