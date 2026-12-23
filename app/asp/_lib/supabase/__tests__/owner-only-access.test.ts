@@ -65,6 +65,9 @@ async function fillEveryTable(db: PGlite) {
     INSERT INTO asp_sync_events(event_type, source_system) VALUES ('test', 'test');
     INSERT INTO asp_gym_exits(cancellation_id, student_id, enrollment_id, last_day, state)
       SELECT gen_random_uuid(), student_id, id, '2026-07-06', 'ended' FROM asp_enrollments;
+    INSERT INTO asp_gym_signups(enrollment_id, student_id, signup_id, made_on)
+      SELECT id, student_id, gen_random_uuid(), '2026-07-06' FROM asp_enrollments
+      ON CONFLICT DO NOTHING;
     INSERT INTO asp_gym_ends(enrollment_id) SELECT id FROM asp_enrollments;
     INSERT INTO asp_school_year_schools(school_year_id, school_id)
       SELECT id, '${ids.school}' FROM asp_school_years ON CONFLICT DO NOTHING;

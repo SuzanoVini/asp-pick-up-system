@@ -384,6 +384,28 @@ export type Database = {
           { foreignKeyName: 'asp_gym_exits_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
         ];
       };
+      asp_gym_signups: {
+        Row: {
+          enrollment_id: string;
+          made_on: string;
+          signup_id: string;
+          student_id: string;
+        };
+        Insert: {
+          enrollment_id: string;
+          made_on: string;
+          signup_id: string;
+          student_id: string;
+        };
+        Update: {
+          enrollment_id?: string | undefined;
+          made_on?: string | undefined;
+          signup_id?: string | undefined;
+          student_id?: string | undefined;
+        };
+        Relationships: [
+        ];
+      };
       asp_map_calls: {
         Row: {
           calls: number;
@@ -1432,22 +1454,37 @@ export type Database = {
       };
       signups: {
         Row: {
+          created_at: string | null;
+          first_payment_date: string | null;
           id: string;
           membership: string | null;
           membership_date: string | null;
+          month: string | null;
           name: string;
+          notes: string | null;
+          updated_at: string | null;
         };
         Insert: {
+          created_at?: string | null | undefined;
+          first_payment_date?: string | null | undefined;
           id?: string | undefined;
           membership?: string | null | undefined;
           membership_date?: string | null | undefined;
+          month?: string | null | undefined;
           name: string;
+          notes?: string | null | undefined;
+          updated_at?: string | null | undefined;
         };
         Update: {
+          created_at?: string | null | undefined;
+          first_payment_date?: string | null | undefined;
           id?: string | undefined;
           membership?: string | null | undefined;
           membership_date?: string | null | undefined;
+          month?: string | null | undefined;
           name?: string | undefined;
+          notes?: string | null | undefined;
+          updated_at?: string | null | undefined;
         };
         Relationships: [
         ];

@@ -100,7 +100,7 @@ Planning September starts in spring, while this year's vans are still running. T
 
 ### In step with the gym
 
-The program shares its database with the gym's own management app. When a member cancels there, the dashboard says who is leaving and when, but the child stays on the routes until the membership system actually drops them. That system sends no word when a cancellation is undone, so waiting for the drop is what keeps an undone one from costing a child a pick-up. Children who leave move to Former Students by themselves.
+The program shares its database with the gym's own management app. When a member cancels there, the dashboard says who is leaving and when, but the child stays on the routes until the membership system actually drops them. That system sends no word when a cancellation is undone, so waiting for the drop is what keeps an undone one from costing a child a pick-up. Children who leave move to Former Students by themselves. The other way round, enrolling a child here adds their sign-up in the gym app, unless it is already there.
 
 ![The dashboard's notices from the gym app: who is leaving, who signed up, who may be staying](docs/media/gym-link.png)
 
