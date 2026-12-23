@@ -2,7 +2,7 @@
 
 import { ChevronDown, Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { loadCollapsedGroups, saveCollapsedGroups } from './collapsed-groups-storage';
 import { DAILY_NAV_ITEMS, DASHBOARD_NAV_ITEM, NAV_GROUPS, type NavItem } from './navigation';
@@ -20,9 +20,10 @@ function NavLink({
   railed?: boolean;
 }) {
   const Icon = item.icon;
+  const year = useSearchParams().get('year');
   return (
     <Link
-      href={item.href}
+      href={item.byYear && year ? `${item.href}?year=${year}` : item.href}
       // Hovering loads the whole page ahead, so the click shows it at once. The app router's Link
       // takes this, but next/link's types do not list it yet.
       {...{ unstable_dynamicOnHover: true }}

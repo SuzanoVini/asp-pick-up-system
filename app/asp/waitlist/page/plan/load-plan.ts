@@ -1,3 +1,4 @@
+import { loadYear } from '@/asp/_lib/services/school-year';
 import type { Db } from '@/asp/_lib/supabase/db';
 import { getEnrolledChildren } from '@/asp/_lib/supabase/enrollments';
 import { getMapCallsToday } from '@/asp/_lib/supabase/map-calls';
@@ -19,6 +20,7 @@ export interface Lead {
 
 /** Everything the seating plan reads. */
 export async function loadPlanInputs(supabase: Db) {
+  const { year } = await loadYear(supabase);
   const [entries, settings, schools, prospects, plans, vans, cache, parents, mapCalls, enrolled] =
     await Promise.all([
       getWaitlist(supabase),
@@ -30,7 +32,7 @@ export async function loadPlanInputs(supabase: Db) {
       planDb.getDriveTimes(supabase),
       getActiveParentContacts(supabase),
       getMapCallsToday(supabase),
-      getEnrolledChildren(supabase),
+      getEnrolledChildren(supabase, year.id),
     ]);
   // Older entries with only a typed school count for the listed school of that name.
   const listed = schools.filter((school) => school.status === 'active');

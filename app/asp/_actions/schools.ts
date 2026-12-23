@@ -1,11 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { z } from 'zod';
 import { logger } from '@/asp/_lib/logger';
 import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
 import { createSchoolSchema, updateSchoolSchema } from '@/asp/_lib/schemas/school';
 import { createDistanceService, hasMapsKey, type LatLng } from '@/asp/_lib/services/distance';
+import { loadYear } from '@/asp/_lib/services/school-year';
 import type { Db } from '@/asp/_lib/supabase/db';
+import { refusable, refusal, YEAR_IS_OVER } from '@/asp/_lib/supabase/errors';
+import { saveYearSchool } from '@/asp/_lib/supabase/school-years';
 import * as schoolsDb from '@/asp/_lib/supabase/schools';
 import { createClient } from '@/asp/_lib/supabase/server';
 
@@ -82,7 +86,39 @@ export async function createSchoolAction(formData: Record<string, unknown>) {
   return { data };
 }
 
-export async function updateSchoolAction(id: string, formData: Record<string, unknown>) {
+function splitTimes<T extends z.infer<typeof updateSchoolSchema>>(input: T) {
+  const { standard_dismissal_time, early_dismissal_time, weekday_dismissal_times, ...rest } = input;
+  const times = {
+    standard_dismissal_time: standard_dismissal_time ?? null,
+    early_dismissal_time: early_dismissal_time ?? null,
+    weekday_dismissal_times: weekday_dismissal_times ?? {},
+  };
+  return { rest, times };
+}
+
+async function saveYearTimes(
+  supabase: Db,
+  save: { yearId: string; schoolId: string; times: ReturnType<typeof splitTimes>['times'] }
+) {
+  const { years, today } = await loadYear(supabase);
+  const year = years.find((item) => item.id === save.yearId);
+  if (!year || year.ends_on < today) {
+    throw refusal(YEAR_IS_OVER);
+  }
+  await saveYearSchool(supabase, {
+    school_year_id: year.id,
+    school_id: save.schoolId,
+    ...save.times,
+    confirmed_on: today,
+  });
+}
+
+/** Saves a school. With a year that isn't the current one, its times are saved for that year only. */
+export async function updateSchoolAction(
+  id: string,
+  formData: Record<string, unknown>,
+  yearId?: string
+) {
   const parsed = updateSchoolSchema.safeParse(formData);
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
@@ -104,7 +140,14 @@ export async function updateSchoolAction(id: string, formData: Record<string, un
     };
   }
 
-  const data = await schoolsDb.updateSchool(supabase, id, input);
+  const { rest, times } = splitTimes(input);
+  if (yearId) {
+    const saved = await refusable(() => saveYearTimes(supabase, { yearId, schoolId: id, times }));
+    if ('error' in saved) {
+      return saved;
+    }
+  }
+  const data = await schoolsDb.updateSchool(supabase, id, yearId ? rest : input);
   await recalculatePlans(supabase);
 
   revalidatePath('/asp/schools');

@@ -16,29 +16,37 @@ const MAX_DAYS = 60;
 
 type Baseline = Omit<AttendanceInput, 'date' | 'overrides'>;
 
+/** Who has another status with the extra rules than without, on a date. */
+function changesOn(date: string, baseline: Baseline, extra: readonly CalendarRule[]) {
+  const before = computeAttendance({ ...baseline, date, overrides: [] });
+  const rules = [...baseline.rules, ...extra];
+  const after = computeAttendance({ ...baseline, rules, date, overrides: [] });
+  // Both come in the order of the students.
+  return baseline.students.flatMap(({ id, name }, index) => {
+    const from = before[index]?.status;
+    const to = after[index]?.status;
+    return from && to && from !== to ? [{ id, name, from, to }] : [];
+  });
+}
+
 /** Compares each day with and without the rule. */
 export function findAffected(
-  baseline: Baseline,
+  /** The children and rules as they are on a date. */
+  baselineOn: (date: string) => Baseline,
   rule: CalendarRule,
   today: string,
   copies: readonly CalendarRule[] = []
 ) {
   const affected = new Map<string, AffectedStudent>();
-  const names = new Map(baseline.students.map((student) => [student.id, student.name]));
-  const withRule = { ...baseline, rules: [...baseline.rules, rule, ...copies] };
   let date = rule.startDate > today ? rule.startDate : today;
 
   for (let day = 0; day < MAX_DAYS && date <= rule.endDate; day += 1, date = addDays(date, 1)) {
-    const before = computeAttendance({ ...baseline, date, overrides: [] });
-    const after = computeAttendance({ ...withRule, date, overrides: [] });
-    for (const [index, { studentId, status }] of after.entries()) {
-      const from = before[index]?.status;
-      const known = affected.get(studentId);
-      if (known && from !== status) {
+    for (const { id, ...change } of changesOn(date, baselineOn(date), [rule, ...copies])) {
+      const known = affected.get(id);
+      if (known) {
         known.days += 1;
-      } else if (from && from !== status) {
-        const name = names.get(studentId) ?? '';
-        affected.set(studentId, { name, firstDate: date, days: 1, from, to: status });
+      } else {
+        affected.set(id, { ...change, firstDate: date, days: 1 });
       }
     }
   }
@@ -63,8 +71,8 @@ export async function previewRule(
   replacesId: string | undefined,
   alsoFor: readonly string[] = []
 ) {
-  const { input, rows } = await loadAttendanceInput(supabase);
-  const rules = input.rules.filter((rule) => rule.id !== replacesId);
+  const { on, calendarRules, settings } = await loadAttendanceInput(supabase);
+  const rules = calendarRules.filter((rule) => rule.id !== replacesId);
   const rule: CalendarRule = {
     id: 'preview',
     ruleType: form.rule_type,
@@ -89,5 +97,6 @@ export async function previewRule(
     }
     return [];
   });
-  return findAffected({ ...input, rules }, rule, todayInTimeZone(rows.settings.timezone), copies);
+  const today = todayInTimeZone(settings.timezone);
+  return findAffected((date) => ({ ...on(date).input, rules }), rule, today, copies);
 }

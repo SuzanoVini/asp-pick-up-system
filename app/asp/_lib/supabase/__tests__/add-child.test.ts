@@ -60,4 +60,17 @@ describe('adding a child', () => {
     );
     expect(count.count).toBe(0);
   });
+
+  it('gives a returning child a new enrollment, not a second record', async () => {
+    const first = await add(db);
+    await db.exec(`UPDATE asp_enrollments SET end_date = '2099-02-01'`);
+    expect(await add(db, { ...enrollment, start_date: '2099-03-02' })).toBe(first);
+    const counts = await queryOne(
+      db,
+      `SELECT (SELECT count(*)::int FROM asp_students) AS children,
+        (SELECT count(*)::int FROM asp_enrollments) AS enrollments,
+        (SELECT count(*)::int FROM asp_guardians) AS parents`
+    );
+    expect(counts).toEqual({ children: 1, enrollments: 2, parents: 2 });
+  });
 });

@@ -200,48 +200,90 @@ export type Database = {
       };
       asp_enrollments: {
         Row: {
+          answered_on: string | null;
+          asked_on: string | null;
+          closed_reason: 'not_returning' | 'no_reply' | 'left' | 'mistake' | null;
           contract_days: string[];
           created_at: string;
           created_by: string | null;
+          dismissal_time: string | null;
           drop_off_days: string[];
-          end_date: string | null;
+          early_dismissal_time: string | null;
+          end_date: string;
+          first_pickup_date: string | null;
+          home_address: string | null;
           id: string;
           notes: string | null;
+          paperwork_done_on: string | null;
+          renewed_from: string | null;
+          reply_by: string | null;
+          school_id: string;
+          school_year_id: string;
           start_date: string;
           status: 'pending' | 'active' | 'cancelled';
           student_id: string;
           updated_at: string;
           updated_by: string | null;
+          uses_home_drop_off: boolean;
         };
         Insert: {
+          answered_on?: string | null | undefined;
+          asked_on?: string | null | undefined;
+          closed_reason?: 'not_returning' | 'no_reply' | 'left' | 'mistake' | null | undefined;
           contract_days: string[];
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          dismissal_time?: string | null | undefined;
           drop_off_days?: string[] | undefined;
-          end_date?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          end_date: string;
+          first_pickup_date?: string | null | undefined;
+          home_address?: string | null | undefined;
           id?: string | undefined;
           notes?: string | null | undefined;
+          paperwork_done_on?: string | null | undefined;
+          renewed_from?: string | null | undefined;
+          reply_by?: string | null | undefined;
+          school_id: string;
+          school_year_id: string;
           start_date: string;
           status?: 'pending' | 'active' | 'cancelled' | undefined;
           student_id: string;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
+          uses_home_drop_off?: boolean | undefined;
         };
         Update: {
+          answered_on?: string | null | undefined;
+          asked_on?: string | null | undefined;
+          closed_reason?: 'not_returning' | 'no_reply' | 'left' | 'mistake' | null | undefined;
           contract_days?: string[] | undefined;
           created_at?: string | undefined;
           created_by?: string | null | undefined;
+          dismissal_time?: string | null | undefined;
           drop_off_days?: string[] | undefined;
-          end_date?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          end_date?: string | undefined;
+          first_pickup_date?: string | null | undefined;
+          home_address?: string | null | undefined;
           id?: string | undefined;
           notes?: string | null | undefined;
+          paperwork_done_on?: string | null | undefined;
+          renewed_from?: string | null | undefined;
+          reply_by?: string | null | undefined;
+          school_id?: string | undefined;
+          school_year_id?: string | undefined;
           start_date?: string | undefined;
           status?: 'pending' | 'active' | 'cancelled' | undefined;
           student_id?: string | undefined;
           updated_at?: string | undefined;
           updated_by?: string | null | undefined;
+          uses_home_drop_off?: boolean | undefined;
         };
         Relationships: [
+          { foreignKeyName: 'asp_enrollments_renewed_from_fkey'; columns: ['renewed_from']; isOneToOne: false; referencedRelation: 'asp_enrollments'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_enrollments_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_enrollments_school_year_id_fkey'; columns: ['school_year_id']; isOneToOne: false; referencedRelation: 'asp_school_years'; referencedColumns: ['id'] },
           { foreignKeyName: 'asp_enrollments_student_id_fkey'; columns: ['student_id']; isOneToOne: false; referencedRelation: 'asp_students'; referencedColumns: ['id'] },
         ];
       };
@@ -740,6 +782,82 @@ export type Database = {
         };
         Relationships: [
           { foreignKeyName: 'asp_school_prospects_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_school_year_schools: {
+        Row: {
+          confirmed_on: string | null;
+          early_dismissal_time: string | null;
+          school_id: string;
+          school_year_id: string;
+          service: 'automatic' | 'keep' | 'stop';
+          standard_dismissal_time: string | null;
+          updated_at: string;
+          weekday_dismissal_times: Json;
+        };
+        Insert: {
+          confirmed_on?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          school_id: string;
+          school_year_id: string;
+          service?: 'automatic' | 'keep' | 'stop' | undefined;
+          standard_dismissal_time?: string | null | undefined;
+          updated_at?: string | undefined;
+          weekday_dismissal_times?: Json | undefined;
+        };
+        Update: {
+          confirmed_on?: string | null | undefined;
+          early_dismissal_time?: string | null | undefined;
+          school_id?: string | undefined;
+          school_year_id?: string | undefined;
+          service?: 'automatic' | 'keep' | 'stop' | undefined;
+          standard_dismissal_time?: string | null | undefined;
+          updated_at?: string | undefined;
+          weekday_dismissal_times?: Json | undefined;
+        };
+        Relationships: [
+          { foreignKeyName: 'asp_school_year_schools_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_school_year_schools_school_year_id_fkey'; columns: ['school_year_id']; isOneToOne: false; referencedRelation: 'asp_school_years'; referencedColumns: ['id'] },
+        ];
+      };
+      asp_school_years: {
+        Row: {
+          base_week: string | null;
+          class_start: string | null;
+          dates_confirmed: boolean;
+          ends_on: string;
+          id: string;
+          renewals_opened_on: string | null;
+          reply_by: string | null;
+          starts_on: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          base_week?: string | null | undefined;
+          class_start?: string | null | undefined;
+          dates_confirmed?: boolean | undefined;
+          ends_on: string;
+          id?: string | undefined;
+          renewals_opened_on?: string | null | undefined;
+          reply_by?: string | null | undefined;
+          starts_on: string;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Update: {
+          base_week?: string | null | undefined;
+          class_start?: string | null | undefined;
+          dates_confirmed?: boolean | undefined;
+          ends_on?: string | undefined;
+          id?: string | undefined;
+          renewals_opened_on?: string | null | undefined;
+          reply_by?: string | null | undefined;
+          starts_on?: string | undefined;
+          updated_at?: string | undefined;
+          updated_by?: string | null | undefined;
+        };
+        Relationships: [
         ];
       };
       asp_schools: {
@@ -1364,6 +1482,7 @@ export type Database = {
       asp_assign_route_school_group: { Args: { p_route_id: string | null; p_school_id: string | null }; Returns: number };
       asp_assign_route_student: { Args: { p_route_id: string | null; p_student_id: string | null; p_responsible_staff_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_change_attendance: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_dismissal_time: string | null; p_rows: Json | null }; Returns: undefined };
+      asp_change_enrollment: { Args: { p_id: string | null; p_from: string | null; p_changes: Json | null }; Returns: string };
       asp_create_plan: { Args: { p_date: string | null; p_rows: Json | null; p_copy_last_week: boolean | null }; Returns: string };
       asp_create_route_lane: { Args: { p_plan_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
       asp_delete_route_lane: { Args: { p_route_id: string | null; p_confirm_nonempty: boolean | null }; Returns: string };
@@ -1375,6 +1494,7 @@ export type Database = {
       asp_move_on_waitlist: { Args: { p_id: string | null; p_from: number | null; p_to: number | null; p_seen: Json | null }; Returns: boolean };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_persist_materialized_attendance_and_sync_plan: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
+      asp_refresh_statuses: { Args: Record<PropertyKey, never>; Returns: undefined };
       asp_remove_route_stop: { Args: { p_stop_id: string | null }; Returns: string };
       asp_remove_staff_assignment_for_vehicle_date_role: { Args: { p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: string };
       asp_reopen_route_plan: { Args: { p_plan_id: string | null; p_reason: string | null }; Returns: Database['public']['Tables']['asp_route_plans']['Row'] };
@@ -1386,6 +1506,7 @@ export type Database = {
       asp_save_attendance_override_and_sync_plan: { Args: { p_student_id: string | null; p_date: string | null; p_status: string | null; p_effective_dismissal_time: string | null }; Returns: Database['public']['Tables']['asp_daily_attendance']['Row'] };
       asp_save_export: { Args: { p_route_id: string | null; p_fingerprint: string | null; p_filename: string | null; p_document: Json | null; p_override_reason: string | null; p_checked: Json | null }; Returns: Database['public']['Tables']['asp_route_exports']['Row'] };
       asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };
+      asp_save_year: { Args: { p_id: string | null; p_values: Json | null }; Returns: undefined };
       asp_set_responsible: { Args: { p_stop_id: string | null; p_staff_id: string | null; p_whole_school: boolean | null }; Returns: undefined };
       asp_set_route_stop_responsible_staff: { Args: { p_stop_id: string | null; p_staff_id: string | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_set_route_vehicle: { Args: { p_route_id: string | null; p_vehicle_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };
@@ -1394,6 +1515,7 @@ export type Database = {
       asp_set_trip_notes: { Args: { p_route_id: string | null; p_notes: string | null }; Returns: undefined };
       asp_set_trip_staff: { Args: { p_route_id: string | null; p_role: string | null; p_staff_id: string | null }; Returns: undefined };
       asp_take_map_call: { Args: { p_service: string | null }; Returns: boolean };
+      asp_update_child: { Args: { p_student_id: string | null; p_year_id: string | null; p_student: Json | null; p_also_next?: boolean | null }; Returns: undefined };
       asp_upsert_staff_assignment_for_vehicle_date: { Args: { p_staff_id: string | null; p_date: string | null; p_vehicle_id: string | null; p_role: string | null }; Returns: Database['public']['Tables']['asp_staff_assignments']['Row'] };
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
     };

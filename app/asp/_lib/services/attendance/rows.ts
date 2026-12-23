@@ -11,7 +11,7 @@ import type { Row } from '@/asp/_lib/supabase/types';
 export type StudentRow = Row<'asp_students'>;
 export type SchoolRow = Row<'asp_schools'>;
 export type RuleRow = Row<'asp_calendar_rules'>;
-type EnrollmentRow = Row<'asp_enrollments'>;
+export type EnrollmentRow = Row<'asp_enrollments'>;
 type OverrideRow = Row<'asp_daily_attendance'>;
 
 export function toStudent(row: StudentRow): Student {
@@ -23,7 +23,6 @@ export function toStudent(row: StudentRow): Student {
     dismissalTime: row.dismissal_time,
     earlyDismissalTime: row.early_dismissal_time,
     firstPickupDate: row.first_pickup_date,
-    status: row.status,
   };
 }
 

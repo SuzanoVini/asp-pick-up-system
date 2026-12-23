@@ -1,5 +1,12 @@
 import type { PGlite } from '@electric-sql/pglite';
-import { actAs, createTestDatabase, ids, queryOne, studentTwo } from './helpers/testDatabase';
+import {
+  actAs,
+  createTestDatabase,
+  ENROLL_EVERYONE,
+  ids,
+  queryOne,
+  studentTwo,
+} from './helpers/testDatabase';
 
 jest.setTimeout(30_000);
 
@@ -62,6 +69,7 @@ async function seedPlan() {
       ('${studentTwo}', 'Student Two', '${ids.school}');
     INSERT INTO asp_vehicles(id, name, total_seats, kids_seats)
       VALUES ('${ids.vehicle}', 'Van One', 8, 6);
+    ${ENROLL_EVERYONE}
   `);
   await actAs(db, ids.owner);
   await db.exec(`
@@ -113,7 +121,9 @@ describe('attendance and the route plan', () => {
 
   it('unseats a child who leaves the program', async () => {
     await seat(db, ids.student);
-    await db.exec(`UPDATE asp_students SET status = 'former' WHERE id = '${ids.student}'`);
+    await db.exec(
+      `RESET ROLE; UPDATE asp_enrollments SET end_date = asp_today() - 1 WHERE student_id = '${ids.student}'`
+    );
     await save(db, [present(studentTwo, '15:00')]);
     expect(await seatedTimes(db)).toEqual([]);
   });
@@ -224,11 +234,13 @@ describe('drop-off days', () => {
   it('drops a day that leaves the contract', async () => {
     const db = await seedPlan();
     await db.exec(`
-      INSERT INTO asp_enrollments(student_id, start_date, contract_days, drop_off_days)
-        VALUES ('${ids.student}', '2026-01-01', '{Mon,Tue,Wed}', '{Mon,Wed,Fri}');
+      UPDATE asp_enrollments SET contract_days = '{Mon,Tue,Wed}', drop_off_days = '{Mon,Wed,Fri}';
       UPDATE asp_enrollments SET contract_days = '{Tue,Wed}';
     `);
-    const row = await queryOne(db, 'SELECT contract_days, drop_off_days FROM asp_enrollments');
+    const row = await queryOne(
+      db,
+      'SELECT contract_days, drop_off_days FROM asp_enrollments LIMIT 1'
+    );
     expect(row).toEqual({ contract_days: ['Tue', 'Wed'], drop_off_days: ['Wed'] });
     await db.close();
   });

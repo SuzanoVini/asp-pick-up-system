@@ -20,6 +20,10 @@ const studentId = attendanceRows[1]?.studentId;
 const monday = '2099-01-05';
 
 const tables = {
+  asp_school_years: {
+    data: [{ id: 'year-1', starts_on: '2026-01-01', ends_on: '2099-12-31' }],
+    error: null,
+  },
   asp_students: {
     data: [
       {
@@ -27,10 +31,6 @@ const tables = {
         name: 'Student Alpha',
         school_id: 'school-1',
         date_of_birth: '2089-06-01',
-        dismissal_time: null,
-        early_dismissal_time: null,
-        first_pickup_date: null,
-        status: 'active',
       },
     ],
     error: null,
@@ -40,8 +40,13 @@ const tables = {
       {
         id: 'enrollment-1',
         student_id: studentId,
+        school_year_id: 'year-1',
+        school_id: 'school-1',
+        dismissal_time: null,
+        early_dismissal_time: null,
+        first_pickup_date: null,
         start_date: '2026-01-01',
-        end_date: null,
+        end_date: '2099-12-31',
         contract_days: ['Mon'],
         drop_off_days: [],
         status: 'active',

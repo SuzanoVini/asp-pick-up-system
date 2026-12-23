@@ -10,6 +10,8 @@ import { WeekdayTimes, type WeekdayTimeValues } from './WeekdayTimes';
 
 interface SchoolFormProps {
   school?: Row<'asp_schools'> | undefined;
+  /** The year whose times these are, when it isn't the current one. */
+  yearId?: string | undefined;
   defaultTimes: { standard_dismissal_time: string; early_dismissal_time: string };
   onClose: () => void;
 }
@@ -21,13 +23,13 @@ const DEFAULTS = {
   status: 'active',
 };
 
-export function SchoolForm({ school, defaultTimes, onClose }: SchoolFormProps) {
+export function SchoolForm({ school, yearId, defaultTimes, onClose }: SchoolFormProps) {
   const form = useRecordForm({
     initial: initialValues({ ...DEFAULTS, ...defaultTimes }, school),
     onClose,
     save: (values) => {
       const data = { ...values, address: values.address || null };
-      return school ? updateSchoolAction(school.id, data) : createSchoolAction(data);
+      return school ? updateSchoolAction(school.id, data, yearId) : createSchoolAction(data);
     },
   });
 

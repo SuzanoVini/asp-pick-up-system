@@ -3,6 +3,7 @@
 import { differenceInYears } from 'date-fns';
 import { ArrowLeft } from 'lucide-react';
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
+import { ANSWERS } from '@/asp/_lib/utils/child-state';
 import { describeWeek } from '@/asp/enrollments/page/EnrollmentForm/WeekSchedule';
 
 interface StudentDetailProps {
@@ -20,7 +21,7 @@ interface StudentDetailProps {
     comments_pickup: string | null;
     comments_dropoff: string | null;
   };
-  school?: { name: string } | null;
+  schoolName: string | undefined;
   guardians: {
     id: string;
     name: string;
@@ -31,21 +32,24 @@ interface StudentDetailProps {
   enrollments: {
     id: string;
     start_date: string;
-    end_date: string | null;
+    end_date: string;
     contract_days: string[];
     drop_off_days: string[];
     status: string;
   }[];
   boosterAge: number;
+  /** What the child's status is called: their standing now, or a year's answer. */
+  labels: Record<string, string>;
   onBack: () => void;
 }
 
 export function StudentDetail({
   student,
-  school,
+  schoolName,
   guardians,
   enrollments,
   boosterAge,
+  labels,
   onBack,
 }: StudentDetailProps) {
   const age = student.date_of_birth
@@ -66,7 +70,7 @@ export function StudentDetail({
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold">{student.name}</h2>
           <div className="flex items-center gap-2">
-            <StatusBadge status={student.status} />
+            <StatusBadge status={student.status} labels={labels} />
             {student.uses_home_drop_off && (
               <span className="text-xs text-gray-500">Uses home drop-off</span>
             )}
@@ -79,7 +83,7 @@ export function StudentDetail({
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Details student={student} schoolName={school?.name} age={age} />
+          <Details student={student} schoolName={schoolName} age={age} />
           <Contacts guardians={guardians} enrollments={enrollments} />
         </div>
       </div>
@@ -176,10 +180,10 @@ function Contacts({
             <li key={e.id} className="rounded border border-gray-100 p-2 text-sm">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{describeWeek(e)}</span>
-                <StatusBadge status={e.status} />
+                <StatusBadge status={e.status} labels={ANSWERS} />
               </div>
               <div className="text-xs text-gray-500">
-                {e.start_date} - {e.end_date ?? 'ongoing'}
+                {e.start_date} - {e.end_date}
               </div>
             </li>
           ))}

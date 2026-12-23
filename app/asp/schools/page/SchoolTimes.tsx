@@ -3,10 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { updateSchoolAction } from '@/asp/_actions/schools';
-import type { Row } from '@/asp/_lib/supabase/types';
+import type { ListedSchool } from './page-data';
 import { WeekdayTimes, type WeekdayTimeValues } from './WeekdayTimes';
 
-type School = Row<'asp_schools'>;
+type School = ListedSchool;
 
 interface TimeInputProps {
   label: string;
@@ -29,7 +29,7 @@ function TimeInput({ label, value, onChange }: TimeInputProps) {
   );
 }
 
-function SchoolTimesRow({ school }: { school: School }) {
+function SchoolTimesRow({ school, yearId }: { school: School; yearId: string | undefined }) {
   const router = useRouter();
   const [normal, setNormal] = useState(school.standard_dismissal_time?.slice(0, 5) ?? '');
   const [early, setEarly] = useState(school.early_dismissal_time?.slice(0, 5) ?? '');
@@ -37,11 +37,15 @@ function SchoolTimesRow({ school }: { school: School }) {
   const [message, setMessage] = useState('');
 
   async function save() {
-    const result = await updateSchoolAction(school.id, {
-      standard_dismissal_time: normal,
-      early_dismissal_time: early,
-      weekday_dismissal_times: weekdays,
-    });
+    const result = await updateSchoolAction(
+      school.id,
+      {
+        standard_dismissal_time: normal,
+        early_dismissal_time: early,
+        weekday_dismissal_times: weekdays,
+      },
+      yearId
+    );
     const problem = result.error && Object.values(result.error).flat()[0];
     setMessage(problem ?? 'Saved');
     router.refresh();
@@ -58,10 +62,10 @@ function SchoolTimesRow({ school }: { school: School }) {
           type="submit"
           className="rounded-md border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
         >
-          Save
+          {school.confirmed ? 'Save' : 'Confirm'}
         </button>
         <span role="status" className="text-xs text-gray-500">
-          {message}
+          {message || (school.confirmed ? '' : 'Not confirmed yet')}
         </span>
       </div>
     </form>
@@ -69,7 +73,13 @@ function SchoolTimesRow({ school }: { school: School }) {
 }
 
 /** Every school's pickup times in one place. */
-export function SchoolTimes({ schools }: { schools: School[] }) {
+export function SchoolTimes({
+  schools,
+  yearId,
+}: {
+  schools: School[];
+  yearId: string | undefined;
+}) {
   const active = schools.filter((school) => school.status === 'active');
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-6">
@@ -80,7 +90,7 @@ export function SchoolTimes({ schools }: { schools: School[] }) {
       </p>
       {active.map((school) => (
         // Keyed by the last save too, so fresh times from the server replace what the row held.
-        <SchoolTimesRow key={`${school.id}-${school.updated_at}`} school={school} />
+        <SchoolTimesRow key={`${school.id}-${school.updated_at}`} school={school} yearId={yearId} />
       ))}
     </section>
   );

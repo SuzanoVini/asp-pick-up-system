@@ -24,7 +24,6 @@ export interface Student {
   dismissalTime: string | null;
   earlyDismissalTime: string | null;
   firstPickupDate: string | null;
-  status: 'active' | 'pending' | 'former';
 }
 
 export interface Enrollment {

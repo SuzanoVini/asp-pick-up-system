@@ -28,7 +28,7 @@ export async function loadAttendanceWeek(requestedDate: string | undefined) {
   const date = requestedDate ?? todayInTimeZone(settings.timezone);
   const days = weekDays(date);
   const dates = days.includes(date) ? days : [...days, date];
-  const [{ rows, input }, saved, seats, parents] = await Promise.all([
+  const [{ calendarRules, on: rowsOn }, saved, seats, parents] = await Promise.all([
     loadAttendanceInput(supabase, settings),
     getManualOverridesOn(supabase, dates),
     getSeatsForDate(supabase, date),
@@ -36,16 +36,18 @@ export async function loadAttendanceWeek(requestedDate: string | undefined) {
   ]);
   const on = (day: string): AttendanceResult[] =>
     computeAttendance({
-      ...input,
+      ...rowsOn(day).input,
       date: day,
       overrides: saved.filter((row) => row.date === day).map(toOverride),
     });
   const statuses = new Map<string, AttendanceStatus[]>();
   /** Each child's days as the engine worked them out, for the rules summary. */
   const weekOf = new Map<string, DayFacts[]>();
-  for (const day of days) {
+  for (const [index, day] of days.entries()) {
     for (const result of on(day)) {
-      statuses.set(result.studentId, [...(statuses.get(result.studentId) ?? []), result.status]);
+      // Someone who starts or leaves mid-week isn't listed on the other days.
+      const week = statuses.get(result.studentId) ?? days.map(() => 'N' as const);
+      statuses.set(result.studentId, week.with(index, result.status));
       const facts: DayFacts = {
         date: day,
         scheduled: result.scheduledStatus,
@@ -57,7 +59,8 @@ export async function loadAttendanceWeek(requestedDate: string | undefined) {
     }
   }
   return {
-    ...rows,
+    ...rowsOn(date).rows,
+    settings,
     date,
     days,
     statuses,
@@ -65,7 +68,7 @@ export async function loadAttendanceWeek(requestedDate: string | undefined) {
     results: on(date),
     seats,
     parents,
-    calendarRules: input.rules,
+    calendarRules,
     today: todayInTimeZone(settings.timezone),
   };
 }

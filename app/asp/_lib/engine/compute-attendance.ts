@@ -196,9 +196,7 @@ export function canMarkAbsent(scheduled: AttendanceStatus): boolean {
   return scheduled === 'P' || scheduled === 'D';
 }
 
-/** Every active child's attendance on a date. Calculated fresh; nothing is overwritten. */
+/** Every listed child's attendance on a date. Calculated fresh; nothing is overwritten. */
 export function computeAttendance(input: AttendanceInput): AttendanceResult[] {
-  return input.students
-    .filter((student) => student.status === 'active')
-    .map((student) => computeStudent(input, student));
+  return input.students.map((student) => computeStudent(input, student));
 }

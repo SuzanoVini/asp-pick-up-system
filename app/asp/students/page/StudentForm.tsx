@@ -1,6 +1,6 @@
 'use client';
 
-import { createStudentAction, updateStudentAction } from '@/asp/_actions/students';
+import { updateStudentAction } from '@/asp/_actions/students';
 import { FormField } from '@/asp/_components/ui/FormField';
 import { RecordForm } from '@/asp/_components/ui/RecordForm';
 import {
@@ -11,24 +11,11 @@ import {
   TextField,
 } from '@/asp/_components/ui/RecordForm/fields';
 import { initialValues, useRecordForm } from '@/asp/_hooks/useRecordForm';
+import type { ListedStudent } from './page-data';
 
 interface StudentFormProps {
-  student?:
-    | {
-        id: string;
-        name: string;
-        school_id: string | null;
-        date_of_birth: string | null;
-        home_address: string | null;
-        uses_home_drop_off: boolean;
-        dismissal_time: string | null;
-        early_dismissal_time: string | null;
-        first_pickup_date: string | null;
-        member_id: string | null;
-        comments_pickup: string | null;
-        comments_dropoff: string | null;
-      }
-    | undefined;
+  student: ListedStudent;
+  yearId: string;
   schools: { id: string; name: string }[];
   /** Gym members to choose from when the child wasn't matched by name and birth date. */
   members: { id: string; name: string }[];
@@ -47,9 +34,10 @@ const DEFAULTS = {
   member_id: '',
   comments_pickup: '',
   comments_dropoff: '',
+  also_next: false,
 };
 
-function toPayload(values: typeof DEFAULTS) {
+function toPayload({ also_next: _alsoNext, ...values }: typeof DEFAULTS) {
   return {
     ...values,
     member_id: values.member_id || null,
@@ -63,20 +51,24 @@ function toPayload(values: typeof DEFAULTS) {
   };
 }
 
-export function StudentForm({ student, schools, members, onClose }: StudentFormProps) {
+export function StudentForm({ student, yearId, schools, members, onClose }: StudentFormProps) {
   const form = useRecordForm({
-    initial: initialValues(DEFAULTS, student),
+    initial: {
+      ...initialValues(DEFAULTS, student),
+      also_next: student.next?.matches ?? false,
+    },
     onClose,
     save: (values) =>
-      student
-        ? updateStudentAction(student.id, toPayload(values))
-        : createStudentAction(toPayload(values)),
+      updateStudentAction(student.id, toPayload(values), {
+        yearId,
+        alsoNext: Boolean(student.next) && values.also_next,
+      }),
   });
 
   return (
     <RecordForm
-      title={student ? 'Edit Student' : 'Add Student'}
-      submitLabel={student ? 'Update' : 'Create'}
+      title="Edit Student"
+      submitLabel="Update"
       saving={form.saving}
       formError={form.errors._form?.[0]}
       onSubmit={form.handleSubmit}
@@ -120,6 +112,16 @@ export function StudentForm({ student, schools, members, onClose }: StudentFormP
             Uses home drop-off
           </Checkbox>
         </FormField>
+        {student.next && (
+          <FormField label="">
+            <Checkbox
+              checked={form.values.also_next}
+              onChange={(checked) => form.set('also_next', checked)}
+            >
+              Also change {student.next.name}
+            </Checkbox>
+          </FormField>
+        )}
       </div>
     </RecordForm>
   );

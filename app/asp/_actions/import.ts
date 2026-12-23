@@ -7,13 +7,12 @@ import { planRuleImport, type RuleImport } from '@/asp/_lib/import/rules';
 import { planStudentImport, type StudentImport } from '@/asp/_lib/import/students';
 import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
+import { loadYear } from '@/asp/_lib/services/school-year';
 import { createCalendarRules } from '@/asp/_lib/supabase/calendar-rules';
 import type { Db } from '@/asp/_lib/supabase/db';
 import { createSchool, getSchoolNames } from '@/asp/_lib/supabase/schools';
 import { createClient } from '@/asp/_lib/supabase/server';
-import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import { addChild, getStudentNames } from '@/asp/_lib/supabase/students';
-import { todayInTimeZone } from '@/asp/_lib/utils/dates';
 
 const importSchema = z.object({
   kind: z.enum(['students', 'rules']),
@@ -70,9 +69,8 @@ async function importStudents(supabase: Db, students: StudentImport) {
     });
     ids.set(sameName(school.name), created.id);
   }
-  const settings = await getSystemSettings(supabase);
-  // From the program's start, so earlier days of this year match the sheet too.
-  const start = settings.programStart || todayInTimeZone(settings.timezone);
+  const { year } = await loadYear(supabase);
+  // From the year's first day, so earlier days of this year match the sheet too.
   // Every child needs a school: check them all before saving any.
   const missing = students.children.filter((child) => !ids.has(sameName(child.schoolName)));
   if (missing.length > 0) {
@@ -87,8 +85,8 @@ async function importStudents(supabase: Db, students: StudentImport) {
       },
       enrollment: {
         // The first pickup day stays on the child, where it already keeps earlier days off.
-        start_date: start,
-        end_date: settings.programEnd || null,
+        start_date: year.starts_on,
+        end_date: year.ends_on,
         contract_days: child.contractDays,
         drop_off_days: child.dropOffDays,
       },
