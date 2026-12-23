@@ -10,7 +10,10 @@ jest.mock('@/asp/_lib/supabase/server', () => ({
 jest.mock('@/asp/_lib/supabase/settings', () => ({
   getSystemSettings: jest.fn(() => Promise.resolve({})),
 }));
-jest.mock('@/asp/_lib/supabase/route-stops', () => ({ assignRouteStudent: jest.fn() }));
+jest.mock('@/asp/_lib/supabase/route-stops', () => ({
+  assignRouteStudent: jest.fn(),
+  getUsualVehicle: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock('@/asp/_lib/supabase/renewals', () => ({
   answerRenewal: jest.fn(() => Promise.resolve()),
   getEnrolledStudent: jest.fn(() => Promise.resolve({ id: 'kid', name: 'Kid 1' })),
@@ -21,14 +24,15 @@ jest.mock('@/asp/_lib/security/authorization', () => ({
 }));
 
 import { loadBoard } from '@/asp/_lib/routes/load-board';
+import { openPlan } from '@/asp/_lib/routes/open-plan';
 import { answerRenewal } from '@/asp/_lib/supabase/renewals';
-import { assignRouteStudent } from '@/asp/_lib/supabase/route-stops';
+import { assignRouteStudent, getUsualVehicle } from '@/asp/_lib/supabase/route-stops';
 import { turnedUpAction } from '../turned-up';
 
 const ENROLLMENT = '60000000-0000-4000-8000-000000000001';
 
 /** A trip to the child's school with one free seat and this many boosters to spare. */
-const board = (boosterSeats: number) =>
+const board = (boosterSeats: number, stops = [{ schoolId: 'a' }]) =>
   (loadBoard as jest.Mock).mockResolvedValue({
     view: {
       trips: [
@@ -38,7 +42,8 @@ const board = (boosterSeats: number) =>
           isEditable: true,
           boosterSeats,
           boosterRequiredCount: 0,
-          stops: [{ schoolId: 'a' }],
+          vehicleId: 'van',
+          stops,
           seats: [
             { seatNumber: 1, occupant: {} },
             { seatNumber: 2, occupant: null },
@@ -72,4 +77,19 @@ it('says so when no trip has a seat or booster for them', async () => {
     message: 'Kid 1 is coming, but no trip has a seat for them: seat them in Route Management.',
   });
   expect(assignRouteStudent).not.toHaveBeenCalled();
+});
+
+it('puts a child in the van they used to ride when it has nobody yet', async () => {
+  board(1, []);
+  (getUsualVehicle as jest.Mock).mockResolvedValueOnce('van');
+  expect(await turnedUpAction(ENROLLMENT, '2027-09-08')).toEqual({
+    message: 'Kid 1 is coming: Van, seat 2.',
+  });
+});
+
+it('only records the answer for a day without routes', async () => {
+  (openPlan as jest.Mock).mockResolvedValueOnce(null);
+  expect(await turnedUpAction(ENROLLMENT, '2027-09-08')).toEqual({
+    message: 'Kid 1 is coming. There are no routes for that day yet.',
+  });
 });

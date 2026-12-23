@@ -1,5 +1,6 @@
 interface Trip {
   id: string;
+  vehicleId?: string;
   vehicleName: string;
   isEditable: boolean;
   boosterSeats: number;
@@ -13,6 +14,8 @@ interface Child {
   name: string;
   schoolId: string;
   needsBooster: boolean;
+  /** The van they last rode to this school: worth a seat even when it goes nowhere yet. */
+  usualVehicle?: string | null;
 }
 
 export interface SeatSuggestion {
@@ -46,7 +49,10 @@ export function suggestSeats(trips: readonly Trip[], children: readonly Child[])
         candidate,
         sameSchool: candidate.stops.filter((stop) => stop.schoolId === child.schoolId).length,
       }))
-      .filter(({ sameSchool }) => sameSchool > 0)
+      .filter(
+        ({ candidate, sameSchool }) =>
+          sameSchool > 0 || (child.usualVehicle && candidate.vehicleId === child.usualVehicle)
+      )
       .sort((a, b) => b.sameSchool - a.sameSchool)[0]?.candidate;
     const seatNumber = trip ? free.get(trip.id)?.shift() : undefined;
     if (trip && seatNumber !== undefined) {

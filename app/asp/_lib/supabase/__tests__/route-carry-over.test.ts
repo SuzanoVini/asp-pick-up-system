@@ -144,6 +144,18 @@ describe('opening a school year', () => {
     expect(await seats(db, SECOND)).toEqual(['Van 1: Kid 1', 'Van 2: Kid 3', 'Van 4: Kid 2']);
   });
 
+  it("doesn't say a family that hasn't answered has left", async () => {
+    await db.exec(`UPDATE asp_enrollments SET status = 'pending' WHERE start_date = '2099-09-01'
+        AND student_id = (SELECT id FROM asp_students WHERE name = 'Kid 1');
+      DELETE FROM asp_enrollments WHERE start_date = '2099-09-01'
+        AND student_id = (SELECT id FROM asp_students WHERE name = 'Kid 3')`);
+    await createPlan(db, FIRST, { 2: 'P' });
+    expect(await changes(db, FIRST)).toEqual([
+      'removed: Kid 1, No answer yet',
+      'removed: Kid 3, No longer in the program',
+    ]);
+  });
+
   it('leaves a child who changed schools to seat', async () => {
     await db.exec(`UPDATE asp_enrollments SET school_id = '${ids.school}' WHERE student_id =
       (SELECT id FROM asp_students WHERE name = 'Kid 3') AND start_date = '2099-09-01'`);

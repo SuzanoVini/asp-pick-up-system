@@ -1,3 +1,4 @@
+import { format, parseISO } from 'date-fns';
 import type { DayOfWeek } from '@/asp/_lib/engine/types';
 import type { Row } from '@/asp/_lib/supabase/types';
 import { yearName } from '@/asp/_lib/utils/school-year';
@@ -50,6 +51,7 @@ export interface OpeningRows {
 }
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const longDate = (date: string) => format(parseISO(date), 'MMMM d, yyyy');
 const names = (list: string[]) => [...list].sort((a, b) => a.localeCompare(b)).join(', ');
 
 /** Children who are coming, or may be. */
@@ -212,7 +214,7 @@ export function checklist(rows: OpeningRows): Item[] {
       id: 'dates',
       title: 'First and last day are confirmed',
       done: year.dates_confirmed,
-      detail: `${year.starts_on} to ${year.ends_on}`,
+      detail: `${longDate(year.starts_on)} to ${longDate(year.ends_on)}. Change them at the bottom`,
     },
     ...familyItems(rows),
     ...schoolItems(rows),

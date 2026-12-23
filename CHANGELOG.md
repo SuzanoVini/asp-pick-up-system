@@ -48,6 +48,7 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 ### Fixed
 
+- A child who turns up without an answer gets a seat in the van they used to ride, even when it has nobody yet; new sheets say "No answer yet" instead of "No longer in the program" (#27)
 - A waitlist offer is no longer listed as "no longer fits" only because a drive time is missing (#25)
 - An empty or future route sheet is no longer taken for a weekday's current route when seating the waitlist (#11)
 - A route already later than the limit can take a child who makes it no later (#11)
