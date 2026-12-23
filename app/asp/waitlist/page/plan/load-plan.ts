@@ -21,7 +21,7 @@ export interface Lead {
 /** Everything the seating plan reads. */
 export async function loadPlanInputs(supabase: Db) {
   const { year } = await loadYear(supabase);
-  const [entries, settings, schools, prospects, plans, vans, cache, parents, mapCalls, enrolled] =
+  const [everyone, settings, schools, prospects, plans, vans, cache, parents, mapCalls, enrolled] =
     await Promise.all([
       getWaitlist(supabase),
       getSystemSettings(supabase),
@@ -34,6 +34,8 @@ export async function loadPlanInputs(supabase: Db) {
       getMapCallsToday(supabase),
       getEnrolledChildren(supabase, year.id),
     ]);
+  // A family who wants another year isn't in this year's line.
+  const entries = everyone.filter((entry) => entry.school_year_id === year.id);
   // Older entries with only a typed school count for the listed school of that name.
   const listed = schools.filter((school) => school.status === 'active');
   const linked = entries.map((entry) => withListedSchool(entry, listed));

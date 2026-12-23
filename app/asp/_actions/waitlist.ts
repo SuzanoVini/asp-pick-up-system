@@ -9,6 +9,7 @@ import { type WaitlistEntryInput, waitlistEntrySchema } from '@/asp/_lib/schemas
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
 import { createDistanceService } from '@/asp/_lib/services/distance';
 import { saveChild } from '@/asp/_lib/services/save-child';
+import { loadYear } from '@/asp/_lib/services/school-year';
 import type { Db } from '@/asp/_lib/supabase/db';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { getSystemSettings } from '@/asp/_lib/supabase/settings';
@@ -101,12 +102,15 @@ export async function createWaitlistAction(form: WaitlistEntryInput) {
   }
   // A new entry is always waiting; reply_by only means something once it is offered.
   const supabase = await createClient();
+  const { year } = await loadYear(supabase);
   const { entry: withReply, created, corrected } = await withSchool(supabase, parsed.data);
   const { reply_by: _replyBy, ...entry } = withReply;
-  const data = await waitlistDb.createWaitlistEntry(supabase, entry).catch(async (error) => {
-    await forgetNewSchool(supabase, created);
-    throw error;
-  });
+  const data = await waitlistDb
+    .createWaitlistEntry(supabase, { ...entry, school_year_id: year.id })
+    .catch(async (error) => {
+      await forgetNewSchool(supabase, created);
+      throw error;
+    });
   await relocate(supabase, corrected);
   revalidatePath('/asp/waitlist');
   return { data };

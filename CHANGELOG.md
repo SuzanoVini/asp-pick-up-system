@@ -8,6 +8,10 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 - Waitlist "By school" view: a seating plan on each weekday's latest route using real drive times, new schools started once enough children fit, and a button to look up missing drive times (#3)
 
+- Renewals: start next year with everyone enrolled to the end of this one, then record coming, coming with changes, or not coming; overdue answers, emails to copy, paperwork, and school times and schedules to confirm (#21)
+- Extra days or another school wait as a request while the child keeps their seat (#21)
+- "Leaving" sets a child's last day here and adds the cancellation in the gym app, in one step (#21)
+- A gym cancellation dated at the end of the school year counts as finishing the program, not leaving the gym (#21)
 - School years: Students, Enrollments and Schools can show another year, so September can be planned while today's routes stay as they are; past years can only be read (#19)
 - An enrollment change can start on a date, so the days before it keep the old school, days and times (#19)
 - Schools can have other pickup times next year, marked "not confirmed yet" until they are checked (#19)

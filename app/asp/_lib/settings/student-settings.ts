@@ -28,4 +28,13 @@ export const STUDENT_SETTINGS = {
     schema: z.array(z.enum(OPTIONAL_CHILD_FIELDS)),
     fallback: ['Birth date'],
   }),
+  highSchoolAge: define<number>({
+    key: 'high_school_age',
+    scope: 'students',
+    label: 'Age a child may start high school',
+    help: 'Renewals say so for a child who turns this age in the calendar year the school year starts.',
+    input: { type: 'number', min: 10, max: 18 },
+    schema: z.coerce.number().int().min(10).max(18),
+    fallback: 13,
+  }),
 };

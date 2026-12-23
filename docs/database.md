@@ -92,6 +92,12 @@ Every day is read "as on that date": `asp_children_on(date)` in the database and
 
 ---
 
+### Renewals
+
+`asp_start_year` gives each child enrolled to the end of the year before a `pending` enrollment (a held seat, on no route), copies the school times unconfirmed, and copies children's own schedules switched off (`asp_calendar_rules.to_confirm`). `asp_answer_renewal` records the answer. `asp_request_change` applies fewer days at once and puts extra days or another school on that year's waitlist (`wanted_days` is the whole week asked for); `asp_accept_request` swaps the old seat for the new one. `asp_leave` sets a last day and writes the gym's `cancellations` row; a later email about the same exit joins it (`asp_gym_new_cancellation`).
+
+---
+
 ### asp_enrollments
 
 Enrollment contracts linking students to contracted pickup days.
@@ -334,6 +340,11 @@ Pre-enrollment waitlist for prospective students.
 | intended_days | text[] | |
 | waitlisted_on | date | NOT NULL, DEFAULT CURRENT_DATE |
 | status | text | NOT NULL, DEFAULT 'waiting'. CHECK: waiting, offered, enrolled, declined |
+| school_year_id | uuid | NOT NULL, FK -> asp_school_years(id). Left out, the current year |
+| student_id | uuid | The child, when we know them (same name and birth date) |
+| wanted_days | text[] | Set on an enrolled child's request: the whole week asked for |
+| offered_days | text[] | The days offered. NULL = every day asked for |
+| start_on, request_id | date, uuid | A later start; the same family's entry for another year |
 | manual_position | integer | Place in line held by hand. Null = placed by route fit. CHECK >= 1 |
 
 Places are moved only through `asp_move_on_waitlist(p_id, p_from, p_to, p_seen)`, which returns false when the list has changed since it was read. Triggers close the gap when a family held in place stops waiting or is deleted.

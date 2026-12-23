@@ -1,3 +1,6 @@
+jest.mock('@/asp/_lib/services/school-year', () => ({
+  loadYear: () => Promise.resolve({ year: { id: 'year' } }),
+}));
 jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 jest.mock('@/asp/_lib/supabase/server', () => ({
   createClient: jest.fn(() => Promise.resolve({})),
