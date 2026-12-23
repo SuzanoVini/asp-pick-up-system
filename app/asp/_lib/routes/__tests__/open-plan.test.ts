@@ -17,6 +17,9 @@ jest.mock('@/asp/_lib/supabase/route-plans', () => ({
   getPlanById: jest.fn(),
   getDraftPlanDates: jest.fn(),
 }));
+jest.mock('@/asp/_lib/supabase/school-years', () => ({
+  getSchoolYears: () => Promise.resolve([{ starts_on: '2026-09-08', ends_on: '2027-06-30' }]),
+}));
 jest.mock('next/server', () => ({ after: jest.fn() }));
 jest.mock('../materialize-attendance', () => ({
   materializeAttendanceForDate: jest.fn(),
@@ -57,6 +60,12 @@ beforeEach(() => {
 });
 
 describe('openPlan', () => {
+  it('starts nothing between two school years', async () => {
+    setUp('2027-07-05');
+    expect(await openPlan(supabase, '2027-07-05', { start: true })).toBeNull();
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   it('brings a draft up to date after the page is sent when asked to', async () => {
     const { after } = jest.requireMock<{ after: jest.Mock }>('next/server');
     mockPlans.mockResolvedValue({ id: 'plan-1', status: 'draft' });

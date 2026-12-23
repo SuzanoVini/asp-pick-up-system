@@ -8,13 +8,20 @@ import {
   getPlanById,
   getPlanForDate,
 } from '@/asp/_lib/supabase/route-plans';
+import { getSchoolYears } from '@/asp/_lib/supabase/school-years';
 import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import { todayInTimeZone, weekdayOf } from '@/asp/_lib/utils/dates';
+import { yearOn } from '@/asp/_lib/utils/school-year';
 import { materializeAttendanceForDate, toRows } from './materialize-attendance';
 
 async function startPlan(supabase: Db, date: string) {
   const { results, settings } = await loadAttendanceDay(supabase, date);
   return createPlan(supabase, date, toRows(results), settings.newDayStartsWith === 'last_week');
+}
+
+/** A weekday of a school year. In July and August there is nothing to plan. */
+export async function hasPickups(supabase: Db, date: string) {
+  return weekdayOf(date) !== null && yearOn(await getSchoolYears(supabase), date) !== undefined;
 }
 
 interface OpenOptions {
@@ -52,7 +59,7 @@ export async function openPlan(supabase: Db, date: string, options: OpenOptions 
     }
     return plan;
   }
-  if (!plan && weekdayOf(date) && (options.start || date === today)) {
+  if (!plan && (options.start || date === today) && (await hasPickups(supabase, date))) {
     // By id: asking for the date again in the same page would return the answer from before it
     // existed, because Next.js reuses identical requests within one render.
     return getPlanById(supabase, await startPlan(supabase, date));

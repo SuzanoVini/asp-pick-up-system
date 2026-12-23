@@ -94,3 +94,16 @@ export async function leaveProgram(
   }
   return data;
 }
+
+/** The child an enrollment is for. */
+export async function getEnrolledStudent(supabase: Db, enrollmentId: string) {
+  const { data, error } = await supabase
+    .from('asp_enrollments')
+    .select('asp_students!inner(id, name)')
+    .eq('id', enrollmentId)
+    .single();
+  if (error) {
+    throw error;
+  }
+  return data.asp_students;
+}

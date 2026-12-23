@@ -1,4 +1,6 @@
+import { NoAnswerYet } from '@/asp/_components/dashboard/NoAnswerYet';
 import { PageTitle } from '@/asp/_components/settings/PageTitle';
+import { loadUnanswered } from '@/asp/_lib/services/season';
 import { PlanChanges } from './page/PlanChanges';
 import { loadRouteManagementPageData } from './page/page-data';
 import { ReadinessPanel } from './page/ReadinessPanel';
@@ -14,6 +16,7 @@ export default async function RouteManagementPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const { date, planId, canStart, view, vehicles, staff, changes } =
     await loadRouteManagementPageData(params.date);
+  const unanswered = await loadUnanswered(date);
   const active = vehicles.filter((vehicle) => vehicle.is_active);
 
   return (
@@ -38,6 +41,8 @@ export default async function RouteManagementPage({ searchParams }: PageProps) {
           </button>
         </form>
       </div>
+
+      <NoAnswerYet date={date} kids={unanswered} />
 
       {planId && view ? (
         <>

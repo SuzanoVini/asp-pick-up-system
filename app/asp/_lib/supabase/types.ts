@@ -791,6 +791,7 @@ export type Database = {
         Row: {
           confirmed_on: string | null;
           early_dismissal_time: string | null;
+          no_days_off: boolean;
           school_id: string;
           school_year_id: string;
           service: 'automatic' | 'keep' | 'stop';
@@ -801,6 +802,7 @@ export type Database = {
         Insert: {
           confirmed_on?: string | null | undefined;
           early_dismissal_time?: string | null | undefined;
+          no_days_off?: boolean | undefined;
           school_id: string;
           school_year_id: string;
           service?: 'automatic' | 'keep' | 'stop' | undefined;
@@ -811,6 +813,7 @@ export type Database = {
         Update: {
           confirmed_on?: string | null | undefined;
           early_dismissal_time?: string | null | undefined;
+          no_days_off?: boolean | undefined;
           school_id?: string | undefined;
           school_year_id?: string | undefined;
           service?: 'automatic' | 'keep' | 'stop' | undefined;
@@ -1167,12 +1170,17 @@ export type Database = {
           default_driver_id: string | null;
           default_helper_id: string | null;
           id: string;
+          in_use_from: string | null;
+          in_use_until: string | null;
           is_active: boolean;
           is_automatic: boolean;
           is_walking: boolean;
           kids_seats: number;
           license_plate: string | null;
           name: string;
+          next_booster_seats: number | null;
+          next_kids_seats: number | null;
+          seats_change_on: string | null;
           sort_order: number;
           total_seats: number;
           updated_at: string;
@@ -1185,12 +1193,17 @@ export type Database = {
           default_driver_id?: string | null | undefined;
           default_helper_id?: string | null | undefined;
           id?: string | undefined;
+          in_use_from?: string | null | undefined;
+          in_use_until?: string | null | undefined;
           is_active?: boolean | undefined;
           is_automatic?: boolean | undefined;
           is_walking?: boolean | undefined;
           kids_seats: number;
           license_plate?: string | null | undefined;
           name: string;
+          next_booster_seats?: number | null | undefined;
+          next_kids_seats?: number | null | undefined;
+          seats_change_on?: string | null | undefined;
           sort_order?: number | undefined;
           total_seats: number;
           updated_at?: string | undefined;
@@ -1203,12 +1216,17 @@ export type Database = {
           default_driver_id?: string | null | undefined;
           default_helper_id?: string | null | undefined;
           id?: string | undefined;
+          in_use_from?: string | null | undefined;
+          in_use_until?: string | null | undefined;
           is_active?: boolean | undefined;
           is_automatic?: boolean | undefined;
           is_walking?: boolean | undefined;
           kids_seats?: number | undefined;
           license_plate?: string | null | undefined;
           name?: string | undefined;
+          next_booster_seats?: number | null | undefined;
+          next_kids_seats?: number | null | undefined;
+          seats_change_on?: string | null | undefined;
           sort_order?: number | undefined;
           total_seats?: number | undefined;
           updated_at?: string | undefined;

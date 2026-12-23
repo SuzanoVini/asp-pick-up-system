@@ -89,6 +89,11 @@ export function makeVehicle(overrides: Partial<ManagedVehicleRow> = {}): Managed
     sort_order: 0,
     default_driver_id: null,
     default_helper_id: null,
+    in_use_from: null,
+    in_use_until: null,
+    seats_change_on: null,
+    next_kids_seats: null,
+    next_booster_seats: null,
     ...overrides,
   };
 }

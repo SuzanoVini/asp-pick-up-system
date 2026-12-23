@@ -112,3 +112,61 @@ describe('carrying over a route', () => {
     });
   });
 });
+
+describe('opening a school year', () => {
+  let db: PGlite;
+  // The Mondays before, in the week chosen, and the first two of the new year.
+  const [CHOSEN, LAST, FIRST, SECOND] = ['2099-05-11', '2099-06-22', '2099-09-07', '2099-09-14'];
+  beforeEach(async () => {
+    db = await seed();
+    await db.exec(`
+      UPDATE asp_enrollments SET end_date = '2099-06-30';
+      UPDATE asp_school_years SET ends_on = '2099-06-30';
+      INSERT INTO asp_school_years(starts_on, ends_on, base_week)
+        VALUES ('2099-09-01', '2100-06-30', '2099-05-14');
+      INSERT INTO asp_enrollments(student_id, start_date, end_date, contract_days, status)
+        SELECT id, '2099-09-01', '2100-06-30', '{Mon}', 'active' FROM asp_students`);
+    await createPlan(db, CHOSEN);
+    await seat(db, await trip(db, CHOSEN), 1, 1);
+    await seat(db, await trip(db, CHOSEN), 3, 2);
+    await createPlan(db, LAST, { 1: 'P' });
+    await db.exec(`DELETE FROM asp_route_stops WHERE route_id IN
+      (SELECT id FROM asp_routes WHERE date = '${LAST}')`);
+    await seat(db, await trip(db, LAST, SMALL_CAR), 1, 1);
+  });
+  afterEach(() => db.close());
+
+  it('starts from the week chosen, then from its own sheets', async () => {
+    await createPlan(db, FIRST);
+    expect(await seats(db, FIRST)).toEqual(['Van 1: Kid 1', 'Van 2: Kid 3']);
+    await seat(db, await trip(db, FIRST), 2, 4);
+    await createPlan(db, SECOND);
+    expect(await seats(db, SECOND)).toEqual(['Van 1: Kid 1', 'Van 2: Kid 3', 'Van 4: Kid 2']);
+  });
+
+  it('leaves a child who changed schools to seat', async () => {
+    await db.exec(`UPDATE asp_enrollments SET school_id = '${ids.school}' WHERE student_id =
+      (SELECT id FROM asp_students WHERE name = 'Kid 3') AND start_date = '2099-09-01'`);
+    await createPlan(db, FIRST);
+    expect(await seats(db, FIRST)).toEqual(['Van 1: Kid 1']);
+  });
+
+  it("uses each day's vans and seats", async () => {
+    await db.exec(`UPDATE asp_vehicles SET seats_change_on = '2099-09-10', next_kids_seats = 1,
+        next_booster_seats = 0 WHERE id = '${ids.vehicle}';
+      UPDATE asp_vehicles SET in_use_until = '2099-09-10' WHERE id = '${SMALL_CAR}'`);
+    await createPlan(db, FIRST);
+    expect(await seats(db, FIRST)).toEqual(['Van 1: Kid 1', 'Van 2: Kid 3']);
+    await createPlan(db, SECOND);
+    expect(await seats(db, SECOND)).toEqual(['Van 1: Kid 1']);
+    expect((await trips(db, SECOND)).filter((name) => name.startsWith('Car'))).toEqual([]);
+    await expect(seat(db, await trip(db, SECOND), 2, 2)).rejects.toThrow('only 1 seats');
+    // Nor can seats that are taken be planned away.
+    await expect(
+      db.exec(`UPDATE asp_vehicles SET seats_change_on = '2099-09-01' WHERE id = '${ids.vehicle}'`)
+    ).rejects.toThrow('On September 7');
+    await expect(
+      db.exec(`UPDATE asp_vehicles SET in_use_until = '2099-09-10' WHERE id = '${ids.vehicle}'`)
+    ).rejects.toThrow('has children on it');
+  });
+});

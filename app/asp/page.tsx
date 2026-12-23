@@ -1,7 +1,9 @@
 import { format } from 'date-fns';
 import { AttendanceGrid } from '@/asp/_components/dashboard/AttendanceGrid';
 import { GymNotices } from '@/asp/_components/dashboard/GymNotices';
+import { NoAnswerYet } from '@/asp/_components/dashboard/NoAnswerYet';
 import { summarizeChild } from '@/asp/_components/dashboard/rule-summary';
+import { SeasonNotice } from '@/asp/_components/dashboard/SeasonNotice';
 import { TodayRoutes } from '@/asp/_components/dashboard/TodayRoutes';
 import { TodaySummary } from '@/asp/_components/dashboard/TodaySummary';
 import { PageTitle } from '@/asp/_components/settings/PageTitle';
@@ -10,6 +12,7 @@ import { notComingSeats } from '@/asp/_lib/routes/not-coming';
 import { liveChildren } from '@/asp/_lib/services/attendance/live-children';
 import { loadAttendanceWeek } from '@/asp/_lib/services/attendance/loadAttendanceWeek';
 import { loadGymNotices } from '@/asp/_lib/services/gym-notices';
+import { loadSeason, loadUnanswered } from '@/asp/_lib/services/season';
 import { siblingNames } from '@/asp/kids-and-schools/page/siblings';
 
 interface PageProps {
@@ -21,6 +24,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // First: a cancellation at the gym can change who is on the list below.
   const notices = await loadGymNotices();
   const week = await loadAttendanceWeek(params.date);
+  const [{ messages: season, inSeason }, unanswered] = await Promise.all([
+    loadSeason(week.date),
+    loadUnanswered(week.date),
+  ]);
   const { date: dateStr, results, students, schools, settings, seats, parents } = week;
   const absentable = new Set(
     results
@@ -97,35 +104,45 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </form>
       </div>
 
+      <SeasonNotice messages={season} />
+      <NoAnswerYet date={dateStr} kids={unanswered} />
       <GymNotices notices={notices} today={week.today} />
 
-      <TodaySummary
-        schoolsServed={schoolsServed}
-        presentCount={presentCount}
-        absentCount={absentCount}
-        dropOffCount={dropOffCount}
-        totalExpected={totalExpected}
-        unroutedCount={unroutedCount}
-        cards={settings.dashboardCards}
-      />
+      {inSeason ? (
+        <>
+          <TodaySummary
+            schoolsServed={schoolsServed}
+            presentCount={presentCount}
+            absentCount={absentCount}
+            dropOffCount={dropOffCount}
+            totalExpected={totalExpected}
+            unroutedCount={unroutedCount}
+            cards={settings.dashboardCards}
+          />
 
-      <AttendanceGrid
-        days={week.days}
-        date={dateStr}
-        kids={gridKids}
-        siblings={siblingNames(parents, students)}
-      />
+          <AttendanceGrid
+            days={week.days}
+            date={dateStr}
+            kids={gridKids}
+            siblings={siblingNames(parents, students)}
+          />
 
-      <TodayRoutes
-        seats={seats}
-        date={dateStr}
-        plainTime={settings.plainTime}
-        notComing={notComingSeats(
-          seats.map((seat) => ({ studentId: seat.student_id, schoolId: seat.school_id })),
-          liveChildren(week),
-          dateStr < week.today
-        )}
-      />
+          <TodayRoutes
+            seats={seats}
+            date={dateStr}
+            plainTime={settings.plainTime}
+            notComing={notComingSeats(
+              seats.map((seat) => ({ studentId: seat.student_id, schoolId: seat.school_id })),
+              liveChildren(week),
+              dateStr < week.today
+            )}
+          />
+        </>
+      ) : (
+        <p className="card p-6 text-sm text-[var(--muted)]">
+          No pickups: this day is between two school years.
+        </p>
+      )}
     </div>
   );
 }

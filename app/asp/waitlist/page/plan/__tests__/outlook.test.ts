@@ -130,5 +130,10 @@ describe('promises', () => {
       'Tue, Van 1: 1 more enrolled child than seats.',
     ]);
     expect(brokenPromises([entry('e')], { ...plan, over: [] })).toEqual([]);
+
+    // Not known yet is not the same as no seat.
+    const days = fits.e?.days.map((day) => ({ ...day, problem: { reason: 'unknown' as const } }));
+    const unknown = { fits: { e: { ...fits.e, days } }, over: [], trips: {} } as never;
+    expect(brokenPromises([entry('e', { status: 'offered' })], unknown)).toEqual([]);
   });
 });

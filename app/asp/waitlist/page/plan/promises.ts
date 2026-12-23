@@ -20,7 +20,10 @@ export function brokenPromises(
       return [];
     }
     const seats = daysWithSeat(fit);
-    const lost = fit.days.filter(({ day }) => !seats.includes(day)).map(({ day }) => day);
+    // Without a drive time nothing can be said, so nothing is claimed to be lost.
+    const lost = fit.days
+      .filter(({ day, problem }) => !seats.includes(day) && problem?.reason !== 'unknown')
+      .map(({ day }) => day);
     return lost.length > 0
       ? [`${entry.child_name} was offered ${lost.join(', ')}: no seat now.`]
       : [];
