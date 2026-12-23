@@ -1,3 +1,4 @@
+import { format, parseISO } from 'date-fns';
 import { daysBetween } from '@/asp/_lib/utils/dates';
 import { yearName } from '@/asp/_lib/utils/school-year';
 
@@ -57,7 +58,7 @@ function renewalMessage({ today, year, before, answers, waiting }: Season): Seas
   const overdue = late > 0 ? `, ${late} overdue` : '';
   const list = waiting > 0 ? ` ${waiting} waiting for a place.` : '';
   return {
-    text: `${name}: ${answers.length - open.length} of ${answers.length} children have an answer${overdue}.${list}`,
+    text: `${name}: ${answers.length - open.length} of ${answers.length} answers are in${overdue}.${list}`,
     link: { href, label: 'Renewals' },
   };
 }
@@ -68,7 +69,7 @@ export function seasonMessages(season: Season, openItems: number | null): Season
   const renewals = renewalMessage(season);
   const messages = renewals ? [renewals] : [];
   if (openItems !== null) {
-    const left = `${openItems} ${openItems === 1 ? 'thing' : 'things'} left to do for ${yearName(year)}, which starts on ${year.starts_on}.`;
+    const left = `${openItems} ${openItems === 1 ? 'thing' : 'things'} left to do for ${yearName(year)}, which starts on ${format(parseISO(year.starts_on), 'MMMM d')}.`;
     messages.push({
       text: openItems === 0 ? `Everything is ready for ${yearName(year)}.` : left,
       link: { href: `/asp/opening?year=${year.starts_on.slice(0, 4)}`, label: 'Checklist' },

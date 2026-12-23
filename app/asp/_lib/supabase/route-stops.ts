@@ -169,3 +169,23 @@ export async function updateStop(supabase: Db, id: string, input: Update<'asp_ro
   }
   return data;
 }
+
+/** The van a child last rode from the school they go to, before a date. */
+export async function getUsualVehicle(
+  supabase: Db,
+  child: { id: string; schoolId: string },
+  date: string
+) {
+  const { data, error } = await supabase
+    .from('asp_routes')
+    .select('vehicle_id, asp_route_stops!inner(student_id, school_id)')
+    .eq('asp_route_stops.student_id', child.id)
+    .eq('asp_route_stops.school_id', child.schoolId)
+    .lt('date', date)
+    .order('date', { ascending: false })
+    .limit(1);
+  if (error) {
+    throw error;
+  }
+  return data[0]?.vehicle_id ?? null;
+}

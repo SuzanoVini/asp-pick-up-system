@@ -11,21 +11,23 @@ import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorizati
 import type { Db } from '@/asp/_lib/supabase/db';
 import { refusable } from '@/asp/_lib/supabase/errors';
 import { answerRenewal, getEnrolledStudent } from '@/asp/_lib/supabase/renewals';
-import { assignRouteStudent } from '@/asp/_lib/supabase/route-stops';
+import { assignRouteStudent, getUsualVehicle } from '@/asp/_lib/supabase/route-stops';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 
-/** Puts a child in the seat the board suggests that day. Null when no trip to their school has one. */
+/** Puts a child in a seat on a trip to their school that day, or in the van they used to ride. */
 async function seatOn(supabase: Db, date: string, studentId: string) {
   const plan = await openPlan(supabase, date);
   if (!plan) {
-    return null;
+    return 'later' as const;
   }
   const { view } = await loadBoard(supabase, plan, await getSystemSettings(supabase));
-  const [seat] = suggestSeats(
-    view.trips,
-    view.unroutedStudents.filter((child) => child.id === studentId)
-  );
+  const child = view.unroutedStudents.find((student) => student.id === studentId);
+  if (!child) {
+    return null;
+  }
+  const usualVehicle = await getUsualVehicle(supabase, child, date);
+  const [seat] = suggestSeats(view.trips, [{ ...child, usualVehicle }]);
   if (seat) {
     const { routeId, seatNumber } = seat;
     await assignRouteStudent(supabase, {
@@ -58,6 +60,9 @@ export async function turnedUpAction(enrollmentId: string, date: string) {
     return null;
   });
   revalidatePath('/asp', 'layout');
+  if (seat === 'later') {
+    return { message: `${student.name} is coming. There are no routes for that day yet.` };
+  }
   return {
     message: seat
       ? `${student.name} is coming: ${seat.tripName}, seat ${seat.seatNumber}.`

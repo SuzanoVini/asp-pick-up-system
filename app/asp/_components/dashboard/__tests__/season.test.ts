@@ -17,7 +17,7 @@ it('says nothing until about 90 days before the year ends, then suggests startin
 
 it('counts answers, overdue ones and families waiting', () => {
   expect(texts('2027-06-16', open)).toEqual([
-    '2027-28: 1 of 2 children have an answer, 1 overdue. 3 waiting for a place.',
+    '2027-28: 1 of 2 answers are in, 1 overdue. 3 waiting for a place.',
   ]);
 });
 
@@ -26,8 +26,8 @@ it('keeps the count in the summer, with what is left before opening', () => {
   const messages = (today: string) =>
     seasonMessages({ today, year: open, before, answers: settled, waiting: 0 }, 1);
   expect(messages('2027-08-01').map(({ text }) => text)).toEqual([
-    '2027-28: 1 of 1 children have an answer.',
-    '1 thing left to do for 2027-28, which starts on 2027-09-07.',
+    '2027-28: 1 of 1 answers are in.',
+    '1 thing left to do for 2027-28, which starts on September 7.',
   ]);
   expect(messages('2027-06-20')).toHaveLength(1);
 });

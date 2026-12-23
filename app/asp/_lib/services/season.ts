@@ -1,5 +1,5 @@
 import { openingIsNear, seasonMessages } from '@/asp/_components/dashboard/season';
-import { getEnrolledChildren } from '@/asp/_lib/supabase/enrollments';
+import { getEnrolledChildren, getEnrollments } from '@/asp/_lib/supabase/enrollments';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { getWaitlist } from '@/asp/_lib/supabase/waitlist';
 import { weekdayOf } from '@/asp/_lib/utils/dates';
@@ -22,7 +22,7 @@ export async function loadSeason(date: string) {
     return { inSeason, messages: [] };
   }
   const [enrolled, waitlist, opening] = await Promise.all([
-    getEnrolledChildren(supabase, [year.id]),
+    getEnrollments(supabase),
     getWaitlist(supabase),
     openingIsNear(today, year) ? openingOf(supabase, year.starts_on.slice(0, 4)) : null,
   ]);
@@ -31,7 +31,7 @@ export async function loadSeason(date: string) {
       today,
       year,
       before: years.filter((item) => item.ends_on < year.starts_on).at(-1),
-      answers: enrolled,
+      answers: enrolled.filter((row) => row.school_year_id === year.id),
       waiting: waitlist.filter(
         (entry) => entry.school_year_id === year.id && ['waiting', 'offered'].includes(entry.status)
       ).length,
