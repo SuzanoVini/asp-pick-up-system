@@ -85,6 +85,12 @@ The waitlist does the same for everyone on it, and puts the families who fit bes
 
 Drive times are saved and looked up only when the owner asks, within a daily limit, so it all runs on Google's free key.
 
+### In step with the gym
+
+The program shares its database with the gym's own management app. When a member cancels there, the dashboard says who is leaving and when, but the child stays on the routes until the membership system actually drops them. That system sends no word when a cancellation is undone, so waiting for the drop is what keeps an undone one from costing a child a pick-up. Children who leave move to Former Students by themselves.
+
+![The dashboard's notices from the gym app: who is leaving, who signed up, who may be staying](docs/media/gym-link.png)
+
 ### Driver PDFs
 
 Export produces one PDF per trip, laid out like the sheet the drivers already knew: seats, booster seats, school, pick-up time (early ones in yellow), address, driver and helper. Several trips download as one ZIP, or download alongside a ready-written WhatsApp message for the drivers' group.

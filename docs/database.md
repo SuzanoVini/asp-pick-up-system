@@ -100,10 +100,10 @@ Enrollment contracts linking students to contracted pickup days.
 
 Key constraints:
 - **No overlapping active enrollments** per student. Enforced via a GiST exclusion constraint using `daterange(start_date, COALESCE(end_date, 'infinity'::date), '[]')`.
-- **Student-enrollment status invariants** are enforced transactionally in server actions:
-  - Activating an enrollment activates the student.
-  - Cancelling the last active enrollment transitions the student to `former`.
-  - Re-enrolling a former student transitions them back to `active`.
+- **Student-enrollment status invariants** are kept by a trigger (`asp_refresh_student_status`):
+  - A student is `former` when every enrollment is cancelled or past its end, and `active` again with a new one.
+  - Reaching the end of the program year makes nobody `former`.
+- **Gym cancellations** (`asp_gym_exits`, `asp_gym_ends`): the end date follows `cancellations` and `zenplanner_people` through `asp_apply_gym_exits()`. The family's own end date is kept, so it comes back if the cancellation is undone.
 
 Owner-only table. Staff do not have read access.
 
