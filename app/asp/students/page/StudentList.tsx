@@ -27,6 +27,7 @@ interface Student {
   early_dismissal_time: string | null;
   first_pickup_date: string | null;
   status: string;
+  member_id: string | null;
   comments_pickup: string | null;
   comments_dropoff: string | null;
 }
@@ -36,6 +37,8 @@ interface Props {
   newChild: NewChildDefaults;
   students: Student[];
   schools: School[];
+  members: { id: string; name: string }[];
+  openChild?: string | undefined;
   guardiansByStudent: Record<
     string,
     { id: string; name: string; phone: string | null; email: string | null; is_primary: boolean }[]
@@ -52,6 +55,8 @@ interface Props {
     }[]
   >;
 }
+
+type StatusFilter = 'all' | 'active' | 'pending' | 'former';
 
 function AgeCell({ dateOfBirth, boosterAge }: { dateOfBirth: string | null; boosterAge: number }) {
   if (!dateOfBirth) {
@@ -73,17 +78,19 @@ function AgeCell({ dateOfBirth, boosterAge }: { dateOfBirth: string | null; boos
 export function StudentList({
   students,
   schools,
+  members,
+  openChild,
   guardiansByStudent,
   enrollmentsByStudent,
   boosterAge,
   newChild,
 }: Props) {
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<Student | null>(null);
-  const [viewing, setViewing] = useState<Student | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'former'>(
-    'active'
+  const [editing, setEditing] = useState<Student | null>(
+    students.find((student) => student.id === openChild) ?? null
   );
+  const [showForm, setShowForm] = useState(editing !== null);
+  const [viewing, setViewing] = useState<Student | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
   const [schoolFilter, setSchoolFilter] = useState<string>('all');
 
   const schoolMap = new Map(schools.map((s) => [s.id, s.name]));
@@ -176,6 +183,7 @@ export function StudentList({
       <StudentForm
         student={editing ?? undefined}
         schools={schools}
+        members={members}
         onClose={() => {
           setShowForm(false);
           setEditing(null);
@@ -208,10 +216,7 @@ export function StudentList({
         </div>
         <button
           type="button"
-          onClick={() => {
-            setEditing(null);
-            setShowForm(true);
-          }}
+          onClick={() => setShowForm(true)}
           className="inline-flex items-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           <Plus size={16} />

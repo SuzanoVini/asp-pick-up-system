@@ -63,6 +63,9 @@ async function fillEveryTable(db: PGlite) {
     INSERT INTO asp_route_exports(route_id, version, fingerprint, filename, document)
       SELECT id, 1, 'x', 'x.pdf', '{}' FROM asp_routes;
     INSERT INTO asp_sync_events(event_type, source_system) VALUES ('test', 'test');
+    INSERT INTO asp_gym_exits(cancellation_id, student_id, enrollment_id, last_day, state)
+      SELECT gen_random_uuid(), student_id, id, '2026-07-06', 'ended' FROM asp_enrollments;
+    INSERT INTO asp_gym_ends(enrollment_id) SELECT id FROM asp_enrollments;
     INSERT INTO asp_map_calls(day, service, calls) VALUES ('2026-01-01', 'routes', 1);
     INSERT INTO asp_distance_cache(provider, origin_lat_lng, destination_lat_lng, distance_km, duration_min)
       VALUES ('test', '0,0', '1,1', 1, 1);
