@@ -32,9 +32,19 @@ async function queryId(db: PGlite, sql: string): Promise<string> {
   return (await queryOne<{ id: string }>(db, sql)).id;
 }
 
-/** A fresh in-memory Postgres with the Supabase roles and every migration applied. */
-export async function createTestDatabase(): Promise<PGlite> {
-  const db = new PGlite({ extensions: { btree_gist } });
+const MIGRATIONS = join(process.cwd(), 'supabase', 'migrations');
+const extensions = { btree_gist };
+
+export async function applyMigrations(db: PGlite, wanted: (name: string) => boolean) {
+  const names = readdirSync(MIGRATIONS).filter((name) => name.endsWith('.sql') && wanted(name));
+  for (const name of names.sort()) {
+    await db.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
+  }
+}
+
+/** An in-memory Postgres with the Supabase roles and none of the migrations. */
+export async function createEmptyDatabase(): Promise<PGlite> {
+  const db = new PGlite({ extensions });
   await db.exec(`
     CREATE ROLE anon;
     CREATE ROLE authenticated;
@@ -49,12 +59,33 @@ export async function createTestDatabase(): Promise<PGlite> {
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
   `);
-  const migrations = join(process.cwd(), 'supabase', 'migrations');
-  const names = readdirSync(migrations).filter((name) => name.endsWith('.sql'));
-  for (const name of names.sort()) {
-    await db.exec(readFileSync(join(migrations, name), 'utf8'));
-  }
   return db;
+}
+
+/** One school year that covers every date a test uses. */
+export const ONE_LONG_YEAR = `
+  DELETE FROM asp_school_years;
+  INSERT INTO asp_school_years(starts_on, ends_on) VALUES ('2020-01-01', '2099-12-31');`;
+
+/** Everyone in the list, enrolled for the whole year, Monday to Friday. */
+export const ENROLL_EVERYONE = `
+  INSERT INTO asp_enrollments(student_id, start_date, contract_days, status)
+  SELECT id, '2020-01-01', '{Mon,Tue,Wed,Thu,Fri}', 'active' FROM asp_students;`;
+
+let migrated: Promise<Blob> | undefined;
+async function migratedDump() {
+  const db = await createEmptyDatabase();
+  await applyMigrations(db, () => true);
+  await db.exec(ONE_LONG_YEAR);
+  const dump = await db.dumpDataDir('none');
+  await db.close();
+  return dump;
+}
+
+/** A fresh database with every migration applied. They run once per test file, then are copied. */
+export async function createTestDatabase(): Promise<PGlite> {
+  migrated ??= migratedDump();
+  return new PGlite({ extensions, loadDataDir: await migrated });
 }
 
 /** Runs what follows as this user, or signed out when null. */

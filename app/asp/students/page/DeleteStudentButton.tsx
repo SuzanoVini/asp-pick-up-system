@@ -32,7 +32,7 @@ export function DeleteStudentButton({ student }: { student: { id: string; name: 
       <ConfirmDialog
         open={open}
         title="Delete child"
-        message={`This deletes ${student.name} and everything about them: parents, schedule, attendance, and their seats on every route, past and future. Saved PDFs are kept. It cannot be undone. To keep their history, mark them as former instead.`}
+        message={`This deletes ${student.name} and everything about them: parents, schedule, attendance, and their seats on every route, past and future. Saved PDFs are kept. It cannot be undone. To keep their history, set their last day instead.`}
         confirmLabel="Delete"
         destructive
         typeToConfirm="DELETE"

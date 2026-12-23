@@ -33,16 +33,19 @@ export const ATTENDANCE_LABELS: Record<string, string> = {
 interface StatusBadgeProps {
   status: string;
   type?: 'attendance' | 'entity';
+  /** Words to show instead of the status itself. */
+  labels?: Record<string, string>;
 }
 
-export function StatusBadge({ status, type = 'entity' }: StatusBadgeProps) {
+export function StatusBadge({ status, type = 'entity', labels }: StatusBadgeProps) {
   const colors = type === 'attendance' ? attendanceColors : entityColors;
   const style = colors[status] ?? { bg: 'bg-gray-100', text: 'text-gray-800' };
-  const label = type === 'attendance' ? (ATTENDANCE_LABELS[status] ?? status) : status;
+  const label =
+    type === 'attendance' ? (ATTENDANCE_LABELS[status] ?? status) : (labels?.[status] ?? status);
 
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${type === 'entity' ? 'capitalize' : ''} ${style.bg} ${style.text}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${type === 'entity' && !labels ? 'capitalize' : ''} ${style.bg} ${style.text}`}
     >
       {label}
     </span>

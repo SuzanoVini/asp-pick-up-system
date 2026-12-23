@@ -2,9 +2,15 @@ interface FilterTabsProps<T extends string> {
   options: readonly T[];
   value: T;
   onChange: (value: T) => void;
+  labels?: Record<string, string>;
 }
 
-export function FilterTabs<T extends string>({ options, value, onChange }: FilterTabsProps<T>) {
+export function FilterTabs<T extends string>({
+  options,
+  value,
+  onChange,
+  labels,
+}: FilterTabsProps<T>) {
   return options.map((option) => (
     <button
       key={option}
@@ -17,7 +23,7 @@ export function FilterTabs<T extends string>({ options, value, onChange }: Filte
           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
       }`}
     >
-      {option.charAt(0).toUpperCase() + option.slice(1)}
+      {labels?.[option] ?? option.charAt(0).toUpperCase() + option.slice(1)}
     </button>
   ));
 }

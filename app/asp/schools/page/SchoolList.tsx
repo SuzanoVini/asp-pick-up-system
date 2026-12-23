@@ -6,17 +6,19 @@ import { deleteSchoolAction } from '@/asp/_actions/schools';
 import { ConfirmDialog } from '@/asp/_components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
-import type { Row } from '@/asp/_lib/supabase/types';
+import type { ListedSchool } from './page-data';
 import { SchoolForm } from './SchoolForm';
 
-type School = Row<'asp_schools'>;
+type School = ListedSchool;
 
 interface SchoolListProps {
   schools: School[];
+  yearId: string | undefined;
+  readOnly: boolean;
   defaultTimes: { standard_dismissal_time: string; early_dismissal_time: string };
 }
 
-export function SchoolList({ schools, defaultTimes }: SchoolListProps) {
+export function SchoolList({ schools, yearId, readOnly, defaultTimes }: SchoolListProps) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<School | null>(null);
   const [deleting, setDeleting] = useState<School | null>(null);
@@ -48,11 +50,20 @@ export function SchoolList({ schools, defaultTimes }: SchoolListProps) {
       key: 'standard_dismissal_time',
       label: 'Dismissal',
       sortable: false,
+      render: (r) => (
+        <>
+          {r.standard_dismissal_time?.slice(0, 5) ?? '-'}
+          {!r.confirmed && (
+            <span className="ml-2 text-xs text-[var(--muted)]">not confirmed yet</span>
+          )}
+        </>
+      ),
     },
     {
       key: 'early_dismissal_time',
       label: 'Early Dismissal',
       sortable: false,
+      render: (r) => r.early_dismissal_time?.slice(0, 5) ?? '-',
     },
     {
       key: 'status',
@@ -63,34 +74,35 @@ export function SchoolList({ schools, defaultTimes }: SchoolListProps) {
     {
       key: 'actions',
       label: '',
-      render: (r) => (
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setEditing(r);
-              setShowForm(true);
-            }}
-            className="rounded p-1 text-gray-400 hover:text-gray-600"
-            aria-label="Edit"
-          >
-            <Pencil size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setDeleteError(null);
-              setDeleting(r);
-            }}
-            className="rounded p-1 text-gray-400 hover:text-red-600"
-            aria-label="Delete"
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
-      ),
+      render: (r) =>
+        readOnly ? null : (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setEditing(r);
+                setShowForm(true);
+              }}
+              className="rounded p-1 text-gray-400 hover:text-gray-600"
+              aria-label="Edit"
+            >
+              <Pencil size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDeleteError(null);
+                setDeleting(r);
+              }}
+              className="rounded p-1 text-gray-400 hover:text-red-600"
+              aria-label="Delete"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        ),
     },
   ];
 
@@ -98,6 +110,7 @@ export function SchoolList({ schools, defaultTimes }: SchoolListProps) {
     return (
       <SchoolForm
         school={editing ?? undefined}
+        yearId={yearId}
         defaultTimes={defaultTimes}
         onClose={() => {
           setShowForm(false);

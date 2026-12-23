@@ -59,7 +59,6 @@ export function makeInput(scenario: Scenario): AttendanceInput {
     dismissalTime: null,
     earlyDismissalTime: null,
     firstPickupDate: null,
-    status: 'active',
     ...scenario.student,
   };
   const enrollment: Enrollment = {

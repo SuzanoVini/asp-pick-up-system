@@ -2,32 +2,28 @@
 
 import { CheckCircle, Pencil, Plus, XCircle } from 'lucide-react';
 import { useState } from 'react';
-import { activateEnrollmentAction, cancelEnrollmentAction } from '@/asp/_actions/enrollments';
+import { updateEnrollmentAction } from '@/asp/_actions/enrollments';
 import { ConfirmDialog } from '@/asp/_components/ui/ConfirmDialog';
 import { type Column, DataTable } from '@/asp/_components/ui/DataTable';
 import { FilterTabs } from '@/asp/_components/ui/FilterTabs';
 import { StatusBadge } from '@/asp/_components/ui/StatusBadge';
+import { ANSWERS } from '@/asp/_lib/utils/child-state';
 import { EnrollmentForm } from './EnrollmentForm';
 import { describeWeek } from './EnrollmentForm/WeekSchedule';
+import type { ListedEnrollment } from './page-data';
 
-interface Enrollment {
-  id: string;
-  student_id: string;
-  start_date: string;
-  end_date: string | null;
-  contract_days: string[];
-  drop_off_days: string[];
-  status: string;
-  notes: string | null;
-}
+type Enrollment = ListedEnrollment;
 
 interface Props {
   enrollments: Enrollment[];
   students: { id: string; name: string }[];
-  studentNames: Record<string, string>;
+  schools: { id: string; name: string }[];
+  newDates: { start_date: string; end_date: string };
+  today: string;
+  isPast: boolean;
 }
 
-export function EnrollmentList({ enrollments, students, studentNames }: Props) {
+export function EnrollmentList({ enrollments, isPast, ...formProps }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Enrollment | null>(null);
   const [cancelling, setCancelling] = useState<Enrollment | null>(null);
@@ -42,20 +38,19 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
     if (!cancelling) {
       return;
     }
-    await cancelEnrollmentAction(cancelling.id);
+    await updateEnrollmentAction(cancelling.id, { status: 'cancelled' });
     setCancelling(null);
   };
 
   const handleActivate = async (id: string) => {
-    await activateEnrollmentAction(id);
+    await updateEnrollmentAction(id, { status: 'active' });
   };
 
   const columns: Column<Enrollment>[] = [
     {
-      key: 'student_id',
+      key: 'name',
       label: 'Student',
       sortable: true,
-      render: (r) => studentNames[r.student_id] ?? '-',
     },
     {
       key: 'contract_days',
@@ -63,23 +58,19 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
       render: (r) => describeWeek(r),
     },
     { key: 'start_date', label: 'Start', sortable: true },
-    {
-      key: 'end_date',
-      label: 'End',
-      render: (r) => r.end_date ?? 'Ongoing',
-    },
+    { key: 'end_date', label: 'End', sortable: true },
     {
       key: 'status',
       label: 'Status',
       sortable: true,
-      render: (r) => <StatusBadge status={r.status} />,
+      render: (r) => <StatusBadge status={r.status} labels={ANSWERS} />,
     },
     {
       key: 'actions',
       label: '',
       render: (r) => (
         <div className="flex gap-2">
-          {r.status === 'pending' && (
+          {!isPast && r.status === 'pending' && (
             <button
               type="button"
               onClick={(e) => {
@@ -87,12 +78,12 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
                 void handleActivate(r.id);
               }}
               className="rounded p-1 text-green-500 hover:text-green-700"
-              title="Activate"
+              title="Coming"
             >
               <CheckCircle size={16} />
             </button>
           )}
-          {r.status !== 'cancelled' && (
+          {!isPast && r.status !== 'cancelled' && (
             <>
               <button
                 type="button"
@@ -128,7 +119,7 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
     return (
       <EnrollmentForm
         enrollment={editing ?? undefined}
-        students={students}
+        {...formProps}
         onClose={() => {
           setShowForm(false);
           setEditing(null);
@@ -142,32 +133,35 @@ export function EnrollmentList({ enrollments, students, studentNames }: Props) {
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
           <FilterTabs
-            options={['all', 'pending', 'active', 'cancelled']}
+            options={['all', 'active', 'pending', 'cancelled']}
+            labels={ANSWERS}
             value={statusFilter}
             onChange={setStatusFilter}
           />
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setShowForm(true);
-          }}
-          className="inline-flex items-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          <Plus size={16} /> Add Enrollment
-        </button>
+        {!isPast && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setShowForm(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          >
+            <Plus size={16} /> Add Enrollment
+          </button>
+        )}
       </div>
       <DataTable
         data={filtered as (Enrollment & Record<string, unknown>)[]}
         columns={columns as Column<Enrollment & Record<string, unknown>>[]}
         searchable
-        searchKeys={['student_id']}
+        searchKeys={['name']}
       />
       <ConfirmDialog
         open={!!cancelling}
         title="Cancel Enrollment"
-        message="Cancel this enrollment? If this is the student's last active enrollment, they will be marked as a former student."
+        message="This removes the whole period, as if the child never came. For a child who is leaving, edit the enrollment and set its last day instead."
         confirmLabel="Cancel Enrollment"
         destructive
         onConfirm={handleCancel}

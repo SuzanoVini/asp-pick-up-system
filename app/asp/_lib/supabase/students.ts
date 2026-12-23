@@ -1,5 +1,5 @@
 import type { Db } from '@/asp/_lib/supabase/db';
-import type { Insert, Json, Row, Update } from './types';
+import type { Json, Row } from './types';
 
 export async function getStudents(
   supabase: Db,
@@ -25,29 +25,31 @@ export async function getFormerStudents(supabase: Db) {
   return getStudents(supabase, { status: 'former' });
 }
 
-export async function createStudent(supabase: Db, input: Insert<'asp_students'>) {
-  const { data, error } = await supabase.from('asp_students').insert(input).select().single();
+/** Saves a child's details. How they attend is saved for the year, and the next one when asked. */
+export async function updateChild(
+  supabase: Db,
+  id: string,
+  { yearId, student, alsoNext }: { yearId: string; student: object; alsoNext: boolean }
+) {
+  const { error } = await supabase.rpc('asp_update_child', {
+    p_student_id: id,
+    p_year_id: yearId,
+    p_student: student as Json,
+    p_also_next: alsoNext,
+  });
   if (error) {
     throw error;
   }
-  return data;
 }
 
-export async function updateStudent(supabase: Db, id: string, input: Update<'asp_students'>) {
-  const { data, error } = await supabase
-    .from('asp_students')
-    .update(input)
-    .eq('id', id)
-    .select()
-    .single();
-
+/** A new day can change who is current without anything being saved. Run before a list by status. */
+export async function refreshStatuses(supabase: Db) {
+  const { error } = await supabase.rpc('asp_refresh_statuses');
   if (error) {
     throw error;
   }
-  return data;
 }
 
-/** Ids and names only, for pickers and lookups. */
 /** Children among these without a birth date. */
 export async function getMissingBirthDates(supabase: Db, ids: string[]) {
   const { data, error } = await supabase
@@ -78,6 +80,7 @@ export async function addChild(
   return data;
 }
 
+/** Ids and names only, for pickers and lookups. */
 export async function getStudentNames(supabase: Db, status?: 'active') {
   let query = supabase.from('asp_students').select('id, name').order('name');
   if (status) {

@@ -4,39 +4,36 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
 import { type AddChildInput, addChildSchema } from '@/asp/_lib/schemas/add-child';
-import { createStudentSchema, updateStudentSchema } from '@/asp/_lib/schemas/student';
+import { updateStudentSchema } from '@/asp/_lib/schemas/student';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
 import { saveChild } from '@/asp/_lib/services/save-child';
+import { refusable } from '@/asp/_lib/supabase/errors';
 import { createClient } from '@/asp/_lib/supabase/server';
 import * as studentsDb from '@/asp/_lib/supabase/students';
 
-export async function createStudentAction(formData: Record<string, unknown>) {
-  const parsed = createStudentSchema.safeParse(formData);
-  if (!parsed.success) {
-    return { error: parsed.error.flatten().fieldErrors };
-  }
+const yearSchema = z.object({ yearId: z.guid(), alsoNext: z.boolean() });
 
-  const supabase = await createClient();
-  const data = await studentsDb.createStudent(supabase, parsed.data);
-  await recalculatePlans(supabase);
-
-  revalidatePath('/asp/students');
-  return { data };
-}
-
-export async function updateStudentAction(id: string, formData: Record<string, unknown>) {
+/** Saves a child as they are in a school year, and in the next one too when asked. */
+export async function updateStudentAction(
+  id: string,
+  formData: Record<string, unknown>,
+  year: z.infer<typeof yearSchema>
+) {
   const parsed = updateStudentSchema.safeParse(formData);
   if (!parsed.success) {
-    return { error: parsed.error.flatten().fieldErrors };
+    return { error: parsed.error.flatten().fieldErrors as Record<string, string[] | undefined> };
   }
 
   const supabase = await createClient();
-  const data = await studentsDb.updateStudent(supabase, id, parsed.data);
+  const saved = await refusable(() =>
+    studentsDb.updateChild(supabase, id, { ...yearSchema.parse(year), student: parsed.data })
+  );
+  if ('error' in saved) {
+    return saved;
+  }
   await recalculatePlans(supabase);
-
-  revalidatePath('/asp/students');
-  revalidatePath(`/asp/students/${id}`);
-  return { data };
+  revalidatePath('/asp', 'layout');
+  return {};
 }
 
 /** A new child with their schedule and parents, saved together. */

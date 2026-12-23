@@ -4,14 +4,12 @@ import { recalculatePlans } from '@/asp/_lib/routes/open-plan';
 import { missingRequired, type waitlistChildSchema } from '@/asp/_lib/schemas/add-child';
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
 import type { Db } from '@/asp/_lib/supabase/db';
+import { ownerMessage } from '@/asp/_lib/supabase/errors';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 
 type Child = z.infer<typeof waitlistChildSchema>;
 type Parts = { student: object; enrollment: object; parents: object[] };
-
-// What the database functions raise for the owner to read.
-const RAISED = 'P0001';
 
 /**
  * Saves a new child however `save` does it (Add child, or enrolling from the waitlist), after the
@@ -36,9 +34,8 @@ export async function saveChild(
       parents: parents.filter((parent) => parent.name),
     });
   } catch (error) {
-    const raised = (error as { code?: string; message?: string }).code === RAISED;
-    const message = raised ? (error as { message: string }).message : null;
-    return { error: { _form: [message ?? 'Could not add the child. Please try again.'] } };
+    const message = ownerMessage(error) ?? 'Could not add the child. Please try again.';
+    return { error: { _form: [message] } };
   }
   await recalculatePlans(supabase);
   revalidatePath('/asp', 'layout');

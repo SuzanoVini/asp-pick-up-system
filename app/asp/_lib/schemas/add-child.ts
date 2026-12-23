@@ -68,6 +68,6 @@ export function missingRequired(child: Child, required: readonly OptionalChildFi
 }
 
 /** The first day a new child's schedule can start. */
-export function defaultStartDate(today: string, programStart: string): string {
-  return programStart > today ? programStart : today;
+export function defaultStartDate(today: string, yearStart: string): string {
+  return yearStart > today ? yearStart : today;
 }

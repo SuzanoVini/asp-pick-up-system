@@ -1,17 +1,6 @@
-import { allowedStatuses, canMarkAbsent, computeAttendance } from '../compute-attendance';
+import { allowedStatuses, canMarkAbsent } from '../compute-attendance';
 import type { CalendarRule } from '../types';
-import {
-  attend,
-  FRI,
-  MON,
-  makeInput,
-  NEXT_MON,
-  NEXT_WED,
-  SAT,
-  statusOf,
-  TUE,
-  WED,
-} from './helpers';
+import { attend, FRI, MON, NEXT_MON, NEXT_WED, SAT, statusOf, TUE, WED } from './helpers';
 
 type Rule = Partial<CalendarRule>;
 
@@ -261,10 +250,6 @@ describe('outside the program', () => {
 
   it('starts on the first pickup day itself', () => {
     expect(statusOf({ date: MON, student: { firstPickupDate: MON } })).toBe('P');
-  });
-
-  it.each(['pending', 'former'] as const)('leaves out a %s child', (status) => {
-    expect(computeAttendance(makeInput({ date: MON, student: { status } }))).toEqual([]);
   });
 });
 

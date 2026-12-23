@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 
 export interface NavItem {
+  /** Shows a school year: moving between these keeps the one chosen. */
+  byYear?: boolean;
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
@@ -46,10 +48,10 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'records',
     label: 'Records',
     items: [
-      { href: '/asp/students', label: 'Students', icon: Users },
-      { href: '/asp/schools', label: 'Schools', icon: School },
+      { href: '/asp/students', label: 'Students', icon: Users, byYear: true },
+      { href: '/asp/schools', label: 'Schools', icon: School, byYear: true },
       { href: '/asp/guardians', label: 'Guardians', icon: UserCheck },
-      { href: '/asp/enrollments', label: 'Enrollments', icon: FileText },
+      { href: '/asp/enrollments', label: 'Enrollments', icon: FileText, byYear: true },
       { href: '/asp/waitlist', label: 'Waitlist', icon: ListOrdered },
       { href: '/asp/former-students', label: 'Former Students', icon: Archive },
     ],

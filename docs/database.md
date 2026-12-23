@@ -84,6 +84,14 @@ Owner-only table. Staff do not have read access.
 
 ---
 
+### asp_school_years, asp_school_year_schools
+
+A school year runs from September to June and never overlaps another. `asp_school_year_schools` holds each school's own pickup times in a year; `confirmed_on` is empty while they are only a copy of the year before's.
+
+Every day is read "as on that date": `asp_children_on(date)` in the database and `rowsOn()` in `services/attendance/on-date.ts` list the children of a date with the school and times they have on it. A test keeps the two in step. Changing next year never changes today.
+
+---
+
 ### asp_enrollments
 
 Enrollment contracts linking students to contracted pickup days.
@@ -92,17 +100,22 @@ Enrollment contracts linking students to contracted pickup days.
 |--------|------|---------------------|
 | id | uuid | PK, default gen_random_uuid() |
 | student_id | uuid | NOT NULL, FK -> asp_students(id) ON DELETE CASCADE |
-| start_date | date | NOT NULL |
-| end_date | date | NULL means ongoing |
+| school_year_id | uuid | NOT NULL, FK -> asp_school_years(id). Filled in from start_date |
+| start_date | date | NOT NULL, inside a school year |
+| end_date | date | NOT NULL, inside the same year. Left out, the year's last day |
+| school_id, dismissal_time, early_dismissal_time, home_address, uses_home_drop_off, first_pickup_date | | How the child attends in this period |
+| renewed_from | uuid | The enrollment this one continues |
+| asked_on, reply_by, answered_on, paperwork_done_on | date | Renewal |
+| closed_reason | text | CHECK: not_returning, no_reply, left, mistake |
 | contract_days | text[] | NOT NULL. CHECK: values only Mon-Fri, at least one required |
 | status | text | NOT NULL, DEFAULT 'pending'. CHECK: pending, active, cancelled |
 | notes | text | |
 
 Key constraints:
-- **No overlapping active enrollments** per student. Enforced via a GiST exclusion constraint using `daterange(start_date, COALESCE(end_date, 'infinity'::date), '[]')`.
+- **One answer per child and day**: pending and active enrollments can't overlap (GiST exclusion constraint).
 - **Student-enrollment status invariants** are kept by a trigger (`asp_refresh_student_status`):
-  - A student is `former` when every enrollment is cancelled or past its end, and `active` again with a new one.
-  - Reaching the end of the program year makes nobody `former`.
+  - `active`: an enrollment this school year that hasn't ended. `pending` (shown as "Next year"): only a later one, or enrolled to the end of a year that is over while the next one's renewals haven't started. Otherwise `former`.
+  - The school, times and address on `asp_students` are a copy of the enrollment in force, for lists with one line per child.
 - **Gym cancellations** (`asp_gym_exits`, `asp_gym_ends`): the end date follows `cancellations` and `zenplanner_people` through `asp_apply_gym_exits()`. The family's own end date is kept, so it comes back if the cancellation is undone.
 
 Owner-only table. Staff do not have read access.

@@ -8,6 +8,10 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 - Waitlist "By school" view: a seating plan on each weekday's latest route using real drive times, new schools started once enough children fit, and a button to look up missing drive times (#3)
 
+- School years: Students, Enrollments and Schools can show another year, so September can be planned while today's routes stay as they are; past years can only be read (#19)
+- An enrollment change can start on a date, so the days before it keep the old school, days and times (#19)
+- Schools can have other pickup times next year, marked "not confirmed yet" until they are checked (#19)
+- A child added again with the same name and birth date keeps their record and gets a new enrollment (#19)
 - A child who cancels at the gym leaves the routes when Zen Planner drops them, so an undone cancellation costs no pick-up (#15)
 - "From the gym app" on the dashboard: who is leaving or staying, children not linked to a member, sign-ups not added yet (#15)
 - Children move to and from Former Students by themselves, following their enrollment dates (#15)
@@ -18,6 +22,7 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 ### Changed
 
+- The program's start and end dates are now each school year's own, on the Students page's settings (#19)
 - The waitlist shows the position, the route fit and the date added in separate columns (#9)
 - The waitlist is measured against the routes that run now: everyone enrolled for a weekday keeps their seat even when they were away on that date, and families are tried in the seats that are really empty (#11)
 - Vans that already go out are filled first; a van that stays at the gym is a separate, lower fit, "Needs an extra van" (#11)

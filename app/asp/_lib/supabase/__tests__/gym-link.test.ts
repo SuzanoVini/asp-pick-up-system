@@ -24,8 +24,8 @@ beforeEach(async () => {
     TRUNCATE cancellations, signups, members, zenplanner_people, asp_gym_exits, asp_gym_ends, asp_enrollments,
       asp_students CASCADE;
     INSERT INTO asp_students (id, name, school_id) VALUES ('${kid(1)}', 'Kid 1', '${ids.school}');
-    INSERT INTO asp_settings (key, value) VALUES ('program_end', '"${YEAR_END}"')
-      ON CONFLICT (key) DO UPDATE SET value = excluded.value;
+    DELETE FROM asp_school_years;
+    INSERT INTO asp_school_years (starts_on, ends_on) VALUES ('${day(-200)}', '${YEAR_END}');
     UPDATE asp_students SET date_of_birth = '2019-02-03';
     INSERT INTO asp_enrollments (student_id, start_date, end_date, contract_days, status)
       VALUES ('${kid(1)}', '${day(-90)}', '${YEAR_END}', '{Mon}', 'active');
@@ -236,11 +236,12 @@ it('ignores a cancellation after the enrollment ends and one for someone else', 
   expect(await state()).toEqual([day(5), 'active', null]);
 });
 
-it('does not call anyone former when the program year simply ends', async () => {
+it('expects everyone back when a school year simply ends', async () => {
   await db.exec(`
-    UPDATE asp_settings SET value = '"${day(-1)}"' WHERE key = 'program_end';
-    UPDATE asp_enrollments SET end_date = '${day(-1)}';`);
-  expect((await state())[1]).toBe('active');
+    UPDATE asp_enrollments SET end_date = '${day(-1)}';
+    UPDATE asp_school_years SET ends_on = '${day(-1)}';
+    SELECT asp_refresh_student_status();`);
+  expect((await state())[1]).toBe('pending');
 });
 
 it('never lets a pick-up problem stop the gym from saving', async () => {

@@ -5,9 +5,11 @@ import { getManualOverrides } from '@/asp/_lib/supabase/attendance';
 import { getCalendarRules } from '@/asp/_lib/supabase/calendar-rules';
 import type { Db } from '@/asp/_lib/supabase/db';
 import { getEnrollments } from '@/asp/_lib/supabase/enrollments';
+import { getSchoolYears, getYearSchools } from '@/asp/_lib/supabase/school-years';
 import { getSchools } from '@/asp/_lib/supabase/schools';
 import { getSystemSettings } from '@/asp/_lib/supabase/settings';
 import { getStudents } from '@/asp/_lib/supabase/students';
+import { rowsOn } from './on-date';
 import {
   type RuleRow,
   type SchoolRow,
@@ -27,23 +29,33 @@ export interface AttendanceDay {
   settings: Settings;
 }
 
-/** Everything that decides attendance, apart from the date and what was set by hand. */
+/**
+ * Everything that decides attendance, apart from the date and what was set by hand: `on` gives the
+ * children, schools and calculation input as they are on a date.
+ */
 export async function loadAttendanceInput(supabase: Db, knownSettings?: Settings) {
-  const [students, enrollments, rules, schools, settings] = await Promise.all([
-    getStudents(supabase, { status: 'active' }),
+  const [students, enrollments, rules, schools, years, yearSchools, settings] = await Promise.all([
+    getStudents(supabase),
     getEnrollments(supabase, { status: 'active' }),
     getCalendarRules(supabase, { isActive: true }),
     getSchools(supabase),
+    getSchoolYears(supabase),
+    getYearSchools(supabase),
     knownSettings ?? getSystemSettings(supabase),
   ]);
+  const shared = { enrollments: enrollments.map(toEnrollment), rules: rules.map(toRule), settings };
   return {
-    rows: { students, rules, schools, settings },
-    input: {
-      students: students.map(toStudent),
-      enrollments: enrollments.map(toEnrollment),
-      rules: rules.map(toRule),
-      schools: schools.map(toSchool),
-      settings,
+    settings,
+    rules,
+    calendarRules: shared.rules,
+    on: (date: string) => {
+      const rows = rowsOn({ students, enrollments, schools, years, yearSchools }, date);
+      const input = {
+        ...shared,
+        students: rows.students.map(toStudent),
+        schools: rows.schools.map(toSchool),
+      };
+      return { rows, input };
     },
   };
 }
@@ -55,7 +67,7 @@ export async function loadAttendanceDay(
   change?: { studentId: string; manual: Omit<ManualOverride, 'studentId'> | null },
   knownSettings?: Settings
 ): Promise<AttendanceDay> {
-  const [{ rows, input }, saved] = await Promise.all([
+  const [{ settings, rules, on }, saved] = await Promise.all([
     loadAttendanceInput(supabase, knownSettings),
     getManualOverrides(supabase, date),
   ]);
@@ -63,5 +75,6 @@ export async function loadAttendanceDay(
   if (change?.manual) {
     overrides.push({ studentId: change.studentId, ...change.manual });
   }
-  return { results: computeAttendance({ ...input, date, overrides }), ...rows };
+  const { rows, input } = on(date);
+  return { results: computeAttendance({ ...input, date, overrides }), ...rows, rules, settings };
 }

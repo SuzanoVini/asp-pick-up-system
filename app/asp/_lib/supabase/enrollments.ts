@@ -1,5 +1,5 @@
 import type { Db } from '@/asp/_lib/supabase/db';
-import type { Insert, Row, Update } from './types';
+import type { Insert, Json, Row, Update } from './types';
 
 export async function getEnrollments(
   supabase: Db,
@@ -24,27 +24,42 @@ export async function getEnrollments(
   return data;
 }
 
-export async function createEnrollment(supabase: Db, input: Insert<'asp_enrollments'>) {
-  const { data, error } = await supabase.from('asp_enrollments').insert(input).select().single();
-
+/**
+ * Adds a period. The database finds its school year, and fills in what is left out: the year's last
+ * day, and the school and times the child already has.
+ */
+export async function createEnrollment(
+  supabase: Db,
+  input: Omit<Update<'asp_enrollments'>, 'end_date'> & { end_date?: string | null | undefined }
+) {
+  const { data, error } = await supabase
+    .from('asp_enrollments')
+    .insert(input as Insert<'asp_enrollments'>)
+    .select()
+    .single();
   if (error) {
     throw error;
   }
   return data;
 }
 
-export async function updateEnrollment(supabase: Db, id: string, input: Update<'asp_enrollments'>) {
-  const { data, error } = await supabase
-    .from('asp_enrollments')
-    .update(input)
-    .eq('id', id)
-    .select()
-    .single();
-
+/**
+ * Changes a period. With a date, only from that day on: the period ends the day before and a new one
+ * starts, so the days already gone keep how they were.
+ */
+export async function changeEnrollment(
+  supabase: Db,
+  id: string,
+  { from, changes }: { from: string | null; changes: { [key: string]: Json | undefined } }
+) {
+  const { error } = await supabase.rpc('asp_change_enrollment', {
+    p_id: id,
+    p_from: from as string,
+    p_changes: changes,
+  });
   if (error) {
     throw error;
   }
-  return data;
 }
 
 /** Everyone enrolled for pickup, now or starting soon, with their weekdays and school. */

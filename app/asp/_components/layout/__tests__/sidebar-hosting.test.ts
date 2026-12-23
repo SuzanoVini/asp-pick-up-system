@@ -3,7 +3,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Sidebar } from '../Sidebar';
 
-jest.mock('next/navigation', () => ({ usePathname: () => '/asp' }));
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/asp',
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const render = (props: Parameters<typeof Sidebar>[0]) =>
   renderToStaticMarkup(createElement(Sidebar, props));

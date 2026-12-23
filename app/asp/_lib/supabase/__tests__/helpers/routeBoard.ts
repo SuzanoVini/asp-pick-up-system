@@ -1,5 +1,5 @@
 import type { PGlite } from '@electric-sql/pglite';
-import { actAs, createTestDatabase, ids, queryOne } from './testDatabase';
+import { actAs, createTestDatabase, ENROLL_EVERYONE, ids, queryOne } from './testDatabase';
 
 // Mondays, far enough ahead that the plan sync does not treat them as past.
 export const WEEK_1 = '2099-01-05';
@@ -43,6 +43,7 @@ export async function seed() {
       ('${ids.vehicle}', 'Van', 6, 4, 1), ('${SMALL_CAR}', 'Car', 4, 2, 2);
     INSERT INTO asp_staff(id, name, capabilities) VALUES
       ('${ids.driver}', 'Driver One', '{driver}'), ('${HELPER}', 'Helper One', '{helper}');
+    ${ENROLL_EVERYONE}
   `);
   await actAs(db, ids.owner);
   return db;

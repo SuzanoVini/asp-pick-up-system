@@ -1,6 +1,8 @@
 import { defaultStartDate } from '@/asp/_lib/schemas/add-child';
 import { hasMapsKey } from '@/asp/_lib/services/distance';
+import { loadYear } from '@/asp/_lib/services/school-year';
 import { createClient } from '@/asp/_lib/supabase/server';
+import { refreshStatuses } from '@/asp/_lib/supabase/students';
 import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
 import { todayInTimeZone } from '@/asp/_lib/utils/dates';
 import { waitlistTags } from './flags';
@@ -15,7 +17,9 @@ const named = ({ id, name }: { id: string; name: string }) => ({ id, name });
 
 export async function loadWaitlist() {
   const supabase = await createClient();
-  const [inputs, students, members] = await Promise.all([
+  await refreshStatuses(supabase);
+  const [{ year }, inputs, students, members] = await Promise.all([
+    loadYear(supabase),
     loadPlanInputs(supabase),
     waitlistDb.getStudentNamesAndStatus(supabase),
     waitlistDb.getGymMembers(supabase),
@@ -63,8 +67,8 @@ export async function loadWaitlist() {
     },
     siblingsFirst: settings.waitlistOrder === 'siblings_first',
     newChild: {
-      start_date: defaultStartDate(today, settings.programStart),
-      end_date: settings.programEnd,
+      start_date: defaultStartDate(today, year.starts_on),
+      end_date: year.ends_on,
       contract_days: settings.usualDays,
       required: settings.requiredChildFields,
     },
