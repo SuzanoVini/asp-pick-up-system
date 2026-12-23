@@ -20,6 +20,9 @@ interface WaitlistFormProps {
   prospects: Named[];
   /** Every school, switched-off ones too: a typed name matching one is added to it. */
   known: Named[];
+  /** The school years a new family can wait for, and the one on screen. */
+  lists: Named[];
+  list: string;
   /** Runs once the entry has saved. */
   onSaved: () => void;
   onClose: () => void;
@@ -38,6 +41,8 @@ const DEFAULTS = {
   intended_days: [] as string[],
   notes: '',
   reply_by: '',
+  start_on: '',
+  school_years: [] as string[],
 };
 type Values = typeof DEFAULTS;
 
@@ -45,6 +50,7 @@ function toPayload(values: Values, newSchool: boolean) {
   return {
     ...values,
     ...schoolPayload(values, newSchool),
+    school_years: values.school_years.length > 0 ? values.school_years : undefined,
     intended_days: values.intended_days.length > 0 ? (values.intended_days as never) : null,
   };
 }
@@ -55,11 +61,35 @@ function initial(entry: WaitlistRow | undefined): Values {
   return { ...initialValues(DEFAULTS, entry), school, new_name: entry?.school_name ?? '' };
 }
 
+interface YearsFieldProps {
+  lists: Named[];
+  chosen: string[];
+  onToggle: (id: string) => void;
+}
+
+/** Which school years' lists a new family goes on: now, a coming one, or both. */
+function YearsField({ lists, chosen, onToggle }: YearsFieldProps) {
+  if (lists.length < 2) {
+    return null;
+  }
+  return (
+    <CheckboxList
+      label="Waiting for"
+      items={lists.map(({ name }) => name)}
+      selected={lists.filter(({ id }) => chosen.includes(id)).map(({ name }) => name)}
+      onToggle={(name) => onToggle(lists.find((item) => item.name === name)?.id ?? '')}
+    />
+  );
+}
+
+const startsNew = ({ entry, checked }: WaitlistFormProps) =>
+  checked?.newSchool ?? Boolean(entry?.school_name);
+
 export function WaitlistForm(props: WaitlistFormProps) {
-  const { entry, checked, schools, prospects, known, onSaved, onClose } = props;
-  const [newSchool, setNewSchool] = useState(checked?.newSchool ?? Boolean(entry?.school_name));
+  const { entry, checked, schools, prospects, known, lists, list, onSaved, onClose } = props;
+  const [newSchool, setNewSchool] = useState(startsNew(props));
   const form = useRecordForm({
-    initial: checked ? { ...DEFAULTS, ...checked } : initial(entry),
+    initial: { ...(checked ? { ...DEFAULTS, ...checked } : initial(entry)), school_years: [list] },
     onClose,
     save: async (values) => {
       const result: { error?: unknown } = entry
@@ -101,6 +131,18 @@ export function WaitlistForm(props: WaitlistFormProps) {
         items={WEEKDAYS}
         selected={form.values.intended_days}
         onToggle={(day) => form.toggleItem('intended_days', day)}
+      />
+      {!entry && (
+        <YearsField
+          lists={lists}
+          chosen={form.values.school_years}
+          onToggle={(id) => form.toggleItem('school_years', id)}
+        />
+      )}
+      <TextField
+        label="Could start on (if not right away)"
+        type="date"
+        {...form.field('start_on')}
       />
       {entry?.status === 'offered' && (
         <TextField label="Reply by" type="date" {...form.field('reply_by')} />

@@ -21,7 +21,7 @@ export interface SeatDetail extends Seat {
 }
 
 export type DayProblem =
-  | { reason: 'no-route' | 'no-time' | 'unknown' | 'seats' | 'booster' | 'birth-date' }
+  | { reason: 'stopped' | 'no-route' | 'no-time' | 'unknown' | 'seats' | 'booster' | 'birth-date' }
   | { reason: 'late' | 'wait'; by: number; atLeast: boolean };
 
 export interface DayFit {
@@ -91,6 +91,9 @@ function problemOn(
 ) {
   const trips = at.state.days[day];
   const ready = place.ready[day];
+  if (place.stopped) {
+    return { reason: 'stopped' as const };
+  }
   // First: an owner can fill in a time today, and it is missing whichever day gets a route.
   if (ready === undefined) {
     return { reason: 'no-time' as const };

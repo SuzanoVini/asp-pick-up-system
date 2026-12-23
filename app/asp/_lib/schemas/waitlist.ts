@@ -32,10 +32,14 @@ export const waitlistEntrySchema = z
       .optional(),
     notes: blankIsNull(z.string().trim().max(2000)),
     reply_by: blankIsNull(isoDateSchema),
+    start_on: blankIsNull(isoDateSchema),
+    // Which years' lists a new entry goes on. Left out, the current one.
+    school_years: z.array(z.guid()).min(1, 'Choose a school year').max(5).optional(),
   })
   // One school per entry: a new one wins, then one not served yet, then one from the list.
-  .transform(({ new_school: newSchool, ...entry }) => ({
+  .transform(({ new_school: newSchool, school_years: years, ...entry }) => ({
     ...entry,
+    years,
     newSchool: newSchool ?? null,
     school_id: newSchool || entry.prospect_id ? null : (entry.school_id ?? null),
     prospect_id: newSchool ? null : (entry.prospect_id ?? null),
@@ -61,3 +65,13 @@ export const schoolCheckSchema = z
   }));
 
 export type SchoolCheckInput = z.input<typeof schoolCheckSchema>;
+
+const days = z.array(z.enum(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])).min(1, 'Pick a day');
+
+/** An offer, with the days the owner saw a seat for when making it. */
+const seen = z.array(z.string()).max(5);
+export const offerSchema = z.object({ days, seen });
+export type OfferInput = z.input<typeof offerSchema>;
+
+export const acceptSchema = z.object({ days, seen, from: blankIsNull(isoDateSchema) });
+export type AcceptInput = z.input<typeof acceptSchema>;

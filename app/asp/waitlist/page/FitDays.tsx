@@ -1,6 +1,8 @@
+import { format, parseISO } from 'date-fns';
 import { clock, problemText } from './plan/fit-text';
 import type { ChildFit } from './plan/fits';
 import type { FitLevel } from './plan/order';
+import { daysWithSeat, type Later } from './plan/outlook';
 
 export const FIT_LABELS: Record<FitLevel, { label: string; style: string }> = {
   all: { label: 'Fits every day', style: 'text-green-800' },
@@ -11,6 +13,20 @@ export const FIT_LABELS: Record<FitLevel, { label: string; style: string }> = {
   unknown: { label: "Can't tell yet", style: 'text-[var(--muted)]' },
   none: { label: 'No room', style: 'text-red-800' },
 };
+
+/** What would make room, for a family short of a seat. */
+export function laterText(later: Later): string {
+  const days = daysWithSeat(later.fit);
+  const which = days.length === later.fit.days.length ? '' : ` on ${days.join(', ')}`;
+  switch (later.kind) {
+    case 'opens':
+      return `Seat opens${which} after ${format(parseISO(later.after), 'MMM d')}`;
+    case 'swap':
+      return `Fits${which} in exchange for the seat they have`;
+    default:
+      return `Fits${which} if someone doesn't renew`;
+  }
+}
 
 /** One mark per day asked for: filled where there is a seat, outlined where there isn't. */
 export function DayMarks({ fit, days }: { fit: ChildFit | null; days: string[] }) {

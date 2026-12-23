@@ -1,13 +1,14 @@
 import { defaultStartDate } from '@/asp/_lib/schemas/add-child';
 import { hasMapsKey } from '@/asp/_lib/services/distance';
-import { loadYear } from '@/asp/_lib/services/school-year';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { refreshStatuses } from '@/asp/_lib/supabase/students';
 import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
-import { todayInTimeZone } from '@/asp/_lib/utils/dates';
+import { yearName } from '@/asp/_lib/utils/school-year';
 import { waitlistTags } from './flags';
 import { loadPlanInputs, planFrom } from './plan/load-plan';
 import { fitLevel } from './plan/order';
+import { outlook } from './plan/outlook';
+import { assumptionsOf, brokenPromises } from './plan/promises';
 
 // Waiting first in order of position, then offers, then what is settled (newest first, as loaded).
 const STATUS_ORDER: Record<string, number> = { waiting: 0, offered: 1 };
@@ -15,18 +16,20 @@ const STATUS_ORDER: Record<string, number> = { waiting: 0, offered: 1 };
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 const named = ({ id, name }: { id: string; name: string }) => ({ id, name });
 
-export async function loadWaitlist() {
+export async function loadWaitlist(asked?: string) {
   const supabase = await createClient();
   await refreshStatuses(supabase);
-  const [{ year }, inputs, students, members] = await Promise.all([
-    loadYear(supabase),
-    loadPlanInputs(supabase),
+  const [inputs, students, members] = await Promise.all([
+    loadPlanInputs(supabase, asked),
     waitlistDb.getStudentNamesAndStatus(supabase),
     waitlistDb.getGymMembers(supabase),
   ]);
-  const { settings, schools, prospects, parents } = inputs;
+  const { settings, schools, prospects, parents, year, future } = inputs;
+  const { settings: _settings, before: _before, ...choice } = inputs.choice;
+  const { today } = choice;
   const { plan } = planFrom(inputs);
-  const today = todayInTimeZone(settings.timezone);
+  const later = outlook(inputs, plan, (enrolled) => planFrom({ ...inputs, enrolled }).plan);
+  const confirmed = new Set(schools.filter((school) => school.confirmed).map(({ id }) => id));
   const tags = waitlistTags(inputs.entries, { students, parents, members });
   const rank = (entry: { id: string; status: string }) =>
     (STATUS_ORDER[entry.status] ?? 2) * 100_000 + (plan.places[entry.id] ?? 0);
@@ -48,6 +51,17 @@ export async function loadWaitlist() {
         automaticPlace: plan.automatic[entry.id] ?? null,
         fit: plan.fits[entry.id] ?? null,
         fitLevel: fitLevel(plan.fits[entry.id]),
+        later: later[entry.id] ?? null,
+        /** For a child with a seat in this year: accepted in place of it, not enrolled again. */
+        isRequest: Boolean(
+          entry.wanted_days && entry.student_id && inputs.holders.has(entry.student_id)
+        ),
+        assumes: assumptionsOf({
+          entry,
+          fit: plan.fits[entry.id],
+          future,
+          confirmed: confirmed.has(entry.school_id ?? ''),
+        }),
       })),
     schools: schools
       .filter((school) => school.status === 'active')
@@ -59,6 +73,15 @@ export async function loadWaitlist() {
     prospects: prospects.map(named),
     today,
     plan,
+    broken: brokenPromises(inputs.entries, plan),
+    choice: { ...choice, year },
+    /** The list's year, as pages and actions take it. */
+    year: year.starts_on.slice(0, 4),
+    yearId: year.id,
+    future,
+    /** The lists a new family can go on. */
+    lists: choice.years.map((item) => ({ id: item.id, name: yearName(item) })),
+    unanswered: inputs.enrolled.filter((row) => row.status === 'pending').length,
     maps: {
       connected: hasMapsKey(),
       used: inputs.mapCalls,

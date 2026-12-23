@@ -25,6 +25,8 @@ export interface StandingRules {
   boosterAge: number;
   /** Whose time wins on a weekday the school lets out at another time: the setting for the sheets. */
   specialTimeWins: 'school' | 'student';
+  /** The newest sheet to go by. For a year still to come, any: its own sheets are the newest. */
+  sheetsUntil?: string;
 }
 
 export interface StandingRows {
@@ -223,7 +225,8 @@ function standingDay(sheet: PlanRow, sheets: PlanRow[], at: Seating, riders: Rid
 /**
  * The routes as they run now, weekday by weekday: the vans, trips and stops of the current sheet,
  * with everyone enrolled for that weekday in a seat, whether or not they were there on that date.
- * `served` are the schools an enrolled child has been put on a route from.
+ * `served` are the schools an enrolled child has been put on a route from; `over`, the trips with more
+ * enrolled children than seats.
  */
 export function standingWeek(all: StandingRows, rules: StandingRules) {
   const still = all.enrolled.filter((child) => !child.end_date || child.end_date >= rules.today);
@@ -232,7 +235,7 @@ export function standingWeek(all: StandingRows, rules: StandingRules) {
   const routed = new Set(sheets.flatMap(stopsOf).map((stop) => stop.student_id));
   const week = WEEK.flatMap((day) => {
     const own = sheets.filter((plan) => weekdayOf(plan.plan_date) === day);
-    const sheet = currentSheet(own, rules.today) ?? own[0];
+    const sheet = currentSheet(own, rules.sheetsUntil ?? rules.today) ?? own[0];
     if (!sheet) {
       return [];
     }
@@ -245,7 +248,19 @@ export function standingWeek(all: StandingRows, rules: StandingRules) {
   return {
     days: Object.fromEntries(week.map(({ day, trips }) => [day, trips])) as Days,
     dates: Object.fromEntries(week.map(({ day, date }) => [day, date])) as Dates,
-    served: new Set(week.flatMap(({ schools }) => schools)),
+    served: new Set([
+      ...week.flatMap(({ schools }) => schools),
+      ...rows.schools.filter(({ service }) => service === 'keep').map(({ id }) => id),
+    ]),
+    over: week.flatMap(({ day, trips }) =>
+      trips.flatMap((trip) => {
+        const by = Math.max(
+          aboard(trip) - trip.seats,
+          sum(trip.visits.map(({ boosters }) => boosters)) - trip.boosterSeats
+        );
+        return by > 0 ? [{ day, trip: trip.id, by }] : [];
+      })
+    ),
     unseated: sum(week.map(({ left }) => left.size)),
     assumed: sum(week.map(({ assumed }) => assumed)),
   };

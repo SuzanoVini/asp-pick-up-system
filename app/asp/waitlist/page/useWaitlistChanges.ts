@@ -6,7 +6,7 @@ import { lookUpDriveTimesAction } from '@/asp/_actions/waitlist-check';
 import { measuredText } from './RouteStatus';
 
 /** Changes made from the list itself: moving families and looking up drive times. */
-export function useWaitlistChanges() {
+export function useWaitlistChanges(year: string) {
   const [error, setError] = useState('');
   const [measured, setMeasured] = useState('');
   const [moving, startMoving] = useTransition();
@@ -24,7 +24,7 @@ export function useWaitlistChanges() {
     startLooking(async () => {
       setMeasured('');
       setMeasured(
-        await lookUpDriveTimesAction().then(
+        await lookUpDriveTimesAction(year).then(
           measuredText,
           () => 'The lookup did not finish. Try again.'
         )

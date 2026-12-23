@@ -182,8 +182,8 @@ async function lookUpMissing(run: Run, lead: Lead | undefined) {
  * Looks up the drive times the plan is missing, the most useful first, until none is missing or the
  * click's or the day's limit is reached. The plan returned has them counted in.
  */
-export async function measureDrives(supabase: Db, lead?: Lead) {
-  const inputs = await loadPlanInputs(supabase);
+export async function measureDrives(supabase: Db, lead?: Lead, year?: string) {
+  const inputs = await loadPlanInputs(supabase, year);
   const maps = createDistanceService(supabase);
   const run: Run = { supabase, maps, inputs, limited: false, unanswered: false, down: false };
   if (hasMapsKey()) {

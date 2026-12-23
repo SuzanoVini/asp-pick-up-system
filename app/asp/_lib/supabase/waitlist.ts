@@ -14,12 +14,100 @@ export async function getWaitlist(supabase: Db) {
   return data;
 }
 
-export async function createWaitlistEntry(supabase: Db, input: Insert<'asp_waitlist'>) {
-  const { data, error } = await supabase.from('asp_waitlist').insert(input).select().single();
+/** Adds a family to one year's list, or to several at once, all or none. */
+export async function createWaitlistEntries(supabase: Db, entries: Insert<'asp_waitlist'>[]) {
+  const { error } = await supabase.from('asp_waitlist').insert(entries);
+  if (error) {
+    throw error;
+  }
+}
+
+/** The school year an entry is for, by the year it starts in, as pages take it. */
+export async function getEntryYear(supabase: Db, id: string) {
+  const { data, error } = await supabase
+    .from('asp_waitlist')
+    .select('asp_school_years!inner(starts_on)')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  return data?.asp_school_years.starts_on.slice(0, 4);
+}
+
+/** What a year's seats rest on right now: read before working out who fits. */
+export async function getSeatsStamp(supabase: Db, yearId: string) {
+  const { data, error } = await supabase.rpc('asp_seats_stamp', { p_year_id: yearId });
   if (error) {
     throw error;
   }
   return data;
+}
+
+/** Offers a place. False when a seat was given, taken or freed since the stamp was read. */
+export async function offerPlace(
+  supabase: Db,
+  id: string,
+  offer: { days: string[]; replyBy: string; stamp: string; place: number | undefined }
+) {
+  const { data, error } = await supabase.rpc('asp_offer_place', {
+    p_id: id,
+    p_days: offer.days,
+    p_reply_by: offer.replyBy,
+    p_stamp: offer.stamp,
+    p_place: offer.place ?? null,
+  });
+  if (error) {
+    throw error;
+  }
+  return data;
+}
+
+/**
+ * Gives an enrolled child the days asked for, or some of them, in place of the seat they have. False
+ * when a seat was given, taken or freed since the stamp was read.
+ */
+export async function acceptRequest(
+  supabase: Db,
+  id: string,
+  request: { days: string[]; from: string | null; stamp: string; place: number | undefined }
+) {
+  const { data, error } = await supabase.rpc('asp_accept_place', {
+    p_id: id,
+    p_days: request.days,
+    p_from: request.from,
+    p_stamp: request.stamp,
+    p_place: request.place ?? null,
+  });
+  if (error) {
+    throw error;
+  }
+  return data;
+}
+
+/** Copies an entry's contact details to the same family's entry for another year. */
+export async function updateTwinContacts(supabase: Db, id: string) {
+  const { data, error } = await supabase
+    .from('asp_waitlist')
+    .select('request_id, child_name, date_of_birth, parent_name, parent_email, parent_phone')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  if (!data?.request_id) {
+    return;
+  }
+  const { request_id: request, ...contacts } = data;
+  const { error: failed } = await supabase
+    .from('asp_waitlist')
+    .update(contacts)
+    .eq('request_id', request)
+    .neq('id', id)
+    .in('status', ['waiting', 'offered']);
+  if (failed) {
+    throw failed;
+  }
 }
 
 /** The school an entry pointed at when a form was opened. */

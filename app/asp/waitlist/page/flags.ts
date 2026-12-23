@@ -6,6 +6,10 @@ interface Entry {
   status: string;
   parent_email: string | null;
   parent_phone: string | null;
+  student_id?: string | null;
+  wanted_days?: string[] | null;
+  /** Moved here from a list that ended. */
+  carried_over?: boolean;
 }
 
 interface Contact {
@@ -54,39 +58,47 @@ function isGymMember(name: string, contact: Contact, members: Neighbours['member
   );
 }
 
+/** What is known about the child: their own record when linked, else someone of the same name. */
+function childTag(entry: Entry, student: Neighbours['students'][number] | undefined) {
+  if (entry.student_id) {
+    return student?.status === 'active' ? 'Enrolled now' : 'Was here before';
+  }
+  if (!student) {
+    return null;
+  }
+  return student.status === 'active'
+    ? 'Same name as a student'
+    : `Same name as a ${student.status} student`;
+}
+
+function tagsOf(entry: Entry, open: Entry[], neighbours: Neighbours): string[] {
+  if (entry.wanted_days) {
+    return ['Has a seat, asks for a change'];
+  }
+  const name = sameName(entry.child_name);
+  const same = neighbours.students.filter((s) => sameName(s.name) === name);
+  // An active child with the name says more than a former one.
+  const student = same.find((s) => s.status === 'active') ?? same[0];
+  const contact = { email: entry.parent_email, phone: entry.parent_phone };
+  const twice = open.some((other) => other.id !== entry.id && sameName(other.child_name) === name);
+  // An enrolled child's own parents don't make them a sibling.
+  const own = entry.student_id && student?.status === 'active';
+  return [
+    childTag(entry, student),
+    twice && 'Listed twice',
+    entry.carried_over && 'Still interested?',
+    !own && sharesContact(contact, neighbours.parents) && 'Sibling enrolled',
+    isGymMember(name, contact, neighbours.members) && 'Gym member',
+  ].filter((tag) => typeof tag === 'string');
+}
+
 /**
  * What to know about each waiting or offered entry before offering a place. Names are matched
  * ignoring case and spaces, so a tag says "same name", not "same child".
  */
 export function waitlistTags(entries: Entry[], neighbours: Neighbours): Map<string, string[]> {
   const open = entries.filter((entry) => OPEN.includes(entry.status));
-  const tags = new Map<string, string[]>();
-  for (const entry of open) {
-    const name = sameName(entry.child_name);
-    const same = neighbours.students.filter((s) => sameName(s.name) === name);
-    // An active child with the name says more than a former one.
-    const student = same.find((s) => s.status === 'active') ?? same[0];
-    const list: string[] = [];
-    if (student) {
-      list.push(
-        student.status === 'active'
-          ? 'Same name as a student'
-          : `Same name as a ${student.status} student`
-      );
-    }
-    if (open.some((other) => other.id !== entry.id && sameName(other.child_name) === name)) {
-      list.push('Listed twice');
-    }
-    const contact = { email: entry.parent_email, phone: entry.parent_phone };
-    if (sharesContact(contact, neighbours.parents)) {
-      list.push('Sibling enrolled');
-    }
-    if (isGymMember(name, contact, neighbours.members)) {
-      list.push('Gym member');
-    }
-    tags.set(entry.id, list);
-  }
-  return tags;
+  return new Map(open.map((entry) => [entry.id, tagsOf(entry, open, neighbours)]));
 }
 
 // Words families leave out or mix up when they type a school's name.

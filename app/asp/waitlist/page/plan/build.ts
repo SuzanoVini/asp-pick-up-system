@@ -19,6 +19,8 @@ export interface SchoolRow {
   lng: number | null;
   standard_dismissal_time: string | null;
   weekday_dismissal_times: unknown;
+  /** Whether the owner decided to go on or stop going there in the planned year. */
+  service?: 'automatic' | 'keep' | 'stop';
 }
 
 export interface ProspectRow {
@@ -122,12 +124,25 @@ export interface EntryRow {
   date_of_birth: string | null;
   intended_days: string[] | null;
   offered_on: string | null;
+  /** Offered only these of the days asked for. */
+  offered_days?: string[] | null;
+  student_id?: string | null;
+  /** Set on an enrolled child's request for more days or another school. */
+  wanted_days?: string[] | null;
   /** The place an owner gave it by hand. */
   manual_position: number | null;
 }
 
 export const placeKey = (entry: { school_id: string | null; prospect_id: string | null }) =>
   entry.school_id ?? (entry.prospect_id ? `prospect:${entry.prospect_id}` : null);
+
+/** The days a family's answer is about: those offered, else those asked for. */
+export const daysAsked = (
+  entry: Pick<EntryRow, 'status' | 'offered_days' | 'intended_days'>,
+  usual: string[]
+) =>
+  ((entry.status === 'offered' && entry.offered_days) ||
+    (entry.intended_days?.length ? entry.intended_days : usual)) as Weekday[];
 
 /**
  * Open entries as children to seat, in queue order (families with priority first, then the oldest
@@ -149,7 +164,7 @@ export function childrenOf(
     if (!place || !['waiting', 'offered'].includes(entry.status)) {
       return [];
     }
-    const days = (entry.intended_days?.length ? entry.intended_days : rules.usualDays) as Weekday[];
+    const days = daysAsked(entry, rules.usualDays);
     const boosterUnknown = !entry.date_of_birth;
     const booster = entry.date_of_birth
       ? ageOn(entry.date_of_birth, rules.today) < rules.boosterAge
@@ -166,7 +181,7 @@ export function placesOf(
   now: { served: Set<string>; enrolled: EnrolledRow[] }
 ): Place[] {
   const keys = [...new Set(children.map((child) => child.place))];
-  return keys.flatMap((key) => {
+  return keys.flatMap((key): Place[] => {
     const prospect = prospects.find((p) => `prospect:${p.id}` === key);
     if (prospect) {
       const ready = toMinutes(prospect.dismissal_time);
@@ -181,6 +196,7 @@ export function placesOf(
             enrolled: new Set(
               now.enrolled.filter((c) => c.school_id === key).map((c) => c.student_id)
             ).size,
+            stopped: school.service === 'stop',
             ready: everyDay((day) => schoolReady(school, day)),
           },
         ]

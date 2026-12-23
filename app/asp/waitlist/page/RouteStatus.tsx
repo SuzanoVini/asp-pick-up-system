@@ -67,9 +67,11 @@ function HowItWorks({ data }: { data: WaitlistData }) {
       <summary className="cursor-pointer text-[var(--navy)]">How positions are worked out</summary>
       <div className="mt-2 max-w-prose space-y-2 text-[var(--muted)]">
         <p>
-          Each family is tried in the empty seats of the routes you run today, on every weekday they
-          asked for ({dates.join(', ') || 'none yet'}). Everyone enrolled for a weekday keeps their
-          seat, even if they were away on that date. A seat counts only if the van is still back by{' '}
+          {data.future
+            ? 'Each family is tried in the seats left for that year: everyone who has a seat, answered or not, keeps it, on the newest routes there are, on every weekday they asked for'
+            : 'Each family is tried in the empty seats of the routes you run today, on every weekday they asked for'}{' '}
+          ({dates.join(', ') || 'none yet'}). Everyone enrolled for a weekday keeps their seat, even
+          if they were away on that date. A seat counts only if the van is still back by{' '}
           {clock(plan.deadline)} and no child waits too long at school. A route that is already
           later than that can take children who don't make it any later.
           {plan.assumed > 0 &&
@@ -83,8 +85,14 @@ function HowItWorks({ data }: { data: WaitlistData }) {
             then those with no room.
           </li>
           <li>Seats are given out so that as many children as possible can sign up.</li>
+          <li>
+            An enrolled child asking for more days or another school goes ahead of new families.
+          </li>
           <li>Between equals, the school that fills the most seats goes first.</li>
-          {data.siblingsFirst && <li>Then families with a child already enrolled.</li>}
+          <li>
+            Then children who were here before
+            {data.siblingsFirst && ', and families with a child already enrolled'}.
+          </li>
           <li>Then the family added first.</li>
         </ol>
         <p>

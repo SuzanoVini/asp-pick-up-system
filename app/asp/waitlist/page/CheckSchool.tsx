@@ -94,11 +94,14 @@ export function CheckSchool({ data, onAdd, onClose }: CheckSchoolProps) {
     event.preventDefault();
     changed();
     startChecking(async () => {
-      const answer = await checkSchoolAction({
-        ...schoolPayload(values, newSchool),
-        date_of_birth: values.date_of_birth,
-        intended_days: days as DayOfWeek[] as never,
-      }).catch(() => ({ error: 'The check did not finish. Please try again.' }));
+      const answer = await checkSchoolAction(
+        {
+          ...schoolPayload(values, newSchool),
+          date_of_birth: values.date_of_birth,
+          intended_days: days as DayOfWeek[] as never,
+        },
+        data.year
+      ).catch(() => ({ error: 'The check did not finish. Please try again.' }));
       if ('result' in answer && answer.result) {
         setResult(answer.result);
       } else {

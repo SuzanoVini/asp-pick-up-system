@@ -1221,6 +1221,7 @@ export type Database = {
       };
       asp_waitlist: {
         Row: {
+          carried_over: boolean;
           child_name: string;
           created_at: string;
           created_by: string | null;
@@ -1249,6 +1250,7 @@ export type Database = {
           wanted_days: string[] | null;
         };
         Insert: {
+          carried_over?: boolean | undefined;
           child_name: string;
           created_at?: string | undefined;
           created_by?: string | null | undefined;
@@ -1277,6 +1279,7 @@ export type Database = {
           wanted_days?: string[] | null | undefined;
         };
         Update: {
+          carried_over?: boolean | undefined;
           child_name?: string | undefined;
           created_at?: string | undefined;
           created_by?: string | null | undefined;
@@ -1513,6 +1516,7 @@ export type Database = {
     Views: {
     };
     Functions: {
+      asp_accept_place: { Args: { p_id: string | null; p_days: string[] | null; p_from: string | null; p_stamp: string | null; p_place?: number | null }; Returns: boolean };
       asp_accept_request: { Args: { p_waitlist_id: string | null; p_days: string[] | null; p_from?: string | null }; Returns: undefined };
       asp_add_child: { Args: { p_student: Json | null; p_enrollment: Json | null; p_guardians: Json | null }; Returns: string };
       asp_answer_renewal: { Args: { p_enrollment_id: string | null; p_answer: string | null; p_reason?: string | null }; Returns: undefined };
@@ -1531,6 +1535,7 @@ export type Database = {
       asp_mark_absent: { Args: { p_student_ids: string[] | null; p_start_date: string | null; p_end_date: string | null }; Returns: undefined };
       asp_move_on_waitlist: { Args: { p_id: string | null; p_from: number | null; p_to: number | null; p_seen: Json | null }; Returns: boolean };
       asp_move_route_stop: { Args: { p_stop_id: string | null; p_target_route_id: string | null; p_seat_number?: number | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
+      asp_offer_place: { Args: { p_id: string | null; p_days: string[] | null; p_reply_by: string | null; p_stamp: string | null; p_place?: number | null }; Returns: boolean };
       asp_persist_materialized_attendance_and_sync_plan: { Args: { p_date: string | null; p_rows: Json | null }; Returns: undefined };
       asp_refresh_statuses: { Args: Record<PropertyKey, never>; Returns: undefined };
       asp_remove_route_stop: { Args: { p_stop_id: string | null }; Returns: string };
@@ -1546,6 +1551,7 @@ export type Database = {
       asp_save_export: { Args: { p_route_id: string | null; p_fingerprint: string | null; p_filename: string | null; p_document: Json | null; p_override_reason: string | null; p_checked: Json | null }; Returns: Database['public']['Tables']['asp_route_exports']['Row'] };
       asp_save_settings: { Args: { p_values: Json | null }; Returns: undefined };
       asp_save_year: { Args: { p_id: string | null; p_values: Json | null }; Returns: undefined };
+      asp_seats_stamp: { Args: { p_year_id: string | null }; Returns: string };
       asp_set_responsible: { Args: { p_stop_id: string | null; p_staff_id: string | null; p_whole_school: boolean | null }; Returns: undefined };
       asp_set_route_stop_responsible_staff: { Args: { p_stop_id: string | null; p_staff_id: string | null }; Returns: Database['public']['Tables']['asp_route_stops']['Row'] };
       asp_set_route_vehicle: { Args: { p_route_id: string | null; p_vehicle_id: string | null }; Returns: Database['public']['Tables']['asp_routes']['Row'] };

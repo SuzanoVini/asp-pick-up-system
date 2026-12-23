@@ -8,6 +8,10 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 
 - Waitlist "By school" view: a seating plan on each weekday's latest route using real drive times, new schools started once enough children fit, and a button to look up missing drive times (#3)
 
+- A waitlist for each school year: next year's families are measured against the seats held for it, with what would make room (a last day, a family not renewing) and whose seat would be enough (#23)
+- Offers for some of the days, worked out again when saved so two offers can't take one seat (#23)
+- Accept an enrolled child's request in place of the seat they have, and see at the top which promises no longer fit (#23)
+- Families still waiting when a school year ends move on to the next list, marked "Still interested?" (#23)
 - Renewals: start next year with everyone enrolled to the end of this one, then record coming, coming with changes, or not coming; overdue answers, emails to copy, paperwork, and school times and schedules to confirm (#21)
 - Extra days or another school wait as a request while the child keeps their seat (#21)
 - "Leaving" sets a child's last day here and adds the cancellation in the gym app, in one step (#21)

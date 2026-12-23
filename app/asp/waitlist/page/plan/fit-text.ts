@@ -9,6 +9,7 @@ export function clock(minutes: number): string {
 }
 
 const REASONS = {
+  stopped: 'You decided to stop going to this school',
   seats: 'No seat left on any van',
   booster: 'No booster seat left',
   'birth-date': 'Add the birth date: only seats without a booster are left',

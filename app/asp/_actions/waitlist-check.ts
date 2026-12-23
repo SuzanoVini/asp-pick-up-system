@@ -20,10 +20,10 @@ type SchoolCheck = z.infer<typeof schoolCheckSchema>;
 const LEAD_ID = 'lead';
 
 /** Looks up the drive times the seating plan is missing, the most useful first, and saves them. */
-export async function lookUpDriveTimesAction() {
+export async function lookUpDriveTimesAction(year?: string) {
   const supabase = await createClient();
   requireOwner(await getAuthorizedUser(supabase));
-  const { measured } = await measureDrives(supabase);
+  const { measured } = await measureDrives(supabase, undefined, year);
   revalidatePath('/asp/waitlist');
   return measured;
 }
@@ -96,7 +96,7 @@ function answerFrom(
  * worked out as if they had just been added. Nothing is added to the waitlist; the drive times found
  * are kept for next time.
  */
-export async function checkSchoolAction(form: SchoolCheckInput) {
+export async function checkSchoolAction(form: SchoolCheckInput, year?: string) {
   const parsed = schoolCheckSchema.safeParse(form);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
@@ -120,10 +120,11 @@ export async function checkSchoolAction(form: SchoolCheckInput) {
     offered_on: null,
     manual_position: null,
   };
-  const { plan, inputs, measured } = await measureDrives(supabase, {
-    entry,
-    prospect: school.prospect,
-  });
+  const { plan, inputs, measured } = await measureDrives(
+    supabase,
+    { entry, prospect: school.prospect },
+    year
+  );
   revalidatePath('/asp/waitlist');
   return { result: answerFrom({ plan, inputs, measured }, placeKey(entry), school.prospect) };
 }
