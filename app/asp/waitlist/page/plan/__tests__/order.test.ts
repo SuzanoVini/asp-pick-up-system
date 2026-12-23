@@ -7,14 +7,18 @@ const seat = {
   day: 'Mon' as const,
   trip: 't',
   extra: 0,
+  extraVan: false,
   back: 0,
   seatsLeft: 0,
   stops: [],
 };
-const yes: DayFit = { day: 'Mon', seat, problem: null };
+const yes: DayFit = { day: 'Mon', seat, alone: null, problem: null };
+const extra: DayFit = { ...yes, seat: { ...seat, extraVan: true } };
+const taken: DayFit = { day: 'Mon', seat: null, alone: seat, problem: { reason: 'seats' } };
 const no = (reason: 'seats' | 'unknown'): DayFit => ({
   day: 'Tue',
   seat: null,
+  alone: null,
   problem: { reason },
 });
 const childFit = (child: string, days: DayFit[], waitsForSchool = false): ChildFit => ({
@@ -42,6 +46,8 @@ describe('the order of the waitlist', () => {
     childFit('none', [no('seats')]),
     childFit('unknown', [no('unknown')]),
     childFit('starts', [yes], true),
+    childFit('taken', [taken]),
+    childFit('extra', [extra]),
     childFit('some', [yes, no('seats')]),
     childFit('all', [yes]),
   ];
@@ -51,18 +57,30 @@ describe('the order of the waitlist', () => {
   });
 
   it('names how well each child fits', () => {
-    expect(fits.map(fitLevel)).toEqual(['none', 'unknown', 'starts', 'some', 'all']);
+    expect(fits.map(fitLevel)).toEqual([
+      'none',
+      'unknown',
+      'starts',
+      'taken',
+      'extra',
+      'some',
+      'all',
+    ]);
+    // One day on a van that runs, one on an extra van: fits some days.
+    expect(fitLevel(childFit('mixed', [yes, extra]))).toBe('some');
     // No school linked yet: not measured, rather than no room.
     expect(fitLevel(undefined)).toBe('unknown');
   });
 
   it('puts the best fit first, whoever was added first', () => {
-    const entries = ['none', 'unknown', 'starts', 'some', 'all'].map((id, i) =>
+    const entries = ['none', 'unknown', 'starts', 'taken', 'extra', 'some', 'all'].map((id, i) =>
       entry(id, { waitlisted_on: `2026-11-0${i + 1}` })
     );
     expect(ids(automaticOrder(entries, standing()))).toEqual([
       'all',
       'some',
+      'extra',
+      'taken',
       'starts',
       'unknown',
       'none',

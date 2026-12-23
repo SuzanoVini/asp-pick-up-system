@@ -25,6 +25,8 @@ interface TripHeaderProps {
 
 function VehicleSelect({ trip, vehicles, run }: Omit<TripHeaderProps, 'planId'>) {
   const isInUse = vehicles.some((vehicle) => vehicle.id === trip.vehicleId);
+  // The board keeps the vehicles' own order; a list to pick from is by name.
+  const byName = [...vehicles].sort((a, b) => a.name.localeCompare(b.name));
   return (
     <select
       aria-label="Vehicle"
@@ -39,7 +41,7 @@ function VehicleSelect({ trip, vehicles, run }: Omit<TripHeaderProps, 'planId'>)
       {trip.vehicleId !== '' && !isInUse && (
         <option value={trip.vehicleId}>{trip.vehicleName} (not in use)</option>
       )}
-      {vehicles.map((vehicle) => (
+      {byName.map((vehicle) => (
         <option key={vehicle.id} value={vehicle.id}>
           {vehicle.name}
         </option>

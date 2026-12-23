@@ -66,7 +66,7 @@ function Criteria({ row, data }: { row: WaitlistRow; data: WaitlistData }) {
   if (school && !school.served) {
     rules.push([
       'New school',
-      `${school.demand} of the ${data.plan.minimum} children needed to start`,
+      `${school.demand + school.enrolled} of the ${data.plan.minimum} children needed to start`,
     ]);
   }
   if (data.siblingsFirst) {

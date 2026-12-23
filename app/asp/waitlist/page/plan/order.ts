@@ -2,22 +2,36 @@ import { type EntryRow, placeKey } from './build';
 import type { ChildFit } from './fits';
 
 /**
- * How well a family fits the routes, best first: every day, some days, only once their school has
- * enough children to start, not known yet, or no room.
+ * How well a family fits the routes that run today, best first: a seat every day, on some days,
+ * only with a van that stays at the gym today, room but for the families ahead, only once their
+ * school has enough children to start, not known yet, or no room.
  */
-export const FIT_LEVELS = ['all', 'some', 'starts', 'unknown', 'none'] as const;
+export const FIT_LEVELS = ['all', 'some', 'extra', 'taken', 'starts', 'unknown', 'none'] as const;
 export type FitLevel = (typeof FIT_LEVELS)[number];
 
 // What an owner can still fill in or look up: not the same as "no room".
 const OPEN_QUESTIONS = ['unknown', 'birth-date', 'no-route', 'no-time'];
 
+/** For a family with a seat on some day. */
+function seatedLevel(days: ChildFit['days']): FitLevel {
+  const running = days.filter((day) => day.seat && !day.seat.extraVan).length;
+  if (running === 0) {
+    return 'extra';
+  }
+  return running === days.length ? 'all' : 'some';
+}
+
 export function fitLevel(fit: ChildFit | undefined): FitLevel {
   if (!fit || fit.days.length === 0) {
     return 'unknown';
   }
-  const seated = fit.days.filter((day) => day.seat).length;
-  if (seated > 0) {
-    return fit.waitsForSchool ? 'starts' : seated === fit.days.length ? 'all' : 'some';
+  const seated = fit.days.some((day) => day.seat);
+  const room = seated || fit.days.some((day) => day.alone);
+  if (fit.waitsForSchool && room) {
+    return 'starts';
+  }
+  if (room) {
+    return seated ? seatedLevel(fit.days) : 'taken';
   }
   const unsure = fit.days.some((day) => day.problem && OPEN_QUESTIONS.includes(day.problem.reason));
   return unsure ? 'unknown' : 'none';

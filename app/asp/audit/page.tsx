@@ -26,14 +26,14 @@ export default async function AuditLogPage({ searchParams }: PageProps) {
             className="mt-0.5 rounded-md border border-gray-300 px-2 py-1.5 text-sm"
           >
             <option value="">All</option>
-            <option value="student">Student</option>
+            <option value="calendar_rule">Calendar Rule</option>
             <option value="enrollment">Enrollment</option>
             <option value="route">Route</option>
             <option value="route_stop">Route Stop</option>
-            <option value="calendar_rule">Calendar Rule</option>
             <option value="school">School</option>
-            <option value="vehicle">Vehicle</option>
             <option value="staff">Staff</option>
+            <option value="student">Student</option>
+            <option value="vehicle">Vehicle</option>
           </select>
         </div>
         <div>
@@ -48,8 +48,8 @@ export default async function AuditLogPage({ searchParams }: PageProps) {
           >
             <option value="">All</option>
             <option value="create">Create</option>
-            <option value="update">Update</option>
             <option value="delete">Delete</option>
+            <option value="update">Update</option>
           </select>
         </div>
         <div>

@@ -107,7 +107,7 @@ export async function getRecentPlans(supabase: Db) {
   const { data, error } = await supabase
     .from('asp_route_plans')
     .select(
-      'plan_date, asp_routes(id, vehicle_id, run_number, asp_route_stops(school_id, order_index, dismissal_time_snapshot, needs_booster))'
+      'plan_date, asp_routes(id, vehicle_id, run_number, asp_route_stops(student_id, school_id, order_index, dismissal_time_snapshot))'
     )
     .order('plan_date', { ascending: false })
     .limit(40);

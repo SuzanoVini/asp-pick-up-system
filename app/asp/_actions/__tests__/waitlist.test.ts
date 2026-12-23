@@ -265,7 +265,7 @@ describe('checking a school for a family that is asking', () => {
       plan: {
         fits: { lead: { child: 'lead', waitsForSchool: true, days: [] } },
         places: { a: 1, lead: 2 },
-        schools: [{ key: 'prospect:lead', demand: 1 }],
+        schools: [{ key: 'prospect:lead', demand: 1, enrolled: 0 }],
         unlocated: [],
         gymLocated: true,
       },
@@ -273,7 +273,7 @@ describe('checking a school for a family that is asking', () => {
       measured: { left: 0 },
     });
     const answer = await checkSchoolAction({ ...ask, new_school: newSchool });
-    expect(answer.result).toMatchObject({ place: 2, waiting: 2, demand: 1, located: true });
+    expect(answer.result).toMatchObject({ place: 2, waiting: 2, children: 1, located: true });
     expect(measureDrives).toHaveBeenCalledWith(
       {},
       {

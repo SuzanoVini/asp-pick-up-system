@@ -72,3 +72,24 @@ export async function countActiveEnrollments(supabase: Db, studentId: string) {
   }
   return count ?? 0;
 }
+
+/** Everyone enrolled for pickup, now or starting soon, with their weekdays and school. */
+export async function getEnrolledChildren(supabase: Db) {
+  const { data, error } = await supabase
+    .from('asp_enrollments')
+    .select(
+      'student_id, end_date, contract_days, drop_off_days, asp_students!inner(school_id, status, date_of_birth, dismissal_time)'
+    )
+    .in('status', ['active', 'pending'])
+    .in('asp_students.status', ['active', 'pending'])
+    .eq('asp_students.drop_off_only', false);
+  if (error) {
+    throw error;
+  }
+  return data.map(({ asp_students: child, ...enrollment }) => ({
+    ...enrollment,
+    school_id: child.school_id,
+    date_of_birth: child.date_of_birth,
+    dismissal_time: child.dismissal_time,
+  }));
+}

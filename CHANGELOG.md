@@ -16,9 +16,18 @@ All notable user-visible changes to After-School Pick-Up System. The format foll
 ### Changed
 
 - The waitlist shows the position, the route fit and the date added in separate columns (#9)
+- The waitlist is measured against the routes that run now: everyone enrolled for a weekday keeps their seat even when they were away on that date, and families are tried in the seats that are really empty (#11)
+- Vans that already go out are filled first; a van that stays at the gym is a separate, lower fit, "Needs an extra van" (#11)
+- Seats are given out so that as many children as possible can sign up, and a family that fits but loses the seat to families ahead is told so (#11)
+- "Not served yet" means no enrolled child from the school has been put on a route, and clears once one is; children already enrolled count towards the minimum to start (#11)
+- A school typed by hand is matched to the listed school when only one can be meant (#11)
+- The waitlist says how many families need a school picked or a dismissal time before they can be measured (#11)
+- Schools, vehicles, rule types and audit filters are listed alphabetically (#11)
 
 ### Fixed
 
+- An empty or future route sheet is no longer taken for a weekday's current route when seating the waitlist (#11)
+- A route already later than the limit can take a child who makes it no later (#11)
 - A new school typed again on the waitlist is added to the one already known instead of creating a copy (#5)
 - The waitlist's drive-time lookup no longer asks for schools that aren't on the map; typing such a school again with a corrected address places it (#7)
 

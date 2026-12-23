@@ -12,14 +12,16 @@ const REASONS = {
   seats: 'No seat left on any van',
   booster: 'No booster seat left',
   'birth-date': 'Add the birth date: only seats without a booster are left',
-  route: 'The route already runs late without this child',
   'no-route': 'No route for this weekday yet',
   'no-time': "The school's dismissal time is missing",
   unknown: 'Drive times not looked up yet',
 };
 
 /** Why a day doesn't work, in plain words; empty when it does. */
-export function problemText({ problem }: DayFit): string {
+export function problemText({ problem, alone }: DayFit): string {
+  if (alone) {
+    return 'There is room, but families ahead take it';
+  }
   if (!problem) {
     return '';
   }

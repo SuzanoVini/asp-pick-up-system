@@ -28,9 +28,10 @@ const day = (): Trip[] => [
     run: 1,
     seats: 6,
     boosterSeats: 1,
+    idle: false,
     visits: [{ place: 'riv', ready: 900, earliest: 900, children: 4, boosters: 0 }],
   },
-  { id: 'van2', vehicleId: 'v2', run: 1, seats: 6, boosterSeats: 2, visits: [] },
+  { id: 'van2', vehicleId: 'v2', run: 1, seats: 6, boosterSeats: 2, idle: true, visits: [] },
 ];
 const setup = (more: Partial<Setup> = {}): Setup => ({
   days: { Mon: day(), Wed: day() },
@@ -42,7 +43,8 @@ const setup = (more: Partial<Setup> = {}): Setup => ({
 const place = (key: string, served: boolean, ready = 900): Place => ({
   key,
   served,
-  ready: { Mon: ready, Wed: ready },
+  enrolled: 0,
+  ready: { Mon: ready, Wed: ready, Fri: ready },
 });
 let order = 0;
 const child = (id: string, where: string, days: Weekday[], booster = false): Child => ({
@@ -143,7 +145,7 @@ describe('allocate', () => {
 
   it('says for each day why a child has no seat', () => {
     const riv = ['a', 'b', 'c'].map((id) => child(id, 'riv', ['Mon', 'Fri']));
-    const noTime = { key: 'quiet', served: true, ready: {} };
+    const noTime = { key: 'quiet', served: true, enrolled: 0, ready: {} };
     const result = allocate(
       [...riv, child('f', 'far', ['Mon']), child('q', 'quiet', ['Mon'])],
       [place('riv', true), place('far', true), noTime],
@@ -173,5 +175,34 @@ describe('allocate', () => {
     const result = allocate(children, [place('riv', true)], setup({ days: { Mon: noBooster } }));
     expect(fitOf(result, 'known')?.days[0]?.problem).toEqual({ reason: 'booster' });
     expect(fitOf(result, 'unsure')?.days[0]?.problem).toEqual({ reason: 'birth-date' });
+  });
+
+  it('signs up two families with a day each rather than one with both', () => {
+    const one = day()
+      .slice(0, 1)
+      .map((trip) => ({ ...trip, seats: 5 }));
+    const children = [
+      child('both', 'riv', ['Mon', 'Wed']),
+      child('mon', 'riv', ['Mon']),
+      child('wed', 'riv', ['Wed']),
+    ];
+    const result = allocate(
+      children,
+      [place('riv', true)],
+      setup({ days: { Mon: one, Wed: one.map((trip) => ({ ...trip, id: 'van1w' })) } })
+    );
+    expect(result.seats.map((seat) => seat.child).sort()).toEqual(['mon', 'wed']);
+    // The other still learns there is room, if those two weren't ahead.
+    expect(fitOf(result, 'both')?.days.map((d) => d.alone?.trip)).toEqual(['van1', 'van1w']);
+  });
+
+  it('fills the vans that run before sending out another', () => {
+    const children = ['a', 'b', 'c'].map((id) => child(id, 'riv', ['Mon']));
+    const { seats } = allocate(children, [place('riv', true)], setup({ days: { Mon: day() } }));
+    expect(seats.map((seat) => [seat.child, seat.extraVan])).toEqual([
+      ['a', false],
+      ['b', false],
+      ['c', true],
+    ]);
   });
 });

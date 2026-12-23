@@ -5,6 +5,8 @@ import type { FieldBinding } from '@/asp/_hooks/useRecordForm';
 import { sameName } from '@/asp/_lib/import/parse';
 
 type Named = { id: string; name: string };
+/** A listed school, and whether it is on the current routes. */
+export type ListedSchool = Named & { served: boolean };
 
 export interface SchoolValues {
   school: string;
@@ -30,7 +32,7 @@ interface SchoolFieldsProps {
   newName: string;
   newSchool: boolean;
   onNewSchool: (newSchool: boolean) => void;
-  schools: Named[];
+  schools: ListedSchool[];
   prospects: Named[];
   /** Every school, switched-off ones too: a typed name matching one means that one. */
   known: Named[];
@@ -43,10 +45,11 @@ export function SchoolFields(props: SchoolFieldsProps) {
   const lookalike = typed
     ? [...known, ...prospects].find((school) => sameName(school.name) === typed)
     : undefined;
+  const label = (name: string, served: boolean) => (served ? name : `${name} (not served yet)`);
   const options = [
-    ...schools.map((school) => ({ value: school.id, label: school.name })),
-    ...prospects.map((p) => ({ value: `prospect:${p.id}`, label: `${p.name} (not served yet)` })),
-  ];
+    ...schools.map((s) => ({ value: s.id, label: label(s.name, s.served) })),
+    ...prospects.map((p) => ({ value: `prospect:${p.id}`, label: label(p.name, false) })),
+  ].sort((a, b) => a.label.localeCompare(b.label));
   return (
     <div className="mb-4">
       {!newSchool && (

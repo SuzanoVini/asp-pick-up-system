@@ -42,7 +42,7 @@ export const WAITLIST_SETTINGS = {
     key: 'new_school_minimum',
     scope: 'waitlist',
     label: 'Children needed to start a new school',
-    help: 'A school not served yet starts once this many children fit, over any days.',
+    help: 'A school that is not on the current routes starts once this many children fit, counting those already enrolled.',
     input: { type: 'number', min: 1, max: 20 },
     schema: z.coerce.number().int().min(1).max(20),
     fallback: 3,
