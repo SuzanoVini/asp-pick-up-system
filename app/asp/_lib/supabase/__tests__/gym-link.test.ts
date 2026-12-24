@@ -266,3 +266,16 @@ it('tells the owner, and only the owner', async () => {
   await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false)`);
   await expect(db.query('SELECT asp_gym_notices()')).rejects.toThrow('Not authorized');
 });
+
+it('asks what a cancellation meant for a child in the program only', async () => {
+  const waiting = async () => {
+    const [row] = await all<{ n: number }>(
+      `SELECT jsonb_array_length(cancellation_alerts()->'needs_details') n`
+    );
+    return row?.n;
+  };
+  await cancel(10, { name: 'Someone Else', zp_person_id: 'p9' });
+  expect(await waiting()).toBe(0);
+  await cancel(10);
+  expect(await waiting()).toBe(1);
+});
