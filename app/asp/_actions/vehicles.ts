@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createVehicleSchema, updateVehicleSchema } from '@/asp/_lib/schemas/vehicle';
+import { refusable } from '@/asp/_lib/supabase/errors';
 import { createClient } from '@/asp/_lib/supabase/server';
 import * as vehiclesDb from '@/asp/_lib/supabase/vehicles';
 
@@ -12,10 +13,9 @@ export async function createVehicleAction(formData: Record<string, unknown>) {
   }
 
   const supabase = await createClient();
-  const data = await vehiclesDb.createVehicle(supabase, parsed.data);
-
+  const saved = await refusable(() => vehiclesDb.createVehicle(supabase, parsed.data));
   revalidatePath('/asp/vehicles');
-  return { data };
+  return saved;
 }
 
 export async function updateVehicleAction(id: string, formData: Record<string, unknown>) {
@@ -25,20 +25,10 @@ export async function updateVehicleAction(id: string, formData: Record<string, u
   }
 
   const supabase = await createClient();
-  let data: Awaited<ReturnType<typeof vehiclesDb.updateVehicle>>;
-  try {
-    data = await vehiclesDb.updateVehicle(supabase, id, parsed.data);
-  } catch (error) {
-    // The database refuses fewer seats than children already seated, and says which day.
-    const { code, message } = error as { code?: string; message?: string };
-    if (code === 'P0001' && message) {
-      return { error: { _form: [message] } };
-    }
-    throw error;
-  }
-
+  // Also refused: fewer seats than children already seated, with the day.
+  const saved = await refusable(() => vehiclesDb.updateVehicle(supabase, id, parsed.data));
   revalidatePath('/asp', 'layout');
-  return { data };
+  return saved;
 }
 
 export async function deleteVehicleAction(id: string) {

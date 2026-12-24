@@ -92,6 +92,12 @@ Every day is read "as on that date": `asp_children_on(date)` in the database and
 
 ---
 
+### No duplicates
+
+Unique indexes ending in `_once` refuse a second row for the same thing, ignoring capitals and spaces; `errors.ts` words each refusal. Children and waitlist entries use triggers instead, since a missing birth date can't prove two children apart. Adding a school that families were waiting for moves them to it.
+
+---
+
 ### The gym's sign-ups
 
 A confirmed enrollment adds an `ASP` row to the gym's `signups`, once for each time a child joins. `asp_gym_signups` remembers which rows were added here: one taken back before its first day is removed, and one typed or imported in the gym app later replaces it. The gym member itself comes from Zen Planner.

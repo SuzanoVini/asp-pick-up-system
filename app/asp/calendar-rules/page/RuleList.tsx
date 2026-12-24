@@ -38,11 +38,13 @@ export function RuleList(props: RuleListProps) {
   const [editing, setEditing] = useState<CalendarRuleRecord | null>(null);
   const [deleting, setDeleting] = useState<CalendarRuleRecord | null>(null);
   const [filter, setFilter] = useState<Filter>('current');
+  const [refused, setRefused] = useState<string | null>(null);
   const filtered = rules.filter((rule) => FILTERS[filter](rule, endedBefore));
   const { rows, bar } = usePage(filtered);
 
   const handleToggle = async (rule: CalendarRuleRecord) => {
-    await toggleRuleActiveAction(rule.id, !rule.is_active);
+    const result = await toggleRuleActiveAction(rule.id, !rule.is_active);
+    setRefused('error' in result ? (result.error._form?.[0] ?? null) : null);
   };
 
   const handleDelete = async () => {
@@ -95,6 +97,11 @@ export function RuleList(props: RuleListProps) {
         </button>
       </div>
 
+      {refused && (
+        <p role="alert" className="mb-3 text-sm text-red-600">
+          {refused}
+        </p>
+      )}
       <div className="space-y-3">
         {filtered.length === 0 && (
           <p className="py-8 text-center text-sm text-gray-500">No rules found.</p>

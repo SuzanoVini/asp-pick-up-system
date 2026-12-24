@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createStaffSchema, updateStaffSchema } from '@/asp/_lib/schemas/staff';
+import { refusable } from '@/asp/_lib/supabase/errors';
 import { createClient } from '@/asp/_lib/supabase/server';
 import * as staffDb from '@/asp/_lib/supabase/staff';
 
@@ -12,10 +13,9 @@ export async function createStaffAction(formData: Record<string, unknown>) {
   }
 
   const supabase = await createClient();
-  const data = await staffDb.createStaffMember(supabase, parsed.data);
-
+  const saved = await refusable(() => staffDb.createStaffMember(supabase, parsed.data));
   revalidatePath('/asp/staff');
-  return { data };
+  return saved;
 }
 
 export async function updateStaffAction(id: string, formData: Record<string, unknown>) {
@@ -25,10 +25,9 @@ export async function updateStaffAction(id: string, formData: Record<string, unk
   }
 
   const supabase = await createClient();
-  const data = await staffDb.updateStaffMember(supabase, id, parsed.data);
-
+  const saved = await refusable(() => staffDb.updateStaffMember(supabase, id, parsed.data));
   revalidatePath('/asp/staff');
-  return { data };
+  return saved;
 }
 
 export async function deleteStaffAction(id: string) {

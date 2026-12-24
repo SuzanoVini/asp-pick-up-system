@@ -7,7 +7,12 @@ import { alsoForSchema, calendarRuleSchema, ruleCopies } from '@/asp/_lib/schema
 import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorization';
 import { previewRule } from '@/asp/_lib/services/attendance/previewRule';
 import * as rulesDb from '@/asp/_lib/supabase/calendar-rules';
+import { ownerMessage, refusable } from '@/asp/_lib/supabase/errors';
 import { createClient } from '@/asp/_lib/supabase/server';
+
+const notSaved = (error: unknown, otherwise: string) => ({
+  error: { _form: [ownerMessage(error) ?? otherwise] },
+});
 
 /**
  * One rule, plus the same rule for more schools or children (siblings, say): all saved together or
@@ -44,8 +49,8 @@ export async function createCalendarRuleAction(
     revalidatePath('/asp/calendar-rules');
     revalidatePath('/asp/kids-and-schools');
     return { data };
-  } catch {
-    return { error: { _form: ['Could not create calendar rule. Please try again.'] } };
+  } catch (error) {
+    return notSaved(error, 'Could not create calendar rule. Please try again.');
   }
 }
 
@@ -62,19 +67,21 @@ export async function updateCalendarRuleAction(id: string, formData: Record<stri
     revalidatePath('/asp/calendar-rules');
     revalidatePath('/asp/kids-and-schools');
     return { data };
-  } catch {
-    return { error: { _form: ['Could not update calendar rule. Please try again.'] } };
+  } catch (error) {
+    return notSaved(error, 'Could not update calendar rule. Please try again.');
   }
 }
 
 export async function toggleRuleActiveAction(id: string, isActive: boolean) {
   const supabase = await createClient();
-  const data = await rulesDb.updateCalendarRule(supabase, id, { is_active: isActive });
+  const saved = await refusable(() =>
+    rulesDb.updateCalendarRule(supabase, id, { is_active: isActive })
+  );
   await recalculatePlans(supabase);
 
   revalidatePath('/asp/calendar-rules');
   revalidatePath('/asp/kids-and-schools');
-  return { data };
+  return saved;
 }
 
 export async function deleteCalendarRuleAction(id: string) {

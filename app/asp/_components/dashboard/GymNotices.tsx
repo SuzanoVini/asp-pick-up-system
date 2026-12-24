@@ -19,6 +19,8 @@ const TEXT: Record<GymNotice['kind'], (date: string, passed: boolean) => string>
   signed_up: (date) => `signed up for the After School Program on ${date} and isn't here yet.`,
   signup_added: (date) =>
     `was added to the gym app's Sign-ups on ${date}. The first payment date is still to fill in there.`,
+  same_child: () =>
+    'have the same birth date and nearly the same name. If they are one child, delete one of them.',
 };
 
 /** What the gym app says about these children. Nothing is shown when there is nothing to say. */

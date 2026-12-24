@@ -80,10 +80,9 @@ export async function createSchoolAction(formData: Record<string, unknown>) {
     };
   }
 
-  const data = await schoolsDb.createSchool(supabase, input);
-
+  const saved = await refusable(() => schoolsDb.createSchool(supabase, input));
   revalidatePath('/asp/schools');
-  return { data };
+  return saved;
 }
 
 function splitTimes<T extends z.infer<typeof updateSchoolSchema>>(input: T) {
@@ -147,11 +146,10 @@ export async function updateSchoolAction(
       return saved;
     }
   }
-  const data = await schoolsDb.updateSchool(supabase, id, yearId ? rest : input);
+  const saved = await refusable(() => schoolsDb.updateSchool(supabase, id, yearId ? rest : input));
   await recalculatePlans(supabase);
-
   revalidatePath('/asp/schools');
-  return { data };
+  return saved;
 }
 
 export async function deleteSchoolAction(id: string) {

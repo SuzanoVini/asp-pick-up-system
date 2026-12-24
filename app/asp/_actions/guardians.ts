@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createGuardianSchema, updateGuardianSchema } from '@/asp/_lib/schemas/guardian';
+import { ownerMessage } from '@/asp/_lib/supabase/errors';
 import * as guardiansDb from '@/asp/_lib/supabase/guardians';
 import { createClient } from '@/asp/_lib/supabase/server';
 
@@ -22,7 +23,11 @@ export async function createGuardianAction(formData: Record<string, unknown>) {
       return { error: { student_id: ['Select an existing student'] } };
     }
 
-    return { error: { _form: ['Could not create guardian. Please try again.'] } };
+    return {
+      error: {
+        _form: [ownerMessage(error) ?? 'Could not create guardian. Please try again.'],
+      },
+    };
   }
 }
 
@@ -37,8 +42,10 @@ export async function updateGuardianAction(id: string, formData: Record<string, 
     const data = await guardiansDb.updateGuardian(supabase, id, parsed.data);
     revalidatePath('/asp/guardians');
     return { data };
-  } catch {
-    return { error: { _form: ['Could not update guardian. Please try again.'] } };
+  } catch (error) {
+    return {
+      error: { _form: [ownerMessage(error) ?? 'Could not update guardian. Please try again.'] },
+    };
   }
 }
 
