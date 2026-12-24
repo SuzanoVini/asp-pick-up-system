@@ -1139,7 +1139,7 @@ export type Database = {
           uses_home_drop_off?: boolean | undefined;
         };
         Relationships: [
-          { foreignKeyName: 'asp_students_member_id_fkey'; columns: ['member_id']; isOneToOne: false; referencedRelation: 'members'; referencedColumns: ['id'] },
+          { foreignKeyName: 'asp_students_member_id_fkey'; columns: ['member_id']; isOneToOne: true; referencedRelation: 'members'; referencedColumns: ['id'] },
           { foreignKeyName: 'asp_students_school_id_fkey'; columns: ['school_id']; isOneToOne: false; referencedRelation: 'asp_schools'; referencedColumns: ['id'] },
         ];
       };

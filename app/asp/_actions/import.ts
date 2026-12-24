@@ -10,6 +10,7 @@ import { getAuthorizedUser, requireOwner } from '@/asp/_lib/security/authorizati
 import { loadYear } from '@/asp/_lib/services/school-year';
 import { createCalendarRules } from '@/asp/_lib/supabase/calendar-rules';
 import type { Db } from '@/asp/_lib/supabase/db';
+import { ownerMessage } from '@/asp/_lib/supabase/errors';
 import { createSchool, getSchoolNames } from '@/asp/_lib/supabase/schools';
 import { createClient } from '@/asp/_lib/supabase/server';
 import { addChild, getStudentNames } from '@/asp/_lib/supabase/students';
@@ -111,7 +112,10 @@ export async function runImport(request: ImportRequest) {
     await recalculatePlans(supabase);
     revalidatePath('/asp', 'layout');
     return { imported };
-  } catch {
-    return { error: 'The import stopped part way. Check the lists, then run it again.' };
+  } catch (error) {
+    const reason = ownerMessage(error);
+    return {
+      error: `The import stopped part way. ${reason ? `${reason} ` : ''}Check the lists, then run it again.`,
+    };
   }
 }

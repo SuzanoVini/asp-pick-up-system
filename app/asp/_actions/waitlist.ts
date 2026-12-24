@@ -11,7 +11,7 @@ import { createDistanceService } from '@/asp/_lib/services/distance';
 import { saveChild } from '@/asp/_lib/services/save-child';
 import { loadYear, type YearChoice } from '@/asp/_lib/services/school-year';
 import type { Db } from '@/asp/_lib/supabase/db';
-import { YEAR_IS_OVER } from '@/asp/_lib/supabase/errors';
+import { ownerMessage, refusable, YEAR_IS_OVER } from '@/asp/_lib/supabase/errors';
 import { createClient } from '@/asp/_lib/supabase/server';
 import * as waitlistDb from '@/asp/_lib/supabase/waitlist';
 import {
@@ -134,15 +134,17 @@ export async function createWaitlistAction(form: WaitlistEntryInput) {
   }
   const { entry: withReply, created, corrected } = await withSchool(supabase, parsed.data);
   const { reply_by: _replyBy, ...entry } = withReply;
-  await waitlistDb
-    .createWaitlistEntries(
-      supabase,
-      lists.map((list) => ({ ...entry, ...list }))
-    )
-    .catch(async (error) => {
+  const rows = lists.map((list) => ({ ...entry, ...list }));
+  const added = await refusable(() => waitlistDb.createWaitlistEntries(supabase, rows)).catch(
+    async (error) => {
       await forgetNewSchool(supabase, created);
       throw error;
-    });
+    }
+  );
+  if ('error' in added) {
+    await forgetNewSchool(supabase, created);
+    return added;
+  }
   await relocate(supabase, corrected);
   revalidatePath('/asp/waitlist');
   return {};
@@ -196,12 +198,16 @@ export async function updateWaitlistAction(
   const { entry: withReply, created, corrected } = await withSchool(supabase, parsed.data);
   const { reply_by: replyBy, ...details } = withReply;
   // Saved only if the entry still points at the school it did when the form was opened.
+  let refused: string | null = null;
   const saved = await waitlistDb
     .updateWaitlistEntry(supabase, entryId, details, {
       from: ['waiting', 'offered', 'declined'],
       identity: identity.data,
     })
-    .catch(() => false);
+    .catch((error: unknown) => {
+      refused = ownerMessage(error);
+      return false;
+    });
   if (saved) {
     await relocate(supabase, corrected);
     await waitlistDb.updateTwinContacts(supabase, entryId);
@@ -212,6 +218,9 @@ export async function updateWaitlistAction(
   const deadlineSaved =
     !(saved && replyBy) || (await saveDeadline(supabase, entryId, details, replyBy));
   revalidatePath('/asp/waitlist');
+  if (refused) {
+    return { error: { _form: [refused] } };
+  }
   return saved && deadlineSaved ? {} : CHANGED;
 }
 
