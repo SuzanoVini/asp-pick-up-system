@@ -8,6 +8,10 @@
 
 Plans the daily school pick-ups for an after-school program: which children are coming today, which van and seat each one gets, who drives, and the route sheet each driver takes along. It also tells the program, on the spot, whether a new family would fit on the vans it already runs.
 
+**Watch the tutorial** (2:43, narrated, with captions): a full day from the week's attendance to the drivers' route sheets, then the waitlist and planning the next school year.
+
+https://github.com/user-attachments/assets/b8a128f3-a36e-4782-96c2-b6799331191a
+
 ![A tour: the week's attendance, calendar rules, the daily list by school, the route board and route history](docs/media/tour.gif)
 
 > Everything shown here is fictional: invented children, schools, staff, addresses and licence plates. It comes from [`supabase/seed.sql`](supabase/seed.sql), plus more invented children, routes and drive times made up for the screenshots.
