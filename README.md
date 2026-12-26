@@ -91,7 +91,7 @@ Drive times are saved and looked up only when the owner asks, within a daily lim
 
 ### Next school year, without touching today
 
-Planning September starts in spring, while this year's vans are still running. The owner starts next year with one button: every child keeps the same school and days, with the seat held until the family answers. Days, schools, pickup times and vans can then change for next year alone, because every day is read as it stands on that date.
+Planning for September starts in spring, while this year's vans are still running. The owner starts next year with one button: every child keeps the same school and days, with the seat held until the family answers. Days, schools, pickup times and vans can then change for next year alone, because every day is read as it stands on that date.
 
 ![Renewals for next year: who has answered, who hasn't, and what still has to be confirmed](docs/media/renewals.png)
 
